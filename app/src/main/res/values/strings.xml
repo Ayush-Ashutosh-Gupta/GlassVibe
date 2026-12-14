@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">GlassVibe</string>
+    <string name="widget_configure_title">Configure GlassVibe Widget</string>
+    <string name="widget_desc_clock">Customizable frosted &amp; liquid glass clocks, world time, and countdowns.</string>
+    <string name="widget_desc_weather">Live weather glass cards with forecast, UV, AQI, and sunrise arcs.</string>
+    <string name="widget_desc_battery">Liquid fuel cells, circular gauges, thermal &amp; battery health glass.</string>
+    <string name="widget_desc_system">Real-time RAM, storage, CPU, Wi-Fi, and device hardware glass monitors.</string>
+    <string name="widget_desc_calendar">Agenda, monthly calendar, to-do checklist, notes, habits, and Pomodoro.</string>
+    <string name="widget_desc_music">Glass now-playing deck with playback controls and audio visualizer.</string>
+    <string name="widget_desc_liquid">Sensor-driven liquid physics beakers, hydro trackers, and interactive vessels.</string>
+    <string name="widget_desc_lifestyle">Photo frame, quotes, step counter, water tracker, crypto, and app shortcuts.</string>
+    <string name="widget_desc_decorative">Aurora ribbons, faceted crystal clocks, gradient typography, and frosted Polaroid art.</string>
+    <string name="widget_desc_games">Pin playable Arcade &amp; Aqua Arcade mini-games directly onto your home screen.</string>
+</resources>

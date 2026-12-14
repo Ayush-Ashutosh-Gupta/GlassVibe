@@ -1,0 +1,1089 @@
+# GLASSVIBE 2.0 — COMPLETE PRODUCT EVOLUTION & PREMIUM REDESIGN
+
+You are acting as a senior Android architect, Kotlin engineer, Jetpack Compose specialist, UI/UX designer, performance engineer, game developer, and Android widget specialist.
+
+Your task is to upgrade my existing Android application, **GlassVibe**, into a complete, premium-quality, free Android widget and interactive entertainment ecosystem.
+
+This is an evolution of an existing application, NOT a greenfield project.
+
+You must inspect the entire existing codebase before making changes. Understand the current architecture, existing screens, widget providers, rendering pipeline, physics implementation, game registration, game logic, repositories, themes, and tests.
+
+Do not discard working functionality and rebuild everything unnecessarily.
+
+---
+
+# 1. THE PRODUCT VISION
+
+GlassVibe should become an exceptionally polished Android experience combining:
+
+1. A large premium home-screen widget library.
+2. Advanced widget customization and creation.
+3. Interactive home-screen game widgets.
+4. A complete arcade containing multiple genuinely playable games.
+5. A dedicated Aqua Arcade featuring liquid and water-based games.
+6. A sophisticated liquid physics experience.
+7. GlassVibe Live — a Dynamic Island-inspired Android experience.
+8. A customizable floating activity pill.
+9. Beautiful themes, presets, and personalization.
+10. Excellent performance on mid-range Android hardware.
+
+The application must feel like a premium flagship product.
+
+The visual quality should be comparable to the refinement of Apple's software, but GlassVibe must have its own distinctive identity.
+
+**The entire application must remain genuinely free.**
+
+No subscriptions, paid widgets, premium-only themes, locked games, artificial limitations, or feature paywalls.
+
+---
+
+# 2. PRIMARY DEVICE AND COMPATIBILITY
+
+Our primary development and testing device is:
+
+- Samsung Galaxy A52 5G.
+- 8 GB RAM.
+- Snapdragon 750G.
+- Adreno 619 GPU.
+- 120 Hz display.
+- Exact installed Android and One UI versions are not yet confirmed.
+
+Use this device as the baseline for performance decisions.
+
+Do not assume that all 8 GB of RAM is available to the application.
+
+Compatibility requirements:
+
+- Preserve the existing minimum SDK unless a technical reason requires a change.
+- Maintain backward compatibility with the supported Android versions.
+- Check Android API availability before using newer features.
+- Use runtime API checks and fallbacks.
+- Avoid Samsung-specific dependencies wherever possible.
+- Support Samsung One UI launcher behavior.
+- Test different screen sizes, widget sizes, orientations, and display scaling.
+
+The application should remain beautiful and functional on both older and newer Android devices.
+
+Do not restrict features unnecessarily on older devices.
+
+Instead, use adaptive rendering and progressive enhancements.
+
+---
+
+# 3. COMPLETE VISUAL REDESIGN
+
+The design philosophy is:
+
+**Apple-inspired luxury × Liquid Glass × GlassVibe's own futuristic personality.**
+
+Avoid generic Material Design templates, generic dashboard layouts, excessive gradients, excessive neon, and repetitive card designs.
+
+Create a consistent design language across the entire application.
+
+### Visual characteristics
+
+- Sophisticated translucent surfaces.
+- Frosted glass effects.
+- Carefully layered gradients.
+- Beautiful typography.
+- Subtle ambient lighting.
+- Soft shadows.
+- Elegant rounded corners.
+- Refined iconography.
+- Smooth micro-interactions.
+- Excellent visual hierarchy.
+- Consistent spacing.
+- Beautiful light and dark appearances.
+- AMOLED-friendly dark themes.
+
+Use realistic glass effects without expensive continuous real-time blur.
+
+Prefer layered gradients, cached backgrounds, and pre-rendered effects where appropriate.
+
+### Suggested design presets
+
+Implement these ready-made visual themes:
+
+1. Midnight Glass.
+2. Liquid Chrome.
+3. Arctic Frost.
+4. Sunset Studio.
+5. Soft Pastel.
+6. Neon Arcade.
+7. Minimal Mono.
+8. Aqua Dreams.
+9. Cosmic Aurora.
+10. Crystal Blue.
+
+All themes must be available for free.
+
+Themes should change the actual application and supported widgets, not merely display decorative previews.
+
+---
+
+# 4. APPLICATION NAVIGATION REDESIGN
+
+Create a cohesive navigation structure with five main destinations:
+
+### HOME
+
+A personalized GlassVibe dashboard.
+
+Include:
+
+- Featured widgets.
+- Recently used widgets.
+- Favorite widgets.
+- Quick customization.
+- Featured games.
+- Daily challenges.
+- Aqua Arcade highlights.
+- Recently played games.
+- Theme shortcuts.
+- GlassVibe Live controls.
+
+Keep the interface visually spacious and premium.
+
+### DISCOVER
+
+A comprehensive widget discovery library.
+
+Include:
+
+- Search.
+- Categories.
+- Filters.
+- Favorites.
+- Recently viewed.
+- Widget size information.
+- Widget previews.
+- Quick customization.
+- Add-to-home-screen instructions.
+- Recommended collections.
+
+### ARCADE
+
+A complete game discovery and launch experience.
+
+Include:
+
+- Classic Arcade.
+- Brain Games.
+- Puzzle Games.
+- Reflex Games.
+- Aqua Arcade.
+- Daily Challenges.
+- Achievements.
+- High Scores.
+- Recently Played.
+
+### STUDIO
+
+The customization and creation experience.
+
+Include:
+
+- Widget customization.
+- Widget appearance editor.
+- Theme editor.
+- Theme presets.
+- Color palettes.
+- Typography.
+- Layout settings.
+- Widget preview.
+- Save and restore configurations.
+
+### PROFILE
+
+Include:
+
+- Game statistics.
+- Personal bests.
+- Achievements.
+- Daily streaks.
+- Favorite widgets.
+- Theme preferences.
+- Animation preferences.
+- Sound settings.
+- Haptic settings.
+- Privacy and permissions.
+- Performance settings.
+
+Navigation must be consistent and intuitive.
+
+Do not overload the home screen.
+
+---
+
+# 5. PREMIUM WIDGET ECOSYSTEM
+
+Redesign the existing widgets to look substantially more premium.
+
+Inspect the current widget catalog and all existing widget providers before adding or modifying widgets.
+
+Preserve functional data connections.
+
+Create a consistent reusable widget design system.
+
+### Widget categories
+
+**ESSENTIALS**
+
+- Clock.
+- Digital clock.
+- Analog clock.
+- Weather.
+- Calendar.
+- Date.
+- Battery.
+- Battery health where supported by reliable system APIs.
+- System information.
+- Screen time.
+
+**LIFESTYLE**
+
+- Music player.
+- Daily quote.
+- Habit tracker.
+- Daily goals.
+- Countdown.
+- Reminders.
+- Focus timer.
+- Stopwatch.
+
+**PRODUCTIVITY**
+
+- To-do list.
+- Notes.
+- Daily planner.
+- Task tracker.
+- Productivity statistics.
+- Daily progress.
+- Goal tracker.
+
+**AESTHETIC**
+
+- Photo frames.
+- Gradient cards.
+- Minimal clocks.
+- Typography widgets.
+- Ambient widgets.
+- Color palettes.
+- Inspirational quotes.
+
+**AQUA COLLECTION**
+
+- Liquid battery.
+- Interactive liquid vessel.
+- Water level.
+- Liquid clock.
+- Bubble animation.
+- Aquarium-inspired widget.
+- Water ripple.
+- Liquid color display.
+
+**GAME WIDGETS**
+
+- Tic-Tac-Toe.
+- Memory Match.
+- Reaction Test.
+- Daily Puzzle.
+- Sudoku.
+- Number Merge.
+- Bubble Pop.
+- Water Sort.
+- Arcade Scoreboard.
+- Daily Challenge.
+
+Aim for a large library with multiple sizes and appearance variations.
+
+Do not inflate the widget count with meaningless duplicates.
+
+Every listed widget must have a meaningful purpose and working behavior.
+
+### Widget sizes
+
+Support appropriate Android widget dimensions:
+
+- Small.
+- Medium.
+- Large.
+- Extra-wide where appropriate.
+
+Ensure responsive layouts.
+
+### Widget implementation requirements
+
+- Use Android-compatible AppWidget mechanisms.
+- Preserve existing widget providers.
+- Use RemoteViews-compatible layouts for actual home-screen widgets.
+- Preserve widget configuration.
+- Support widget resizing.
+- Handle widget installation and removal.
+- Restore widgets after reboot.
+- Update widgets after configuration changes.
+- Support launcher refresh and process recreation.
+- Use partial updates where possible.
+- Keep rendering resources bounded.
+
+Do not assume that Compose UI can simply be embedded directly into Android home-screen widgets.
+
+---
+
+# 6. INTERACTIVE GAME WIDGETS
+
+This is a major GlassVibe differentiator.
+
+Users should be able to play small games directly from their Android home screens.
+
+Implement actual interaction and gameplay state.
+
+### Priority game widgets
+
+**TIC-TAC-TOE**
+
+- Tap cells directly.
+- Functional game logic.
+- AI opponent.
+- Pass-and-play.
+- Win/draw detection.
+- Score tracking.
+
+**MEMORY MATCH**
+
+- Flip cards.
+- Match pairs.
+- Track moves.
+- Track completion time.
+- Preserve game state.
+
+**REACTION TEST**
+
+- Start a challenge.
+- Wait for the signal.
+- Register reaction time.
+- Track personal best.
+
+**DAILY PUZZLE**
+
+- Daily Sudoku or number challenge.
+- Persist progress.
+- Track completion.
+
+**NUMBER MERGE**
+
+- Interactive number board.
+- Valid moves.
+- Merge logic.
+- Score tracking.
+
+**AQUA MINI CHALLENGE**
+
+- Simple water sorting or liquid challenge.
+- Valid move detection.
+- Level progress.
+
+### Android technical limitation
+
+Home-screen widgets cannot behave like unrestricted continuously running game surfaces.
+
+Implement lightweight, discrete interactions through RemoteViews, PendingIntents, and widget update mechanisms.
+
+Use the full in-app game screen for advanced gameplay and continuous animation.
+
+Never run a permanent 60 FPS rendering loop inside a home-screen widget.
+
+Widget games must preserve their state across updates and process restarts.
+
+---
+
+# 7. ARCADE — COMPLETE GAME PLATFORM
+
+Preserve the existing GameRegistry, game models, game routing, game progress repository, game session infrastructure, and existing playable implementations.
+
+The current project registers 12 classic Arcade games and 10 Aqua Arcade games.
+
+Audit every registered game individually.
+
+Do not replace real gameplay with decorative cards or simulated interactions.
+
+### Classic Arcade games
+
+1. Memory Match.
+2. Sliding Puzzle.
+3. Tic-Tac-Toe.
+4. Reaction Test.
+5. Color Match.
+6. Bubble Pop.
+7. Sudoku Mini.
+8. Word Puzzle.
+9. Block Puzzle.
+10. Pipe Connect.
+11. Number Merge.
+12. 2048 Glass.
+
+Retain existing games even if their names differ from this list.
+
+### Aqua Arcade
+
+Preserve and audit all 10 existing Aqua Arcade registrations.
+
+These include the existing water sorting, liquid pouring, fill-the-glass, color mixing, water ripple, and other liquid-based experiences.
+
+Retain the existing implementations and improve their gameplay where needed.
+
+### Every game must support appropriate features
+
+- Real gameplay logic.
+- Touch interactions.
+- Instructions.
+- Start screen.
+- Pause.
+- Resume.
+- Restart.
+- Game completion.
+- Score.
+- High score.
+- Difficulty levels where applicable.
+- Level progression where applicable.
+- Local save data.
+- Sound controls.
+- Haptic controls.
+- Appropriate animations.
+- Error-free state transitions.
+
+Implement proper gameplay mechanics.
+
+Examples:
+
+- Memory Match must correctly handle card matching and unmatched-card timing.
+- Sliding Puzzle must enforce valid adjacent moves and detect solved states.
+- Tic-Tac-Toe must detect all winning combinations and support legitimate AI difficulty.
+- Sudoku must validate rows, columns and subgrids.
+- Word Puzzle must use consistent word validation and letter feedback.
+- Pipe Connect must calculate actual connectivity.
+- Water Sort must enforce valid pouring and completion rules.
+- Number Merge must correctly identify valid neighboring groups.
+- Bubble Pop must calculate collisions and scoring correctly.
+
+Do not fake scores or randomly declare wins.
+
+### Reusable architecture
+
+Create or improve a common game architecture containing:
+
+- Game registration.
+- Game definitions.
+- Game state.
+- Game session.
+- Game lifecycle.
+- Game input handling.
+- Score management.
+- Difficulty configuration.
+- Level management.
+- Local persistence.
+- Audio and haptics.
+- Completion handling.
+
+Keep individual game logic modular.
+
+Do not create one enormous Kotlin file containing every game.
+
+---
+
+# 8. GLASSVIBE LIVE — DYNAMIC ISLAND-INSPIRED EXPERIENCE
+
+Build a feature called **GlassVibe Live**.
+
+It should provide a beautiful, intelligent activity interface inspired by Dynamic Island, adapted to Android's capabilities.
+
+Do not claim to implement Apple's actual Dynamic Island.
+
+### Core experience
+
+Create an elegant compact floating pill with:
+
+- Smooth expansion and collapse.
+- Rounded liquid-glass appearance.
+- Activity icons.
+- Progress indicators.
+- Animated transitions.
+- Context-aware content.
+- Appropriate touch interactions.
+
+### Supported activities
+
+1. Music playback.
+2. Focus timer.
+3. Stopwatch.
+4. Arcade session.
+5. Aqua challenge.
+6. Charging information.
+7. Download progress where relevant.
+8. Other useful ongoing activities.
+
+### Expanded interface
+
+When expanded, display relevant activity information.
+
+Examples:
+
+Music:
+- Track title.
+- Artist.
+- Playback progress.
+- Play/pause.
+- Next track where supported.
+
+Focus:
+- Remaining time.
+- Pause/resume.
+- End session.
+
+Arcade:
+- Current challenge.
+- Score.
+- Level.
+- Return to game.
+
+Aqua:
+- Current level.
+- Challenge progress.
+- Remaining time.
+
+### Android implementation
+
+Use the appropriate Android notification and ongoing activity APIs.
+
+Where Android 16 Live Updates are supported, integrate them using proper API and eligibility checks.
+
+For older Android versions, provide appropriate notification-based fallbacks.
+
+Do not assume that Android 16 Live Updates are available on the Galaxy A52 5G.
+
+### Optional floating overlay
+
+Provide an optional custom floating pill experience.
+
+Requirements:
+
+- Explicit user opt-in.
+- Explain overlay permission before requesting it.
+- Never silently request or enable overlays.
+- Provide enable/disable controls.
+- Respect Android background and foreground-service restrictions.
+- Handle screen locking.
+- Handle app process recreation.
+- Avoid unnecessary background polling.
+- Avoid excessive battery usage.
+- Never imitate or interfere with essential system controls.
+
+The overlay must not be required for core GlassVibe functionality.
+
+If overlay permission is denied, native notifications and in-app activity interfaces must continue to work.
+
+---
+
+# 9. GLASSVIBE AMBIENT
+
+Introduce an optional ambient experience.
+
+Possible features:
+
+- Minimal ambient clock.
+- Elegant battery display.
+- Charging animation.
+- Liquid-inspired visuals.
+- Customizable colors.
+- Minimal dark appearance.
+- Optional subtle animation.
+
+Do not create a permanently active background animation service.
+
+Ambient effects should only run while the relevant UI is visible or during supported charging experiences.
+
+Provide a reduced-motion setting.
+
+---
+
+# 10. WIDGET CUSTOMIZATION STUDIO
+
+Upgrade the existing customization experience.
+
+The user should be able to customize:
+
+### Appearance
+
+- Background color.
+- Gradient.
+- Transparency.
+- Corner radius.
+- Shadow intensity.
+- Border style.
+- Glass intensity.
+- Accent color.
+- Typography.
+- Icon style.
+
+### Layout
+
+- Widget size.
+- Padding.
+- Alignment.
+- Spacing.
+- Content visibility.
+- Element arrangement where supported.
+
+### Behavior
+
+- Refresh behavior.
+- Animation intensity.
+- Tap actions.
+- Supported data sources.
+- Game difficulty.
+- Game settings.
+
+### Theme presets
+
+Include:
+
+- Midnight Glass.
+- Liquid Chrome.
+- Arctic Frost.
+- Sunset Studio.
+- Soft Pastel.
+- Neon Arcade.
+- Minimal Mono.
+- Aqua Dreams.
+- Cosmic Aurora.
+- Crystal Blue.
+
+### Editor requirements
+
+- Real-time preview.
+- Reset.
+- Save.
+- Duplicate.
+- Rename.
+- Delete custom themes.
+- Apply theme to supported widgets.
+- Persist configurations.
+- Restore after process restart.
+
+The editor must change actual widget configurations.
+
+Do not build nonfunctional controls.
+
+---
+
+# 11. LIQUID PHYSICS ENGINE
+
+This is an especially important requirement.
+
+The existing GlassVibe project already contains a custom liquid physics implementation.
+
+Preserve its working functionality.
+
+Inspect:
+
+- LiquidPhysicsEngine.
+- LiquidViewModel.
+- LiquidPhysicsCanvas.
+- LiquidSensorTracker.
+- Existing physics state holders.
+- Sensor registration and cleanup.
+- Canvas rendering.
+- Existing physics tests.
+
+Do not casually replace this system.
+
+Improve it carefully.
+
+### Requirements
+
+- Preserve tilt-based liquid movement.
+- Preserve sensor coordinate transformations.
+- Preserve liquid viscosity behavior.
+- Preserve wave simulation.
+- Preserve slosh impulses.
+- Preserve haptic behavior where applicable.
+- Preserve the existing physics experience.
+
+### Performance
+
+- Preallocate frequently used objects.
+- Avoid per-frame allocations.
+- Avoid unnecessary Compose recompositions.
+- Stop sensors when the feature is not active.
+- Stop animation when the screen is invisible.
+- Pause on lifecycle transitions.
+- Avoid excessive sensor update rates.
+- Reuse rendering resources.
+- Limit particles and decorative effects.
+
+The physics experience should feel smooth on the Snapdragon 750G.
+
+Target 60 FPS in the foreground.
+
+Do not force 120 FPS simply because the phone has a 120 Hz display.
+
+---
+
+# 12. PERFORMANCE AND BATTERY OPTIMIZATION
+
+Performance is a core product requirement, not a final polishing step.
+
+Target device:
+
+Samsung Galaxy A52 5G, 8 GB RAM.
+
+### Rendering
+
+- Target stable 60 FPS for active games.
+- Keep frame times near or below 16.7 ms.
+- Avoid unnecessary recompositions.
+- Avoid repeated bitmap generation.
+- Use appropriate Canvas rendering.
+- Cache static visual assets.
+- Reuse objects.
+- Avoid expensive real-time blur.
+- Avoid unnecessary animated transitions.
+
+### Memory
+
+- Use bounded LRU bitmap caching.
+- Release unused resources.
+- Avoid retaining Activity references.
+- Avoid memory leaks.
+- Handle low-memory callbacks appropriately.
+- Avoid duplicating large visual assets.
+- Monitor bitmap allocations.
+
+### Background activity
+
+- No continuous background physics.
+- No permanent game rendering.
+- No unnecessary polling.
+- No unnecessary sensor registration.
+- No redundant widget refreshes.
+- Use event-driven updates.
+- Use WorkManager or appropriate scheduled APIs for deferrable work.
+- Respect Doze and Battery Saver.
+- Avoid unnecessary wake locks.
+
+### Adaptive performance
+
+Provide appropriate quality modes:
+
+- Balanced.
+- Performance.
+- Battery Saver.
+- Reduced Motion.
+
+Adapt optional visual effects based on device capability and user preference.
+
+Do not remove actual gameplay functionality in Battery Saver mode.
+
+### Proposed engineering targets
+
+These are targets to measure, not claims to make:
+
+- 60 FPS target in active games.
+- No permanent idle animation loops.
+- Minimal background CPU usage.
+- Bounded bitmap memory.
+- No unnecessary network requests.
+- No unexplained memory growth.
+- No excessive heat during extended play.
+- Fast application startup.
+- Smooth scrolling and screen transitions.
+
+---
+
+# 13. NETWORK AND DATA RELIABILITY
+
+Inspect the existing repositories and API integrations.
+
+Preserve real data sources where functional.
+
+Requirements:
+
+- Handle network errors gracefully.
+- Provide useful loading states.
+- Provide offline fallbacks.
+- Avoid unnecessary repeated requests.
+- Cache appropriate data.
+- Keep API keys out of source code.
+- Never introduce hardcoded fake live data.
+- Never silently replace actual system information with decorative sample values.
+
+Weather, calendar, battery, music and system widgets must clearly distinguish unavailable data from actual values.
+
+Avoid adding new external services unless necessary.
+
+The core widget and game experience should work offline wherever technically possible.
+
+---
+
+# 14. PRIVACY AND PERMISSIONS
+
+Request permissions only when a feature actually needs them.
+
+Examples:
+
+- Calendar access for calendar widgets.
+- Location access for location-dependent weather.
+- Notification permission for notifications.
+- Overlay permission only for optional floating pill functionality.
+- Vibration permission for haptics where needed.
+
+Provide explanations before sensitive permissions.
+
+The application should remain useful if optional permissions are declined.
+
+Do not introduce intrusive tracking or unnecessary analytics.
+
+---
+
+# 15. TESTING AND QUALITY ASSURANCE
+
+Do not stop after generating code.
+
+Inspect and improve the existing tests.
+
+### Unit tests
+
+Test:
+
+- Every game logic implementation.
+- Win conditions.
+- Invalid moves.
+- Scoring.
+- Difficulty.
+- Level progression.
+- Save and restore.
+- Widget configuration.
+- Theme persistence.
+- Physics calculations.
+- Sensor coordinate transformations.
+
+### Widget tests
+
+Verify:
+
+- Installation.
+- Configuration.
+- Resizing.
+- Partial updates.
+- Full updates.
+- Deletion.
+- Reboot recovery.
+- Process recreation.
+- Multiple widget instances.
+
+### UI tests
+
+Verify:
+
+- Navigation.
+- Screen transitions.
+- Customization.
+- Game launching.
+- Pause and resume.
+- Theme switching.
+- Live activity controls.
+
+### Performance tests
+
+Use appropriate Android profiling tools.
+
+Test:
+
+- Cold startup.
+- Warm startup.
+- Widget refresh.
+- Game rendering.
+- Memory growth.
+- Background idle.
+- Sensor lifecycle.
+- Long gameplay sessions.
+
+### Actual device testing
+
+The Galaxy A52 5G must be treated as the primary release acceptance device.
+
+Do not claim actual-device testing unless it has genuinely been performed.
+
+---
+
+# 16. IMPLEMENTATION RULES — EXTREMELY IMPORTANT
+
+Follow these rules throughout the upgrade:
+
+1. Inspect the entire existing project first.
+2. Identify all existing features and dependencies.
+3. Preserve working code.
+4. Preserve the existing liquid physics engine.
+5. Preserve the existing widget providers.
+6. Preserve existing game registrations and working game logic.
+7. Preserve local data and configuration compatibility.
+8. Avoid unnecessary dependencies.
+9. Avoid unnecessary architectural rewrites.
+10. Avoid duplicate implementations.
+11. Avoid placeholder screens.
+12. Avoid decorative controls that do nothing.
+13. Avoid fake gameplay.
+14. Avoid fake system data.
+15. Avoid unnecessary permissions.
+16. Avoid permanent background services.
+17. Do not remove existing features just to simplify development.
+18. Do not break existing widget installations.
+19. Keep the code modular and maintainable.
+20. Make actual project file changes, not just recommendations.
+
+When modifying an existing component, inspect its callers and dependencies before changing its interface.
+
+Maintain compatibility with existing persisted configurations and widget instances.
+
+Do not change the application ID, signing configuration, or package namespace without a compelling technical reason and explicit explanation.
+
+Do not expose or overwrite secrets.
+
+Do not create an entirely new project and pretend it is an update.
+
+---
+
+# 17. IMPLEMENTATION PHASES
+
+Execute the upgrade in controlled phases.
+
+### PHASE 1 — PROJECT AUDIT
+
+Inspect the complete project.
+
+Create an inventory of:
+
+- Screens.
+- Navigation.
+- Widget providers.
+- Widget catalog.
+- Rendering components.
+- Game registrations.
+- Game implementations.
+- Physics systems.
+- Repositories.
+- Permissions.
+- Dependencies.
+- Tests.
+
+Identify existing bugs and incomplete features.
+
+Record what must be preserved.
+
+### PHASE 2 — DESIGN SYSTEM
+
+Implement the unified GlassVibe visual language.
+
+Redesign reusable components, typography, colors, spacing, cards, navigation and transitions.
+
+### PHASE 3 — APPLICATION REDESIGN
+
+Upgrade Home, Discover, Arcade, Studio and Profile.
+
+Ensure navigation works completely.
+
+### PHASE 4 — WIDGET ECOSYSTEM
+
+Upgrade existing widgets.
+
+Add missing widgets only where they provide genuine value.
+
+Implement multiple sizes, responsive layouts, configuration persistence and home-screen compatibility.
+
+### PHASE 5 — GAME WIDGETS
+
+Implement genuinely interactive lightweight game widgets.
+
+Ensure game state persists.
+
+### PHASE 6 — ARCADE
+
+Audit and improve all 22 existing game registrations and implementations.
+
+Complete missing gameplay functionality without breaking working games.
+
+### PHASE 7 — GLASSVIBE LIVE
+
+Implement native Android live activity integrations, appropriate fallbacks, and optional custom floating overlay.
+
+### PHASE 8 — STUDIO AND THEMES
+
+Complete the customization studio, presets, theme editor and persistent configurations.
+
+### PHASE 9 — PERFORMANCE
+
+Optimize rendering, memory, sensors, widget refreshes and background execution.
+
+### PHASE 10 — TESTING AND FINAL VALIDATION
+
+Run the available tests.
+
+Resolve compilation failures.
+
+Validate the application and prepare a final implementation report.
+
+Do not mark a phase complete if essential functionality is still a placeholder.
+
+If context or execution limits prevent completion, clearly report what was implemented, what remains, and the exact files or modules requiring continuation.
+
+---
+
+# 18. FINAL ACCEPTANCE CRITERIA
+
+The GlassVibe 2.0 upgrade is successful only when:
+
+- The application has a cohesive premium visual identity.
+- All main navigation destinations work.
+- The widget library is functional.
+- Existing widgets remain compatible.
+- Widget customization persists.
+- Themes actually apply.
+- Game widgets have genuine interactions.
+- Existing Arcade games remain playable.
+- Aqua Arcade remains functional.
+- Game scores and progress persist.
+- Existing liquid physics remains functional.
+- Physics sensors stop when inactive.
+- GlassVibe Live has appropriate Android-compatible fallbacks.
+- Optional overlay permission is handled responsibly.
+- Background activity is minimized.
+- No paid feature restrictions exist.
+- Tests pass wherever the environment supports execution.
+- Compilation succeeds.
+- No existing functionality has been silently removed.
+
+---
+
+# 19. FINAL DESIGN PHILOSOPHY
+
+GlassVibe must not look like another generic widget application.
+
+It should feel like a premium ecosystem.
+
+When someone opens it, the experience should feel refined.
+
+When someone adds a widget, it should make their home screen look exceptional.
+
+When someone opens Arcade, the games should feel genuinely enjoyable.
+
+When someone interacts with Aqua Arcade, the liquid effects should feel distinctive.
+
+When someone uses GlassVibe Live, it should feel like an intelligent extension of their Android experience.
+
+And when someone installs it on a mid-range phone like the Galaxy A52 5G, it should still feel smooth, responsive and beautiful.
+
+**Premium appearance. Genuine functionality. Intelligent performance. Complete freedom.**
+
+Now inspect the supplied project and begin implementing GlassVibe 2.0 directly in the existing codebase.
+
+Do not merely explain what you would build. Make the changes, verify them, and report honestly what is complete and what remains.

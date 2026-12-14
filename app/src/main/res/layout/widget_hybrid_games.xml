@@ -1,0 +1,398 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <FrameLayout
+        android:id="@+id/widget_placeholder_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/widget_glass_bg_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/widget_desc_games"
+        android:scaleType="fitXY" />
+
+    <ImageView
+        android:id="@+id/widget_liquid_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Game Widget Liquid Layer"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/widget_glass_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/widget_desc_games"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/widget_content_column"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="10dp">
+
+        <LinearLayout
+            android:id="@+id/widget_header_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_header_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="ARCADE"
+                android:textColor="#CCFFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_badge_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_chip"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="PLAY"
+                android:textColor="#38BDF8"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/game_interactive_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Tap to play"
+            android:textColor="#E2E8F0"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <!-- Launcher Mode Fallback -->
+        <LinearLayout
+            android:id="@+id/game_main_group"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_primary_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="2048 Glass"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_subtitle_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Best 0 • Offline Ready"
+                android:textColor="#38BDF8"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 1. Tic-Tac-Toe 3x3 Board -->
+        <LinearLayout
+            android:id="@+id/game_tictactoe_board"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="3dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+                <Button android:id="@+id/ttt_cell_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/ttt_cell_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/ttt_cell_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+                <Button android:id="@+id/ttt_cell_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/ttt_cell_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/ttt_cell_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+                <Button android:id="@+id/ttt_cell_6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/ttt_cell_7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/ttt_cell_8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 2. Memory Match 2x4 Board -->
+        <LinearLayout
+            android:id="@+id/game_memory_board"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="3dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+                <Button android:id="@+id/mem_cell_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/mem_cell_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/mem_cell_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/mem_cell_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+                <Button android:id="@+id/mem_cell_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/mem_cell_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/mem_cell_6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/mem_cell_7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 3. Reaction Reflex Pad -->
+        <LinearLayout
+            android:id="@+id/game_reaction_board"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/reaction_tap_btn"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_button"
+                android:minHeight="48dp"
+                android:padding="4dp"
+                android:text="TAP TO START"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/reaction_best_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="Best -- ms"
+                android:textColor="#38BDF8"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 4. Mini 4x4 Sudoku + Keys -->
+        <LinearLayout
+            android:id="@+id/game_sudoku_board"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="2dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+                <Button android:id="@+id/sud_cell_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_cell_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_cell_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_cell_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+                <Button android:id="@+id/sud_cell_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_cell_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_cell_6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_cell_7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+                <Button android:id="@+id/sud_cell_8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_cell_9" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_cell_10" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_cell_11" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+                <Button android:id="@+id/sud_cell_12" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_cell_13" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_cell_14" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_cell_15" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="22dp" android:layout_marginTop="2dp" android:orientation="horizontal">
+                <Button android:id="@+id/sud_key_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="1dp" android:background="@drawable/bg_glass_button" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:text="1" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_key_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="1dp" android:background="@drawable/bg_glass_button" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:text="2" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_key_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="1dp" android:background="@drawable/bg_glass_button" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:text="3" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/sud_key_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginHorizontal="1dp" android:background="@drawable/bg_glass_button" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:text="4" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 5. Number Merge 3x3 Board -->
+        <LinearLayout
+            android:id="@+id/game_nummerge_board"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="3dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+                <Button android:id="@+id/nm_cell_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/nm_cell_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/nm_cell_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+                <Button android:id="@+id/nm_cell_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/nm_cell_4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/nm_cell_5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+                <Button android:id="@+id/nm_cell_6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/nm_cell_7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                <Button android:id="@+id/nm_cell_8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="1dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:textSize="14sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 6. Aqua 4-Tube Water Sort -->
+        <LinearLayout
+            android:id="@+id/game_aqua_board"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="3dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <Button android:id="@+id/aqua_tube_0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:textAllCaps="false" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            <Button android:id="@+id/aqua_tube_1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:textAllCaps="false" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            <Button android:id="@+id/aqua_tube_2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:textAllCaps="false" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+            <Button android:id="@+id/aqua_tube_3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="2dp" android:background="@drawable/bg_glass_chip" android:minWidth="0dp" android:minHeight="0dp" android:padding="2dp" android:textAllCaps="false" android:textSize="11sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+        </LinearLayout>
+
+        <!-- Interactive footer controls -->
+        <LinearLayout
+            android:id="@+id/game_interactive_controls"
+            android:layout_width="match_parent"
+            android:layout_height="26dp"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/ttt_mode_btn"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginEnd="3dp"
+                android:background="@drawable/bg_glass_chip"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="vs AI"
+                android:textAllCaps="false"
+                android:textColor="#38BDF8"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/widget_btn_game_reset"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginEnd="3dp"
+                android:background="@drawable/bg_glass_chip"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="Reset"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/widget_btn_open_full"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_button"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text="Full Game"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/widget_btn_play"
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_glass_button"
+            android:minHeight="34dp"
+            android:padding="0dp"
+            android:text="▶ PLAY NOW"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</FrameLayout>
