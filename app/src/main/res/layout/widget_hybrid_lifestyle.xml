@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <FrameLayout
+        android:id="@+id/widget_placeholder_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/widget_glass_bg_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/widget_desc_lifestyle"
+        android:scaleType="fitXY" />
+
+    <ImageView
+        android:id="@+id/widget_liquid_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Lifestyle Fluid Layer"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/widget_glass_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/widget_desc_lifestyle"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/widget_content_column"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:id="@+id/widget_header_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_header_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="LIFESTYLE"
+                android:textColor="#CCFFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_badge_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_glass_chip"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="LIVE"
+                android:textColor="#38BDF8"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/widget_btn_refresh"
+                android:layout_width="34dp"
+                android:layout_height="28dp"
+                android:background="@drawable/bg_glass_button"
+                android:minWidth="34dp"
+                android:minHeight="28dp"
+                android:padding="0dp"
+                android:text="↻"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Primary Lifestyle Content -->
+        <LinearLayout
+            android:id="@+id/life_main_group"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+            <TextClock
+                android:id="@+id/widget_text_clock_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="hh:mm a"
+                android:format24Hour="HH:mm"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#38BDF8"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/widget_primary_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="3"
+                android:text="750 ml"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_subtitle_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="Daily Hydration"
+                android:textColor="#CCFFFFFF"
+                android:textSize="11sp" />
+
+            <ProgressBar
+                android:id="@+id/widget_progress_bar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="6dp"
+                android:max="100"
+                android:progress="30"
+                android:progressDrawable="@drawable/progress_glass_bar"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/widget_secondary_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text=""
+                android:textColor="#38BDF8"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Multi-Coin Crypto 3-Column Matrix -->
+        <LinearLayout
+            android:id="@+id/life_crypto_grid"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/crypto_col_1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_chip"
+                android:orientation="vertical"
+                android:padding="7dp">
+                <TextView android:id="@+id/crypto_sym_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="BTC" android:textColor="#94A3B8" android:textSize="10sp" android:textStyle="bold" />
+                <TextView android:id="@+id/crypto_price_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                <TextView android:id="@+id/crypto_chg_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0.0%" android:textColor="#34D399" android:textSize="10sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/crypto_col_2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_chip"
+                android:orientation="vertical"
+                android:padding="7dp">
+                <TextView android:id="@+id/crypto_sym_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ETH" android:textColor="#94A3B8" android:textSize="10sp" android:textStyle="bold" />
+                <TextView android:id="@+id/crypto_price_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                <TextView android:id="@+id/crypto_chg_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0.0%" android:textColor="#34D399" android:textSize="10sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/crypto_col_3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_chip"
+                android:orientation="vertical"
+                android:padding="7dp">
+                <TextView android:id="@+id/crypto_sym_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="SOL" android:textColor="#94A3B8" android:textSize="10sp" android:textStyle="bold" />
+                <TextView android:id="@+id/crypto_price_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+                <TextView android:id="@+id/crypto_chg_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0.0%" android:textColor="#34D399" android:textSize="10sp" android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Clickable App Shortcuts Dock -->
+        <LinearLayout
+            android:id="@+id/life_shortcuts_row"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/shortcut_btn_1"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_button"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minHeight="40dp"
+                android:paddingHorizontal="6dp"
+                android:text="Settings"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/shortcut_btn_2"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_button"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minHeight="40dp"
+                android:paddingHorizontal="6dp"
+                android:text="Clock"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/shortcut_btn_3"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_button"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minHeight="40dp"
+                android:paddingHorizontal="6dp"
+                android:text="Studio"
+                android:textAllCaps="false"
+                android:textColor="#38BDF8"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Photo Frame Spotlight Caption Bar -->
+        <LinearLayout
+            android:id="@+id/life_photo_caption_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_glass_chip"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="5dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/life_photo_caption_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Glass Photo"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Action Buttons Row (Water -250ml / Splash / +250ml etc.) -->
+        <LinearLayout
+            android:id="@+id/widget_action_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/widget_btn_left"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_button"
+                android:minHeight="34dp"
+                android:padding="0dp"
+                android:text="-250"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/widget_btn_center"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_button"
+                android:minHeight="34dp"
+                android:padding="0dp"
+                android:text="Splash"
+                android:textAllCaps="false"
+                android:textColor="#38BDF8"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/widget_btn_right"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_button"
+                android:minHeight="34dp"
+                android:padding="0dp"
+                android:text="+250"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

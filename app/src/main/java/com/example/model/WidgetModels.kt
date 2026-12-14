@@ -1,0 +1,392 @@
+package com.example.model
+
+import androidx.compose.ui.graphics.Color
+import com.example.R
+import com.example.ui.theme.FontStyleOption
+
+enum class WidgetCategory(
+    val title: String,
+    val shortTitle: String,
+    val description: String
+) {
+    CLOCKS("Clock & Time", "Clocks", "Minimal digital, typography, analog, liquid, world, flip, neon & editorial"),
+    WEATHER("Weather", "Weather", "Minimal, dashboard, hourly/weekly forecast, sunrise/sunset, UV & AQI"),
+    BATTERY("Battery & Power", "Battery", "Liquid fuel cell, circular core, minimal, health, charging & stats"),
+    SYSTEM("System & Network", "System", "RAM, storage, CPU, network, Wi-Fi, mobile data, device & dashboard"),
+    CALENDAR("Calendar & Tasks", "Productivity", "Monthly grid, agenda, planner, reminders, to-do, notes, habits & timers"),
+    MUSIC("Music & Media", "Music", "Now playing, album art, playback controls, minimal, large card & playlists"),
+    LIQUID("Liquid Physics", "Liquid", "Sensor-driven fluid vessels, beakers, lava glass, hydro & gravity toys"),
+    LIFESTYLE("Lifestyle & Personal", "Lifestyle", "Photo frame, quotes, fitness, steps, water, shortcuts & personal cards"),
+    DECORATIVE("Decorative Glass", "Decorative", "Aurora glass, crystal clock, gradient type, abstract art & ambient cards"),
+    GAMES("Game Launchers", "Games", "Pin playable mini-games & Aqua Arcade challenges straight to your home screen")
+}
+
+enum class WidgetSizeType(
+    val label: String,
+    val gridSpan: Int,
+    val targetCols: Int,
+    val targetRows: Int,
+    val aspectRatio: Float
+) {
+    SMALL_2x2("2×2", 1, 2, 2, 1.02f),
+    MEDIUM_4x2("4×2", 2, 4, 2, 2.05f),
+    LARGE_4x4("4×4", 2, 4, 4, 1.05f),
+    WIDE_4x1("4×1", 2, 4, 1, 3.4f),
+    PILL_2x1("2×1", 1, 2, 1, 1.95f)
+}
+
+enum class GlassStyle(val label: String) {
+    FROSTED("Frosted"),
+    CRYSTAL("Crystal"),
+    LIQUID("Liquid"),
+    NEON_EDGE("Neon Edge"),
+    MATTE_DARK("Matte Dark"),
+    PRISM("Prism")
+}
+
+enum class IconStyleOption(val label: String) {
+    FILLED("Filled"),
+    OUTLINED("Outlined"),
+    DUOTONE("Duotone"),
+    MINIMAL("Minimal")
+}
+
+enum class ContentAlignmentOption(val label: String) {
+    START("Left"),
+    CENTER("Center"),
+    END("Right")
+}
+
+enum class FluidViscosity(
+    val label: String,
+    val omega0: Float,
+    val zeta: Float,
+    val waveDamping: Float,
+    val waveSpeedScale: Float
+) {
+    WATER("Water", 7.8f, 0.24f, 0.96f, 1.0f),
+    MERCURY("Mercury", 10.5f, 0.34f, 0.94f, 1.25f),
+    NEON_GEL("Neon Gel", 6.2f, 0.45f, 0.92f, 0.80f),
+    HONEY("Amber Oil", 4.8f, 0.62f, 0.88f, 0.55f)
+}
+
+data class WallpaperItem(
+    val id: String,
+    val name: String,
+    val resId: Int?,
+    val gradientColors: List<Color> = emptyList()
+)
+
+object WallpaperPresets {
+    val wallpapers = listOf(
+        WallpaperItem("cosmic_aurora", "Cosmic Aurora", R.drawable.bg_cosmic_aurora, listOf(Color(0xFF030712), Color(0xFF0F172A), Color(0xFF1E1B4B))),
+        WallpaperItem("cyber_sunset", "Cyber Sunset", R.drawable.bg_cyber_sunset, listOf(Color(0xFF180324), Color(0xFF3B0764), Color(0xFF4C0519))),
+        WallpaperItem("liquid_prism", "Liquid Prism", R.drawable.bg_liquid_prism, listOf(Color(0xFF042F2E), Color(0xFF0F172A), Color(0xFF1E1B4B))),
+        WallpaperItem("obsidian_deep", "Obsidian Deep", null, listOf(Color(0xFF020617), Color(0xFF0F172A), Color(0xFF000000))),
+        WallpaperItem("emerald_abyss", "Emerald Abyss", null, listOf(Color(0xFF022C22), Color(0xFF064E3B), Color(0xFF020617))),
+        WallpaperItem("royal_iris", "Royal Iris", null, listOf(Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF09090B)))
+    )
+}
+
+data class GlassTint(
+    val name: String,
+    val primaryColor: Color,
+    val glowColor: Color,
+    val liquidColor: Color,
+    val liquidSecondaryColor: Color
+)
+
+object GlassTintPalettes {
+    val tints = listOf(
+        GlassTint("Frosted Ice", Color(0xFFE2E8F0), Color(0xFF38BDF8), Color(0xFF0284C7), Color(0xFF38BDF8)),
+        GlassTint("Emerald Neon", Color(0xFF10B981), Color(0xFF34D399), Color(0xFF059669), Color(0xFF10B981)),
+        GlassTint("Cyber Amethyst", Color(0xFF8B5CF6), Color(0xFFA78BFA), Color(0xFF7C3AED), Color(0xFFC084FC)),
+        GlassTint("Amber Honey", Color(0xFFF59E0B), Color(0xFFFBBF24), Color(0xFFD97706), Color(0xFFFDE68A)),
+        GlassTint("Cyber Cyan", Color(0xFF06B6D4), Color(0xFF22D3EE), Color(0xFF0891B2), Color(0xFF67E8F9)),
+        GlassTint("Rose Gold", Color(0xFFF43F5E), Color(0xFFFB7185), Color(0xFFE11D48), Color(0xFFFDA4AF)),
+        GlassTint("Sunset Coral", Color(0xFFFF5722), Color(0xFFFF8A65), Color(0xFFE64A19), Color(0xFFFFAB91)),
+        GlassTint("Obsidian Deep", Color(0xFF64748B), Color(0xFF94A3B8), Color(0xFF334155), Color(0xFF64748B)),
+        GlassTint("Royal Indigo", Color(0xFF6366F1), Color(0xFF818CF8), Color(0xFF4F46E5), Color(0xFFA5B4FC)),
+        GlassTint("Soft Lavender", Color(0xFFD8B4FE), Color(0xFFF0ABFC), Color(0xFFA855F7), Color(0xFFE879F9))
+    )
+}
+
+data class WidgetCustomization(
+    val glassStyle: GlassStyle = GlassStyle.FROSTED,
+    val isDarkGlass: Boolean = true,
+    val glassAlpha: Float = 0.24f,
+    val tintIndex: Int = 0,
+    val secondaryTintIndex: Int = 4,
+    val customAccentArgb: Long? = null,
+    val gradientAngleDeg: Float = 135f,
+    val borderOpacity: Float = 0.55f,
+    val borderWidthDp: Float = 1.5f,
+    val cornerRadiusDp: Int = 24,
+    val shadowIntensity: Float = 0.55f,
+    val glowIntensity: Float = 0.65f,
+    val fontStyle: FontStyleOption = FontStyleOption.MODERN_SANS,
+    val textScale: Float = 1.0f,
+    val iconStyle: IconStyleOption = IconStyleOption.FILLED,
+    val contentAlignment: ContentAlignmentOption = ContentAlignmentOption.START,
+    val wallpaperIndex: Int = 0,
+    val layoutVariant: Int = 0,
+    val sizeOverride: WidgetSizeType? = null,
+    val showHeader: Boolean = true,
+    val showSubtitle: Boolean = true,
+    val showBadge: Boolean = true,
+    val showSecondaryMetric: Boolean = true,
+    val manualLiquidLevel: Float = 0.65f,
+    val manualTiltAngleDeg: Float = 0f,
+    val useSensorPhysics: Boolean = true,
+    val viscosity: FluidViscosity = FluidViscosity.WATER,
+    val presetName: String = "Frosted Glass"
+) {
+    fun resolveTint(): GlassTint {
+        val base = GlassTintPalettes.tints.getOrElse(tintIndex) { GlassTintPalettes.tints[0] }
+        return if (customAccentArgb != null) {
+            val accent = Color(customAccentArgb)
+            base.copy(
+                primaryColor = accent,
+                glowColor = accent,
+                liquidSecondaryColor = accent
+            )
+        } else {
+            base
+        }
+    }
+
+    fun resolveSecondaryTint(): GlassTint {
+        return GlassTintPalettes.tints.getOrElse(secondaryTintIndex) { GlassTintPalettes.tints[4] }
+    }
+}
+
+data class NamedCustomizationPreset(
+    val name: String,
+    val description: String,
+    val customization: WidgetCustomization,
+    val isCustomUserPreset: Boolean = false
+)
+
+object CustomizationPresets {
+    val all: List<NamedCustomizationPreset> = listOf(
+        NamedCustomizationPreset(
+            name = "Crystal Clear",
+            description = "Ultra-clean transparent glass with sharp specular edges",
+            customization = WidgetCustomization(
+                glassStyle = GlassStyle.CRYSTAL,
+                isDarkGlass = false,
+                glassAlpha = 0.12f,
+                tintIndex = 0,
+                secondaryTintIndex = 4,
+                borderOpacity = 0.80f,
+                borderWidthDp = 1.5f,
+                cornerRadiusDp = 24,
+                shadowIntensity = 0.35f,
+                glowIntensity = 0.35f,
+                presetName = "Crystal Clear"
+            )
+        ),
+        NamedCustomizationPreset(
+            name = "Frosted Glass",
+            description = "Balanced diffused frost with soft depth and luminous rim",
+            customization = WidgetCustomization(
+                glassStyle = GlassStyle.FROSTED,
+                isDarkGlass = true,
+                glassAlpha = 0.24f,
+                tintIndex = 0,
+                secondaryTintIndex = 4,
+                borderOpacity = 0.55f,
+                borderWidthDp = 1.5f,
+                cornerRadiusDp = 24,
+                shadowIntensity = 0.55f,
+                glowIntensity = 0.60f,
+                presetName = "Frosted Glass"
+            )
+        ),
+        NamedCustomizationPreset(
+            name = "Aurora",
+            description = "Northern lights emerald & violet chromatic glass gradient",
+            customization = WidgetCustomization(
+                glassStyle = GlassStyle.PRISM,
+                isDarkGlass = true,
+                glassAlpha = 0.26f,
+                tintIndex = 1,
+                secondaryTintIndex = 2,
+                gradientAngleDeg = 120f,
+                borderOpacity = 0.65f,
+                borderWidthDp = 1.6f,
+                cornerRadiusDp = 24,
+                shadowIntensity = 0.60f,
+                glowIntensity = 0.82f,
+                presetName = "Aurora"
+            )
+        ),
+        NamedCustomizationPreset(
+            name = "Midnight",
+            description = "Deep smoked sapphire obsidian glass for AMOLED screens",
+            customization = WidgetCustomization(
+                glassStyle = GlassStyle.MATTE_DARK,
+                isDarkGlass = true,
+                glassAlpha = 0.42f,
+                tintIndex = 8,
+                secondaryTintIndex = 7,
+                borderOpacity = 0.38f,
+                borderWidthDp = 1.2f,
+                cornerRadiusDp = 22,
+                shadowIntensity = 0.75f,
+                glowIntensity = 0.40f,
+                presetName = "Midnight"
+            )
+        ),
+        NamedCustomizationPreset(
+            name = "Cyber Neon",
+            description = "High-contrast violet glass with radiant edge neon bloom",
+            customization = WidgetCustomization(
+                glassStyle = GlassStyle.NEON_EDGE,
+                isDarkGlass = true,
+                glassAlpha = 0.28f,
+                tintIndex = 2,
+                secondaryTintIndex = 5,
+                borderOpacity = 0.90f,
+                borderWidthDp = 2.0f,
+                cornerRadiusDp = 20,
+                shadowIntensity = 0.70f,
+                glowIntensity = 0.92f,
+                fontStyle = FontStyleOption.MONO_TECH,
+                presetName = "Cyber Neon"
+            )
+        ),
+        NamedCustomizationPreset(
+            name = "Liquid Glass",
+            description = "Fluid-reactive glass with high specular gloss and cyan sheen",
+            customization = WidgetCustomization(
+                glassStyle = GlassStyle.LIQUID,
+                isDarkGlass = true,
+                glassAlpha = 0.22f,
+                tintIndex = 4,
+                secondaryTintIndex = 8,
+                borderOpacity = 0.72f,
+                borderWidthDp = 1.8f,
+                cornerRadiusDp = 28,
+                shadowIntensity = 0.60f,
+                glowIntensity = 0.78f,
+                viscosity = FluidViscosity.WATER,
+                presetName = "Liquid Glass"
+            )
+        ),
+        NamedCustomizationPreset(
+            name = "Soft Pastel",
+            description = "Airy lavender & rose light glass with gentle ambient warmth",
+            customization = WidgetCustomization(
+                glassStyle = GlassStyle.FROSTED,
+                isDarkGlass = false,
+                glassAlpha = 0.28f,
+                tintIndex = 9,
+                secondaryTintIndex = 5,
+                borderOpacity = 0.65f,
+                borderWidthDp = 1.4f,
+                cornerRadiusDp = 28,
+                shadowIntensity = 0.40f,
+                glowIntensity = 0.55f,
+                presetName = "Soft Pastel"
+            )
+        ),
+        NamedCustomizationPreset(
+            name = "Minimal",
+            description = "Clean hairline border, subtle tint, and distraction-free layout",
+            customization = WidgetCustomization(
+                glassStyle = GlassStyle.FROSTED,
+                isDarkGlass = true,
+                glassAlpha = 0.16f,
+                tintIndex = 7,
+                secondaryTintIndex = 0,
+                borderOpacity = 0.30f,
+                borderWidthDp = 1.0f,
+                cornerRadiusDp = 18,
+                shadowIntensity = 0.25f,
+                glowIntensity = 0.20f,
+                showBadge = false,
+                presetName = "Minimal"
+            )
+        ),
+        NamedCustomizationPreset(
+            name = "Luxury Black",
+            description = "Executive obsidian matte glass with warm champagne gold rim",
+            customization = WidgetCustomization(
+                glassStyle = GlassStyle.MATTE_DARK,
+                isDarkGlass = true,
+                glassAlpha = 0.56f,
+                tintIndex = 3,
+                secondaryTintIndex = 7,
+                borderOpacity = 0.55f,
+                borderWidthDp = 1.3f,
+                cornerRadiusDp = 24,
+                shadowIntensity = 0.85f,
+                glowIntensity = 0.48f,
+                fontStyle = FontStyleOption.EDITORIAL_SERIF,
+                presetName = "Luxury Black"
+            )
+        ),
+        NamedCustomizationPreset(
+            name = "Ocean Blue",
+            description = "Marine turquoise & deep azure glass with crisp aqua glow",
+            customization = WidgetCustomization(
+                glassStyle = GlassStyle.LIQUID,
+                isDarkGlass = true,
+                glassAlpha = 0.26f,
+                tintIndex = 4,
+                secondaryTintIndex = 1,
+                borderOpacity = 0.68f,
+                borderWidthDp = 1.5f,
+                cornerRadiusDp = 26,
+                shadowIntensity = 0.55f,
+                glowIntensity = 0.72f,
+                fontStyle = FontStyleOption.GEOMETRIC,
+                presetName = "Ocean Blue"
+            )
+        )
+    )
+}
+
+data class CustomThemeSpec(
+    val id: String,
+    val name: String,
+    val description: String,
+    val isDarkTheme: Boolean = true,
+    val backgroundTopArgb: Long,
+    val backgroundMidArgb: Long,
+    val backgroundBottomArgb: Long,
+    val primaryAccentArgb: Long,
+    val secondaryAccentArgb: Long,
+    val glassStyle: GlassStyle = GlassStyle.FROSTED,
+    val glassAlpha: Float = 0.24f,
+    val displayFont: FontStyleOption = FontStyleOption.GEOMETRIC,
+    val bodyFont: FontStyleOption = FontStyleOption.MODERN_SANS,
+    val iconStyle: IconStyleOption = IconStyleOption.FILLED,
+    val cornerRadiusDp: Int = 24,
+    val isBuiltIn: Boolean = false
+)
+
+data class WidgetItem(
+    val id: String,
+    val title: String,
+    val category: WidgetCategory,
+    val description: String,
+    val sizeType: WidgetSizeType,
+    val isLiquid: Boolean = false,
+    val defaultCustomization: WidgetCustomization = WidgetCustomization(),
+    val tags: List<String> = emptyList(),
+    val isPopular: Boolean = false,
+    val isNewRelease: Boolean = false,
+    val gameId: String? = null,
+    val requiresPermissionHint: String? = null
+)
+
+data class WidgetInstanceConfig(
+    val appWidgetId: Int,
+    val widgetId: String,
+    val customization: WidgetCustomization,
+    val widthDp: Int = 220,
+    val heightDp: Int = 110,
+    val updatedAtMs: Long = System.currentTimeMillis()
+)

@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <FrameLayout
+        android:id="@+id/widget_placeholder_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/widget_glass_bg_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/widget_desc_calendar"
+        android:scaleType="fitXY" />
+
+    <ImageView
+        android:id="@+id/widget_liquid_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Focus Fluid Layer"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/widget_glass_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/widget_desc_calendar"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/widget_content_column"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:id="@+id/widget_header_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_header_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="PRODUCTIVITY"
+                android:textColor="#CCFFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_badge_pill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_chip"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="ACTIVE"
+                android:textColor="#38BDF8"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Standard Text / Pomodoro Chronometer Display -->
+        <LinearLayout
+            android:id="@+id/prod_main_group"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+
+            <Chronometer
+                android:id="@+id/widget_pomodoro_chronometer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textColor="#FFFFFF"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/widget_primary_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="2"
+                android:text="Schedule"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_subtitle_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="Tap to open"
+                android:textColor="#CCFFFFFF"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <!-- Interactive 3-Item Todo Checklist -->
+        <LinearLayout
+            android:id="@+id/prod_todo_group"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/todo_row_1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:background="@drawable/bg_glass_chip"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="5dp">
+                <TextView android:id="@+id/todo_check_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:text="○" android:textColor="#38BDF8" android:textSize="12sp" android:textStyle="bold" />
+                <TextView android:id="@+id/todo_text_1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="Task 1" android:textColor="#FFFFFF" android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/todo_row_2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:background="@drawable/bg_glass_chip"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="5dp">
+                <TextView android:id="@+id/todo_check_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:text="○" android:textColor="#38BDF8" android:textSize="12sp" android:textStyle="bold" />
+                <TextView android:id="@+id/todo_text_2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="Task 2" android:textColor="#FFFFFF" android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/todo_row_3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_chip"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="5dp">
+                <TextView android:id="@+id/todo_check_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:text="○" android:textColor="#38BDF8" android:textSize="12sp" android:textStyle="bold" />
+                <TextView android:id="@+id/todo_text_3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="Task 3" android:textColor="#FFFFFF" android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Interactive 3-Column Habit Tiles -->
+        <LinearLayout
+            android:id="@+id/prod_habits_group"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/habit_col_1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_chip"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="6dp">
+                <TextView android:id="@+id/habit_icon_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="○" android:textColor="#38BDF8" android:textSize="14sp" android:textStyle="bold" />
+                <TextView android:id="@+id/habit_name_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Habit" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                <TextView android:id="@+id/habit_streak_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="3d" android:textColor="#94A3B8" android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/habit_col_2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_chip"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="6dp">
+                <TextView android:id="@+id/habit_icon_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="✓" android:textColor="#34D399" android:textSize="14sp" android:textStyle="bold" />
+                <TextView android:id="@+id/habit_name_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Read" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                <TextView android:id="@+id/habit_streak_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="7d" android:textColor="#94A3B8" android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/habit_col_3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_chip"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="6dp">
+                <TextView android:id="@+id/habit_icon_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="○" android:textColor="#38BDF8" android:textSize="14sp" android:textStyle="bold" />
+                <TextView android:id="@+id/habit_name_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:text="Calm" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                <TextView android:id="@+id/habit_streak_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="4d" android:textColor="#94A3B8" android:textSize="9.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Daily Goals 3 Native Progress Bars -->
+        <LinearLayout
+            android:id="@+id/prod_goals_group"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView android:id="@+id/goal_label_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tasks 0%" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/goal_bar_1" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginVertical="2dp" android:max="100" android:progressDrawable="@drawable/progress_glass_bar" />
+
+            <TextView android:id="@+id/goal_label_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Habits 0%" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/goal_bar_2" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginVertical="2dp" android:max="100" android:progressDrawable="@drawable/progress_glass_bar" />
+
+            <TextView android:id="@+id/goal_label_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Water 0%" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/goal_bar_3" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="2dp" android:max="100" android:progressDrawable="@drawable/progress_glass_bar" />
+        </LinearLayout>
+
+        <!-- Action Buttons Row (Pomodoro Start/Reset/Splash or Calendar Open) -->
+        <LinearLayout
+            android:id="@+id/widget_action_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/widget_btn_left"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_button"
+                android:minHeight="34dp"
+                android:padding="0dp"
+                android:text="Start"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/widget_btn_center"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_button"
+                android:minHeight="34dp"
+                android:padding="0dp"
+                android:text="Reset"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/widget_btn_right"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_button"
+                android:minHeight="34dp"
+                android:padding="0dp"
+                android:text="Splash"
+                android:textAllCaps="false"
+                android:textColor="#38BDF8"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
