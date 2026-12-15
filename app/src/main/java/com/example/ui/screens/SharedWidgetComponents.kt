@@ -93,11 +93,10 @@ fun rememberGlassUiPalette(): GlassUiPalette {
     val activeTheme by ThemeManager.activeTheme.collectAsStateWithLifecycle()
     val isDark by ThemeManager.isDarkMode.collectAsStateWithLifecycle()
     val roles by ThemeManager.activeRoles.collectAsStateWithLifecycle()
-    // The mode-resolved dark flag drives the ladder; roles carry the values.
-    // In every palette roles.isDark matches the resolved ladder, so the
-    // surfaces below equal the pre-theme greys under Monochrome.
+    val customAccent by ThemeManager.customAccentArgb.collectAsStateWithLifecycle()
+    val customSecondary by ThemeManager.customSecondaryArgb.collectAsStateWithLifecycle()
     val ladderRoles = ColourPalettes.forId(roles.paletteId, isDark)
-    return remember(activeTheme, isDark, ladderRoles) {
+    return remember(activeTheme, isDark, ladderRoles, customAccent, customSecondary) {
         GlassUiPalette(
             isDark = ladderRoles.isDark,
             textPrimary = ladderRoles.textPrimary,
@@ -105,8 +104,8 @@ fun rememberGlassUiPalette(): GlassUiPalette {
             cardSurface = ladderRoles.surface.copy(alpha = if (ladderRoles.isDark) 0.84f else 0.92f),
             chipSurface = ladderRoles.surfaceVariant.copy(alpha = if (ladderRoles.isDark) 0.86f else 0.92f),
             cardBorder = ladderRoles.outline.copy(alpha = if (ladderRoles.isDark) 0.60f else 0.55f),
-            primaryAccent = ladderRoles.accent,
-            secondaryAccent = ladderRoles.accentBright
+            primaryAccent = customAccent?.let { androidx.compose.ui.graphics.Color(it) } ?: ladderRoles.accent,
+            secondaryAccent = customSecondary?.let { androidx.compose.ui.graphics.Color(it) } ?: ladderRoles.accentBright
         )
     }
 }

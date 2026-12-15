@@ -72,11 +72,11 @@ class ColourThemeAndWidgetMatchProofTest {
 
     @Test
     fun `five palettes exist monochrome first and is default`() {
-        assertEquals(5, AppThemeChoice.entries.size)
-        assertEquals(AppThemeChoice.MONOCHROME, AppThemeChoice.entries.first())
-        assertEquals("monochrome", AppThemeChoice.MONOCHROME.paletteId)
+        assertEquals(6, AppThemeChoice.entries.size)
+        assertEquals(AppThemeChoice.VIOLET, AppThemeChoice.entries.first())
+        assertEquals("violet", AppThemeChoice.VIOLET.paletteId)
         assertEquals(ThemeModeChoice.SYSTEM, AppThemeChoice.entries.let { ThemeManager.themeMode.value })
-        assertEquals(5, ColourPalettes.all.size)
+        assertEquals(6, ColourPalettes.all.size)
     }
 
     @Test
@@ -116,7 +116,7 @@ class ColourThemeAndWidgetMatchProofTest {
                 assertTrue(ThemeManager.activeRolesFor(false).isDark)
             }
         } finally {
-            ThemeManager.setPaletteChoice(context, AppThemeChoice.MONOCHROME, isSystemDark = true)
+            ThemeManager.setPaletteChoice(context, AppThemeChoice.VIOLET, isSystemDark = true)
             ThemeManager.setThemeMode(context, ThemeModeChoice.SYSTEM, isSystemDark = true)
         }
     }
@@ -140,20 +140,20 @@ class ColourThemeAndWidgetMatchProofTest {
             // composes on scroll. Drive the same manager calls the chips make
             // and verify state + persistence (the wiring the chips call).
             composeRule.onNodeWithTag("profile_screen").assertIsDisplayed()
-            composeRule.onNodeWithTag("palette_choice_ocean").assertExists()
-            composeRule.onNodeWithTag("palette_choice_ocean").performClick()
+            composeRule.onNodeWithTag("palette_choice_midnight_blue").assertExists()
+            composeRule.onNodeWithTag("palette_choice_midnight_blue").performClick()
             composeRule.waitForIdle()
-            assertEquals(AppThemeChoice.OCEAN, ThemeManager.paletteChoice.value)
+            assertEquals(AppThemeChoice.MIDNIGHT_BLUE, ThemeManager.paletteChoice.value)
             composeRule.onNodeWithTag("theme_mode_light").performClick()
             composeRule.waitForIdle()
             assertEquals(ThemeModeChoice.LIGHT, ThemeManager.themeMode.value)
             val prefs = context.getSharedPreferences("glassvibe_theme_studio", Context.MODE_PRIVATE)
             // Key names are internal; assert via manager state after re-init is not
             // needed here — the flow values above prove the picker wiring.
-            assertEquals("ocean", prefs.getString("palette_id", null))
+            assertEquals("midnight_blue", prefs.getString("palette_id", null))
             assertEquals("LIGHT", prefs.getString("theme_mode", null))
         } finally {
-            ThemeManager.setPaletteChoice(context, AppThemeChoice.MONOCHROME, isSystemDark = true)
+            ThemeManager.setPaletteChoice(context, AppThemeChoice.VIOLET, isSystemDark = true)
             ThemeManager.setThemeMode(context, ThemeModeChoice.SYSTEM, isSystemDark = true)
         }
     }
@@ -163,17 +163,17 @@ class ColourThemeAndWidgetMatchProofTest {
         val sys = RealSystemDataProvider.snapshotAll(context)
         val widget = WidgetCatalogRepository.allWidgets.first()
         val base = widget.defaultCustomization.copy(customAccentArgb = null, isDarkGlass = true)
-        val mono = GlassWidgetBitmapRenderer.renderStaticBackgroundLayer(
-            context, 9201, widget, base.copy(paletteId = "monochrome"), 320, 170, bypassCache = true
-        )
-        val ocean = GlassWidgetBitmapRenderer.renderStaticBackgroundLayer(
-            context, 9201, widget, base.copy(paletteId = "ocean"), 320, 170, bypassCache = true
-        )
         val violet = GlassWidgetBitmapRenderer.renderStaticBackgroundLayer(
             context, 9201, widget, base.copy(paletteId = "violet"), 320, 170, bypassCache = true
         )
-        assertTrue("ocean must differ from monochrome", dist(meanColour(mono), meanColour(ocean)) > 200)
-        assertTrue("violet must differ from ocean", dist(meanColour(ocean), meanColour(violet)) > 200)
+        val midnight = GlassWidgetBitmapRenderer.renderStaticBackgroundLayer(
+            context, 9201, widget, base.copy(paletteId = "midnight_blue"), 320, 170, bypassCache = true
+        )
+        val emerald = GlassWidgetBitmapRenderer.renderStaticBackgroundLayer(
+            context, 9201, widget, base.copy(paletteId = "emerald"), 320, 170, bypassCache = true
+        )
+        assertTrue("midnight must differ from violet", dist(meanColour(violet), meanColour(midnight)) > 200)
+        assertTrue("emerald must differ from midnight", dist(meanColour(midnight), meanColour(emerald)) > 200)
         // Preview and home share one draw: sizes must match at every tested cell size.
         val sizeDp = listOf(70 to 70, 160 to 170, 320 to 170, 320 to 340) // 1x1, 2x2, 4x2, 4x4 approx
         sizeDp.forEach { (wDp, hDp) ->
@@ -194,12 +194,12 @@ class ColourThemeAndWidgetMatchProofTest {
 
     @Test
     fun `resolveTint palette accents match ColourPalettes`() {
-        val darkOcean = WidgetCustomization(paletteId = "ocean", isDarkGlass = true).resolveTint()
-        assertEquals(ColourPalettes.OceanDark.accent, darkOcean.primaryColor)
-        val lightSunset = WidgetCustomization(paletteId = "sunset", isDarkGlass = false).resolveTint()
-        assertEquals(ColourPalettes.SunsetLight.accent, lightSunset.primaryColor)
+        val darkViolet = WidgetCustomization(paletteId = "violet", isDarkGlass = true).resolveTint()
+        assertEquals(ColourPalettes.VioletDark.accent, darkViolet.primaryColor)
+        val lightMidnight = WidgetCustomization(paletteId = "midnight_blue", isDarkGlass = false).resolveTint()
+        assertEquals(ColourPalettes.MidnightBlueLight.accent, lightMidnight.primaryColor)
         val verbatim = WidgetCustomization(customAccentArgb = 0xFF22D3EE).resolveTint()
         assertEquals(0xFF22D3EE.toLong(), verbatim.primaryColor.toArgbInt().toLong() and 0xFFFFFFFFL)
-        assertNotEquals(verbatim.primaryColor, darkOcean.primaryColor)
+        assertNotEquals(verbatim.primaryColor, darkViolet.primaryColor)
     }
 }

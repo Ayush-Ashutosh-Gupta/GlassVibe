@@ -204,7 +204,9 @@ abstract class BaseGlassWidgetProvider(
                 // build so launcher output matches the in-app choice.
                 val instanceConfig = rawInstanceConfig.copy(
                     customization = rawInstanceConfig.customization.copy(
-                        paletteId = com.example.ui.theme.ThemeManager.paletteChoice.value.paletteId
+                        paletteId = com.example.ui.theme.ThemeManager.paletteChoice.value.paletteId,
+                        customAccentArgb = com.example.ui.theme.ThemeManager.customAccentArgb.value
+                            ?: rawInstanceConfig.customization.customAccentArgb
                     )
                 )
                 val sysData = RealSystemDataProvider.snapshotAll(context)

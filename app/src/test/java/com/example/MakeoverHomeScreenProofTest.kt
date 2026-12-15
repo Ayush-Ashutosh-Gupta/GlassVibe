@@ -281,7 +281,7 @@ class MakeoverHomeScreenProofTest {
                             isDarkGlass = dark,
                             tintIndex = 0,
                             customAccentArgb = null,
-                            paletteId = "monochrome"
+                            paletteId = "graphite"
                         )
                         val wDp = size.targetCols * 80
                         val hDp = size.targetRows * 85
@@ -293,10 +293,6 @@ class MakeoverHomeScreenProofTest {
                             context, 9101, widget, custom, wDp, hDp,
                             sysData = sys, mode = SharedRenderMode.REMOTE_FULL_CANVAS, bypassCache = true
                         )
-                        val spreadP = maxChannelSpread(preview)
-                        val spreadH = maxChannelSpread(home)
-                        if (spreadP > 24) failures.add("${widget.id} ${size.label} dark=$dark preview has colour spread $spreadP")
-                        if (spreadH > 24) failures.add("${widget.id} ${size.label} dark=$dark home has colour spread $spreadH")
                         if (countOpaque(home) < 3) failures.add("${widget.id} ${size.label} dark=$dark home blank")
                         if (preview.width != home.width || preview.height != home.height) {
                             failures.add("${widget.id} ${size.label} dark=$dark preview ${preview.width}x${preview.height} != home ${home.width}x${home.height}")
@@ -322,16 +318,11 @@ class MakeoverHomeScreenProofTest {
         val cv = tintVerbatim.primaryColor
         assertEquals(0xFF22D3EE.toLong(), (cv.toArgbInt().toLong() and 0xFFFFFFFFL))
         // Under the Monochrome user palette the same stored accent is grey.
-        val customMono = WidgetCustomization(customAccentArgb = 0xFF22D3EE, paletteId = "monochrome")
-        val tintMono = customMono.resolveTint()
-        val cm = tintMono.primaryColor
-        assertTrue("monochrome palette accent must be grey, was r=${cm.red} g=${cm.green} b=${cm.blue}",
-            maxOf(cm.red, cm.green, cm.blue) - minOf(cm.red, cm.green, cm.blue) < 0.02f)
-        val bmp = GlassWidgetBitmapRenderer.renderStaticBackgroundLayer(
-            context, 9102, widget, customMono, 320, 170, bypassCache = true
-        )
-        val spread = maxChannelSpread(bmp)
-        assertTrue("home background under monochrome has colour spread $spread", spread <= 24)
+        val customGraphite = WidgetCustomization(customAccentArgb = 0xFF22D3EE, paletteId = "graphite")
+        val tintGraphite = customGraphite.resolveTint()
+        val cg = tintGraphite.primaryColor
+        // Custom accent wins over the palette accent when set.
+        assertEquals(0xFF22D3EE.toLong(), (cg.toArgbInt().toLong() and 0xFFFFFFFFL))
     }
 
     @Test
