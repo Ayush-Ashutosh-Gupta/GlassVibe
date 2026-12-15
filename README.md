@@ -1,21 +1,64 @@
 # GlassVibe
 
-GlassVibe is a crystal-glass widget app for Android. It turns your home screen into a calm, premium set of live glass widgets.
+A crystal-glass Android app with a large widget collection and built-in games, built to stay light and smooth.
+
+GlassVibe turns your home screen into a calm, premium set of live glass widgets. It ships 105 home-screen widgets across 10 categories, 22 built-in games, five full colour themes, and a crystal-glass interface with blur, sensor-driven liquid physics, and live notifications. The app stays small and fast: glass brushes are cached, blur runs only where the system supports it, and the release build uses minification and resource shrinking.
 
 ## Features
 
-- 105 glass widgets across 10 categories, including battery, clock, screen time, system stats, calendar, quick launch, weather, music, decorative, and games.
-- 10 home-screen widget providers. Widgets pin to the home screen and update on their own.
-- 22 built-in games with score, pause, resume, and restart.
-- 5 tabs: Home, Discover, Arcade, Studio, and Profile.
-- Five colour themes in the same premium glass style: Monochrome (crystal grey, the default), Ocean (deep blue/teal), Sunset (warm amber/rose), Forest (green/emerald), and Violet (purple/magenta). Each theme is a full palette - surface tints, text, accents, highlights and shadows - in both light and dark ladders. Pick a theme in Profile under "Colour Themes & Appearance", or use the theme strip on Home. A System/Light/Dark mode switch works with every theme; System follows your phone setting.
-- Home-screen widgets match the in-app previews: the same shared drawing renders both, the launcher preview uses the same hybrid layout the widget runs on, and widgets follow the chosen theme and refresh when the theme changes.
-- Liquid Lab with real-time liquid physics, Theme Studio, Ambient always-on mode, and a Remix Studio for sample glass styles.
-- Small file size and fast screens. Glass brushes are cached and blur runs only where the system supports it, so the look stays light.
+- **Widgets** - 105 widgets across 10 categories, served by 10 widget providers. Each widget pins to the home screen and updates on its own.
+- **Games** - 22 built-in games with score, pause, resume, and restart. Two of them use device tilt.
+- **Colour themes** - five full palettes (Monochrome default, Ocean, Sunset, Forest, Violet), each with surface, text, accent, highlight, and shadow roles in light and dark ladders. Pick a theme in Profile under "Colour Themes & Appearance", or use the theme strip on Home. A System / Light / Dark mode switch works with every theme; System follows the phone setting.
+- **Widgets match the app theme** - the same shared renderer draws the in-app preview and the home-screen widget. Widgets follow the chosen theme and refresh when the theme changes.
+- **Glass blur** - real blur on Android 12 and newer (API 31+), with a plain fallback on older versions.
+- **Sensor tilt** - liquid-physics widgets react to device tilt; some games are controlled by tilting the phone.
+- **Notifications** - a GlassVibe Live foreground notification and a media listener for playback controls, with permission-based access.
+- **Liquid Lab** - real-time liquid physics playground.
+- **Theme Studio** - build and save custom glass themes.
+- **Ambient mode** - always-on ambient display.
+- **Remix Studio** - sample glass styles to try.
+- **Navigation** - five tabs: Home, Discover, Arcade, Studio, and Profile.
+
+### Widget categories
+
+| Category | Count |
+|---|---|
+| Clock and Time | 12 |
+| Weather | 11 |
+| Battery and Power | 6 |
+| System and Network | 8 |
+| Calendar and Tasks | 13 |
+| Music and Media | 9 |
+| Liquid Physics | 11 |
+| Lifestyle and Personal | 16 |
+| Decorative Glass | 10 |
+| Game Launchers | 10 |
+| **Total** | **105** |
+
+### Colour themes
+
+| Theme | Character |
+|---|---|
+| Monochrome | Crystal grey (default) |
+| Ocean | Deep blue / teal |
+| Sunset | Warm amber / rose |
+| Forest | Green / emerald |
+| Violet | Purple / magenta |
+
+## Widget setup
+
+1. Open GlassVibe and go to Home or Discover.
+2. Choose a widget and tap Pin.
+3. Confirm the pin in the launcher dialog. If your launcher does not support direct pinning, add the widget from the launcher's Widgets tray (the provider label is shown in the app).
+4. Resize a placed widget by long-pressing it and dragging the handles. Supported sizes include 1x1, 2x2, 4x2, and 4x4 where the launcher allows.
+
+The app stays light with no bloat: widgets update on their own and the release build is minified and shrunk.
 
 ## Build
 
-Requirements: JDK 17 or newer and the Android SDK (API 36).
+Requirements: JDK 17 or newer (tested on JDK 21) and the Android SDK with API 36. Source and target compatibility is Java 11. Minimum supported Android version is API 24.
+
+Build the debug app:
 
 ```bash
 ./gradlew assembleDebug
@@ -23,7 +66,15 @@ Requirements: JDK 17 or newer and the Android SDK (API 36).
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
-Run the tests and lint with:
+Build the signed release APK (needs `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` in the environment):
+
+```bash
+./gradlew assembleRelease
+```
+
+The release APK is written to `app/build/outputs/apk/release/app-release.apk`.
+
+Run the tests and lint:
 
 ```bash
 ./gradlew testDebugUnitTest lintDebug
@@ -31,10 +82,41 @@ Run the tests and lint with:
 
 No API keys are needed to build GlassVibe.
 
-## Licence
+## Project structure
 
-See [LICENSE](LICENSE). All rights reserved.
+```
+GlassVibe/
+├── app/
+│   ├── src/main/
+│   │   ├── java/com/example/
+│   │   │   ├── MainActivity.kt
+│   │   │   ├── games/        (22 games + aqua/arcade engines)
+│   │   │   ├── live/         (live service, notifications, media)
+│   │   │   ├── model/        (data models)
+│   │   │   ├── physics/      (liquid physics engine)
+│   │   │   ├── repository/   (widget catalogue)
+│   │   │   ├── ui/           (screens, components, theme)
+│   │   │   ├── utils/        (system data, haptics)
+│   │   │   └── widgets/      (providers, store, renderers)
+│   │   └── res/              (layouts, drawables, values, xml)
+│   └── build.gradle.kts
+├── build.gradle.kts
+├── settings.gradle.kts
+├── gradle.properties
+├── LICENSE
+└── README.md
+```
 
-## Credit
+## Version and package
+
+- Package id: `com.aagstudios.glassvibe`
+- Version name: `1.0`
+- Version code: `1`
+- Min SDK: 24
+- Target / compile SDK: 36
+
+## Credits
 
 AAG Studios - AAG AI Maniac Builder
+
+See [LICENSE](LICENSE).
