@@ -39,20 +39,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryChargingFull
+import com.example.ui.theme.icons.BatteryChargingFull
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.NightsStay
-import androidx.compose.material.icons.filled.Pause
+import com.example.ui.theme.icons.ExpandLess
+import com.example.ui.theme.icons.Flag
+import com.example.ui.theme.icons.MusicNote
+import com.example.ui.theme.icons.NightsStay
+import com.example.ui.theme.icons.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Tune
+import com.example.ui.theme.icons.SkipNext
+import com.example.ui.theme.icons.SkipPrevious
+import com.example.ui.theme.icons.SportsEsports
+import com.example.ui.theme.icons.Timer
+import com.example.ui.theme.icons.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -62,6 +62,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -133,28 +134,28 @@ fun GlassVibeLivePill(
     val islandSurfaceBrush = remember(livePrefs.glassAppearance, palette.isDark) {
         when (livePrefs.glassAppearance) {
             LiveGlassAppearance.OBSIDIAN -> Brush.verticalGradient(
-                listOf(Color(0xF5090D16), Color(0xFA04060B))
+                listOf(Color(0xF50D0D0D), Color(0xFA060606))
             )
             LiveGlassAppearance.FROSTED -> if (palette.isDark) {
-                Brush.verticalGradient(listOf(Color(0xE0162033), Color(0xEA0C121E)))
+                Brush.verticalGradient(listOf(Color(0xE01F1F1F), Color(0xEA121212)))
             } else {
-                Brush.verticalGradient(listOf(Color(0xF0FFFFFF), Color(0xE8EAF1FA)))
+                Brush.verticalGradient(listOf(Color(0xF0FFFFFF), Color(0xE8F0F0F0)))
             }
             LiveGlassAppearance.CRYSTAL -> if (palette.isDark) {
-                Brush.verticalGradient(listOf(Color(0xB8111A2B), Color(0xC8090E18)))
+                Brush.verticalGradient(listOf(Color(0xB8191919), Color(0xC80E0E0E)))
             } else {
-                Brush.verticalGradient(listOf(Color(0xD8FFFFFF), Color(0xC8EEF4FC)))
+                Brush.verticalGradient(listOf(Color(0xD8FFFFFF), Color(0xC8F3F3F3)))
             }
             LiveGlassAppearance.ADAPTIVE -> if (palette.isDark) {
-                Brush.verticalGradient(listOf(Color(0xEC131B2A), Color(0xF20A0F19)))
+                Brush.verticalGradient(listOf(Color(0xEC1A1A1A), Color(0xF20F0F0F)))
             } else {
-                Brush.verticalGradient(listOf(Color(0xF5FFFFFF), Color(0xECEEF4FB)))
+                Brush.verticalGradient(listOf(Color(0xF5FFFFFF), Color(0xECF3F3F3)))
             }
         }
     }
-    val islandTextPrimary = if (useObsidianSurface) Color.White else Color(0xFF0F172A)
-    val islandTextSecondary = if (useObsidianSurface) Color(0xFF94A3B8) else Color(0xFF475569)
-    val chipFill = if (useObsidianSurface) Color.White.copy(alpha = 0.09f) else Color(0xFF0F172A).copy(alpha = 0.06f)
+    val islandTextPrimary = if (useObsidianSurface) Color.White else Color(0xFF171717)
+    val islandTextSecondary = if (useObsidianSurface) Color(0xFFA1A1A1) else Color(0xFF535353)
+    val chipFill = if (useObsidianSurface) Color.White.copy(alpha = 0.09f) else Color(0xFF171717).copy(alpha = 0.06f)
 
     val mode = state.presentationMode
     val isReduced = livePrefs.animationIntensity == LiveAnimationIntensity.REDUCED ||
@@ -169,27 +170,47 @@ fun GlassVibeLivePill(
 
     val animateCanvas = !isReduced && mode != LivePresentationMode.MINIMAL &&
         (state.isActiveSession || state.batteryCharging)
-    val pulsePhase = if (animateCanvas) {
-        val inf = rememberInfiniteTransition(label = "live_island_phase")
-        val p by inf.animateFloat(
-            initialValue = 0f,
-            targetValue = 6.28318f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2200, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "island_wave"
-        )
-        p
-    } else {
-        0.9f
-    }
+    // Phase is handed to the visualizer as a State and read only inside its
+    // Canvas draw, so animating it no longer recomposes the whole pill per frame.
+    val pulsePhaseState: State<Float>? = if (animateCanvas) {
+        rememberInfiniteTransition(label = "live_island_phase")
+            .animateFloat(
+                initialValue = 0f,
+                targetValue = 6.28318f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 2200, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "island_wave"
+            )
+    } else null
+    val pulsePhase = pulsePhaseState?.value ?: 0.9f
 
     val horizontalAlign = when {
         mode == LivePresentationMode.EXPANDED -> Alignment.CenterHorizontally
         livePrefs.positionPref == LivePositionPref.TOP_LEFT -> Alignment.Start
         livePrefs.positionPref == LivePositionPref.TOP_RIGHT -> Alignment.End
         else -> Alignment.CenterHorizontally
+    }
+
+    // Lip and border brushes are remembered: they only change when the
+    // surface/accent changes, so no gradient is rebuilt per draw.
+    val lipBrush = remember(useObsidianSurface) {
+        Brush.horizontalGradient(
+            colors = listOf(
+                Color.Transparent,
+                Color.White.copy(alpha = if (useObsidianSurface) 0.24f else 0.72f),
+                Color.Transparent
+            )
+        )
+    }
+    val islandBorderBrush = remember(accent, useObsidianSurface, state.isActiveSession) {
+        Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = if (useObsidianSurface) 0.26f else 0.88f),
+                accent.copy(alpha = if (state.isActiveSession) 0.58f else 0.30f)
+            )
+        )
     }
 
     val islandShape = RoundedCornerShape(
@@ -224,13 +245,7 @@ fun GlassVibeLivePill(
                 .background(islandSurfaceBrush)
                 .drawBehind {
                     drawLine(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.White.copy(alpha = if (useObsidianSurface) 0.24f else 0.72f),
-                                Color.Transparent
-                            )
-                        ),
+                        brush = lipBrush,
                         start = Offset(this.size.width * 0.14f, 1.2f),
                         end = Offset(this.size.width * 0.86f, 1.2f),
                         strokeWidth = 1.4f
@@ -238,12 +253,7 @@ fun GlassVibeLivePill(
                 }
                 .border(
                     width = if (mode == LivePresentationMode.EXPANDED) 1.1.dp else 0.85.dp,
-                    brush = Brush.linearGradient(
-                        listOf(
-                            Color.White.copy(alpha = if (useObsidianSurface) 0.26f else 0.88f),
-                            accent.copy(alpha = if (state.isActiveSession) 0.58f else 0.30f)
-                        )
-                    ),
+                    brush = islandBorderBrush,
                     shape = islandShape
                 )
                 .animateContentSize(animationSpec = animSpec)
@@ -280,7 +290,8 @@ fun GlassVibeLivePill(
                     LiveIslandVisualizer(
                         state = state,
                         accent = accent,
-                        phase = pulsePhase,
+                        phaseState = pulsePhaseState,
+                        fixedPhase = pulsePhase,
                         size = if (mode == LivePresentationMode.MINIMAL) 20.dp else 28.dp
                     )
                 }
@@ -554,7 +565,7 @@ fun GlassVibeLivePill(
                                         onResumeGame(gid)
                                     }
                                 }
-                                IslandControlButton("End", Icons.Default.Close, Color(0xFFF87171), islandTextPrimary, chipFill, false, "live_action_game_end") {
+                                IslandControlButton("End", Icons.Default.Close, Color(0xFF999999), islandTextPrimary, chipFill, false, "live_action_game_end") {
                                     GlassVibeLiveManager.endGameSession(context)
                                 }
                             }
@@ -643,7 +654,8 @@ fun GlassVibeLivePill(
 private fun LiveIslandVisualizer(
     state: LiveActivityState,
     accent: Color,
-    phase: Float,
+    phaseState: State<Float>?,
+    fixedPhase: Float,
     size: androidx.compose.ui.unit.Dp
 ) {
     Box(
@@ -654,6 +666,8 @@ private fun LiveIslandVisualizer(
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(size)) {
+            // Draw-phase read: animating the phase redraws only this canvas.
+            val phase = phaseState?.value ?: fixedPhase
             val w = this.size.width
             val h = this.size.height
             val stroke = (h * 0.11f).coerceIn(1.8f, 3.4f)

@@ -87,18 +87,18 @@ fun rememberGameThemePalette(): GameThemePalette {
                 cellBorder = Color.White.copy(alpha = 0.22f),
                 textPrimary = onSurface,
                 textSecondary = onSurfaceVar,
-                canvasDeepBg = Color(0xFF041826).copy(alpha = 0.78f)
+                canvasDeepBg = Color(0xFF141414).copy(alpha = 0.78f)
             )
         } else {
             GameThemePalette(
                 isDark = false,
-                boardBg = Color(0xFF0F172A).copy(alpha = 0.06f),
+                boardBg = Color(0xFF171717).copy(alpha = 0.06f),
                 cellBg = Color.White.copy(alpha = 0.78f),
-                cellBgAlt = Color(0xFFE2E8F0).copy(alpha = 0.88f),
-                cellBorder = Color(0xFF0F172A).copy(alpha = 0.15f),
+                cellBgAlt = Color(0xFFE7E7E7).copy(alpha = 0.88f),
+                cellBorder = Color(0xFF171717).copy(alpha = 0.15f),
                 textPrimary = onSurface,
                 textSecondary = onSurfaceVar,
-                canvasDeepBg = Color(0xFF0B253A).copy(alpha = 0.90f)
+                canvasDeepBg = Color(0xFF202020).copy(alpha = 0.90f)
             )
         }
     }

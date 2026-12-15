@@ -28,12 +28,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
+import com.example.ui.theme.icons.AutoAwesome
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Explore
+import com.example.ui.theme.icons.Explore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Widgets
+import com.example.ui.theme.icons.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -395,7 +395,7 @@ fun WidgetsLibraryScreen(
                                     ) {
                                         Text(
                                             label,
-                                            color = if (isSelected) (if (palette.isDark) Color(0xFF030712) else Color.White) else palette.textSecondary,
+                                            color = if (isSelected) (if (palette.isDark) Color(0xFF070707) else Color.White) else palette.textSecondary,
                                             style = LocalTextStyle.current.tabular(),
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp
@@ -657,7 +657,7 @@ fun WidgetsLibraryScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent),
                     shape = RoundedCornerShape(GlassTokens.RadiusPill)
                 ) {
-                    Text("Got It", color = if (palette.isDark) Color(0xFF030712) else Color.White, fontWeight = FontWeight.Bold)
+                    Text("Got It", color = if (palette.isDark) Color(0xFF070707) else Color.White, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }

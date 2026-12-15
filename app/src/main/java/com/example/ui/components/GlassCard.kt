@@ -17,7 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -36,9 +36,9 @@ import kotlin.math.sin
 
 fun Modifier.glassmorphic(
     cornerRadius: Dp = 24.dp,
-    tintPrimary: Color = Color(0xFF0284C7),
-    tintSecondary: Color = Color(0xFF06B6D4),
-    tintGlow: Color = Color(0xFF38BDF8),
+    tintPrimary: Color = Color(0xFF656565),
+    tintSecondary: Color = Color(0xFF858585),
+    tintGlow: Color = Color(0xFF9C9C9C),
     glassStyle: GlassStyle = GlassStyle.FROSTED,
     isDarkGlass: Boolean = true,
     gradientAngleDeg: Float = 135f,
@@ -57,7 +57,7 @@ fun Modifier.glassmorphic(
     val dirX = cos(rad).toFloat()
     val dirY = sin(rad).toFloat()
 
-    val baseDark = if (isDarkGlass) Color(0xFF060A12) else Color(0xFFE9EFF8)
+    val baseDark = if (isDarkGlass) Color(0xFF0A0A0A) else Color(0xFFEEEEEE)
     val endBackdropAlpha = when (glassStyle) {
         GlassStyle.CRYSTAL -> (baseAlpha * 0.36f).coerceIn(0.06f, 0.28f)
         GlassStyle.MATTE_DARK -> (baseAlpha * 0.92f + 0.42f).coerceIn(0.62f, 0.95f)
@@ -75,7 +75,7 @@ fun Modifier.glassmorphic(
         GlassStyle.PRISM -> tintSecondary.copy(alpha = (baseAlpha + 0.10f).coerceAtMost(0.74f))
         GlassStyle.CRYSTAL -> Color.White.copy(alpha = baseAlpha * 0.34f)
         GlassStyle.LIQUID -> tintGlow.copy(alpha = baseAlpha * 0.46f)
-        GlassStyle.MATTE_DARK -> Color(0xFF111827).copy(alpha = (baseAlpha + 0.32f).coerceAtMost(0.88f))
+        GlassStyle.MATTE_DARK -> Color(0xFF181818).copy(alpha = (baseAlpha + 0.32f).coerceAtMost(0.88f))
         else -> Color.White.copy(alpha = if (isDarkGlass) baseAlpha * 0.36f else baseAlpha * 0.64f)
     }
 
@@ -112,47 +112,30 @@ fun Modifier.glassmorphic(
             spotColor = tintPrimary.copy(alpha = (glowAlpha * 1.1f).coerceAtMost(0.70f))
         )
         .clip(shape)
-        .drawBehind {
-            val w = size.width
-            val h = size.height
-            val cx = w * 0.5f
-            val cy = h * 0.5f
+        .drawWithCache {
+            // Brushes are built once per size/style, not on every draw frame.
+            val causticBrush = if (glowAlpha > 0.04f) Brush.radialGradient(
+                colors = listOf(tintGlow.copy(alpha = glowAlpha * 0.90f), Color.Transparent),
+                center = Offset(size.width * 0.25f, size.height * 0.18f),
+                radius = size.maxDimension * 0.78f
+            ) else null
+            val prismBrush = if (glowAlpha > 0.04f && (glassStyle == GlassStyle.PRISM || glassStyle == GlassStyle.LIQUID)) Brush.radialGradient(
+                colors = listOf(tintSecondary.copy(alpha = glowAlpha * 0.55f), Color.Transparent),
+                center = Offset(size.width * 0.82f, size.height * 0.84f),
+                radius = size.maxDimension * 0.65f
+            ) else null
+            val w = size.width; val h = size.height
+            val cx = w * 0.5f; val cy = h * 0.5f
             val span = maxOf(w, h) * 0.68f
-
-            // Ambient caustic bloom inside glass volume
-            if (glowAlpha > 0.04f) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(tintGlow.copy(alpha = glowAlpha * 0.90f), Color.Transparent),
-                        center = Offset(w * 0.25f, h * 0.18f),
-                        radius = size.maxDimension * 0.78f
-                    )
-                )
-                if (glassStyle == GlassStyle.PRISM || glassStyle == GlassStyle.LIQUID) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(tintSecondary.copy(alpha = glowAlpha * 0.55f), Color.Transparent),
-                            center = Offset(w * 0.82f, h * 0.84f),
-                            radius = size.maxDimension * 0.65f
-                        )
-                    )
-                }
-            }
-
-            // Directional glass volume gradient
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        tintPrimary.copy(alpha = startTintAlpha),
-                        midColor,
-                        baseDark.copy(alpha = endBackdropAlpha)
-                    ),
-                    start = Offset(cx - dirX * span, cy - dirY * span),
-                    end = Offset(cx + dirX * span, cy + dirY * span)
-                )
+            val volumeBrush = Brush.linearGradient(
+                colors = listOf(
+                    tintPrimary.copy(alpha = startTintAlpha),
+                    midColor,
+                    baseDark.copy(alpha = endBackdropAlpha)
+                ),
+                start = Offset(cx - dirX * span, cy - dirY * span),
+                end = Offset(cx + dirX * span, cy + dirY * span)
             )
-
-            // Crisp top meniscus highlight + soft diagonal optical glint
             val glintAlpha = when (glassStyle) {
                 GlassStyle.CRYSTAL -> 0.28f
                 GlassStyle.LIQUID -> 0.25f
@@ -160,51 +143,46 @@ fun Modifier.glassmorphic(
                 GlassStyle.MATTE_DARK -> 0.09f
                 else -> 0.15f
             }
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = glintAlpha * 0.90f),
-                        Color.Transparent
-                    ),
-                    startY = 0f,
-                    endY = h * 0.34f
-                )
+            val topGlintBrush = Brush.verticalGradient(
+                colors = listOf(Color.White.copy(alpha = glintAlpha * 0.90f), Color.Transparent),
+                startY = 0f, endY = h * 0.34f
             )
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = glintAlpha),
-                        Color.White.copy(alpha = 0.03f),
-                        Color.Transparent
-                    ),
-                    start = Offset(0f, 0f),
-                    end = Offset(w * 0.76f, h * 0.56f)
-                )
-            )
-            // Subtle bottom edge internal reflection
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        tintGlow.copy(alpha = if (glassStyle == GlassStyle.NEON_EDGE) 0.14f else 0.06f)
-                    ),
-                    startY = h * 0.78f,
-                    endY = h
-                )
-            )
-            // Top rim optical specular line
-            drawLine(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.White.copy(alpha = if (glassStyle == GlassStyle.MATTE_DARK) 0.18f else 0.42f),
-                        Color.Transparent
-                    )
+            val diagonalGlintBrush = Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = glintAlpha),
+                    Color.White.copy(alpha = 0.03f),
+                    Color.Transparent
                 ),
-                start = Offset(w * 0.10f, 1.5f),
-                end = Offset(w * 0.90f, 1.5f),
-                strokeWidth = 1.6f
+                start = Offset(0f, 0f), end = Offset(w * 0.76f, h * 0.56f)
             )
+            val bottomBrush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    tintGlow.copy(alpha = if (glassStyle == GlassStyle.NEON_EDGE) 0.14f else 0.06f)
+                ),
+                startY = h * 0.78f, endY = h
+            )
+            val rimBrush = Brush.horizontalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = if (glassStyle == GlassStyle.MATTE_DARK) 0.18f else 0.42f),
+                    Color.Transparent
+                )
+            )
+            onDrawBehind {
+                if (causticBrush != null) drawCircle(brush = causticBrush)
+                if (prismBrush != null) drawCircle(brush = prismBrush)
+                drawRect(brush = volumeBrush)
+                drawRect(brush = topGlintBrush)
+                drawRect(brush = diagonalGlintBrush)
+                drawRect(brush = bottomBrush)
+                drawLine(
+                    brush = rimBrush,
+                    start = Offset(w * 0.10f, 1.5f),
+                    end = Offset(w * 0.90f, 1.5f),
+                    strokeWidth = 1.6f
+                )
+            }
         }
         .border(width = borderWidth, brush = edgeHighlightBrush, shape = shape)
 }
@@ -213,8 +191,8 @@ fun Modifier.glassmorphic(
 fun GlassmorphicBox(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 24.dp,
-    tintPrimary: Color = Color(0xFF0284C7),
-    tintGlow: Color = Color(0xFF38BDF8),
+    tintPrimary: Color = Color(0xFF656565),
+    tintGlow: Color = Color(0xFF9C9C9C),
     glassAlpha: Float = 0.22f,
     borderAlpha: Float = 0.60f,
     borderWidth: Dp = 1.5.dp,

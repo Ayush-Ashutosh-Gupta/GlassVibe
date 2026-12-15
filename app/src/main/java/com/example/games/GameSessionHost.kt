@@ -26,14 +26,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Pause
+import com.example.ui.theme.icons.HelpOutline
+import com.example.ui.theme.icons.VolumeOff
+import com.example.ui.theme.icons.VolumeUp
+import com.example.ui.theme.icons.EmojiEvents
+import com.example.ui.theme.icons.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Vibration
+import com.example.ui.theme.icons.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -193,9 +193,9 @@ fun GameSessionHost(
     val textPrimary = MaterialTheme.colorScheme.onSurface
     val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
     val accentLum = game.primaryAccent.red * 0.299f + game.primaryAccent.green * 0.587f + game.primaryAccent.blue * 0.114f
-    val onPrimaryAccent = if (accentLum > 0.52f) Color(0xFF030712) else Color.White
-    val controlPillBg = if (isDark) Color(0xFF172133).copy(alpha = 0.88f) else Color.White.copy(alpha = 0.94f)
-    val controlPillBorder = if (isDark) Color.White.copy(alpha = 0.18f) else Color(0xFF0F172A).copy(alpha = 0.12f)
+    val onPrimaryAccent = if (accentLum > 0.52f) Color(0xFF070707) else Color.White
+    val controlPillBg = if (isDark) Color(0xFF202020).copy(alpha = 0.88f) else Color.White.copy(alpha = 0.94f)
+    val controlPillBorder = if (isDark) Color.White.copy(alpha = 0.18f) else Color(0xFF171717).copy(alpha = 0.12f)
 
     Box(
         modifier = Modifier
@@ -468,7 +468,7 @@ fun GameSessionHost(
                 color = Color.Transparent,
                 border = BorderStroke(
                     GlassTokens.ThinStroke,
-                    if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF0F172A).copy(alpha = 0.10f)
+                    if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF171717).copy(alpha = 0.10f)
                 ),
                 modifier = Modifier
                     .weight(1f)
@@ -483,7 +483,7 @@ fun GameSessionHost(
                             Brush.verticalGradient(
                                 listOf(
                                     game.primaryAccent.copy(alpha = if (isDark) 0.10f else 0.06f),
-                                    if (isDark) Color(0xFF0A1220).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.45f)
+                                    if (isDark) Color(0xFF111111).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.45f)
                                 )
                             )
                         )

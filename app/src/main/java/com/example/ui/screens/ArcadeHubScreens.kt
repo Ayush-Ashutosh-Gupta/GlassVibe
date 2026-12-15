@@ -35,17 +35,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.CalendarToday
+import com.example.ui.theme.icons.VolumeOff
+import com.example.ui.theme.icons.VolumeUp
+import com.example.ui.theme.icons.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.LocalFireDepartment
+import com.example.ui.theme.icons.EmojiEvents
+import com.example.ui.theme.icons.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material.icons.filled.WaterDrop
+import com.example.ui.theme.icons.Sensors
+import com.example.ui.theme.icons.SportsEsports
+import com.example.ui.theme.icons.Vibration
+import com.example.ui.theme.icons.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -238,8 +238,8 @@ fun ArcadeHubScreen(
                     }
 
                     // Frosted Segmented Track
-                    val trackBg = if (palette.isDark) GlassTokens.ObsidianBase.copy(alpha = 0.85f) else Color(0xFFE2E8F0).copy(alpha = 0.85f)
-                    val trackBorder = if (palette.isDark) Color.White.copy(alpha = 0.12f) else Color(0xFF0F172A).copy(alpha = 0.08f)
+                    val trackBg = if (palette.isDark) GlassTokens.ObsidianBase.copy(alpha = 0.85f) else Color(0xFFE7E7E7).copy(alpha = 0.85f)
+                    val trackBorder = if (palette.isDark) Color.White.copy(alpha = 0.12f) else Color(0xFF171717).copy(alpha = 0.08f)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -327,7 +327,7 @@ fun ArcadeHubScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = Color(0xFFA7A7A7), modifier = Modifier.size(18.dp))
                                 Text(
                                     "Streak ${streak.currentStreak}d (Best ${streak.bestStreak}d)",
                                     color = palette.textPrimary,
@@ -337,10 +337,10 @@ fun ArcadeHubScreen(
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Color(0xFF808080), modifier = Modifier.size(16.dp))
                                 Text(
                                     "$unlockedCount/${achievements.size} Badges",
-                                    color = Color(0xFF10B981),
+                                    color = Color(0xFF808080),
                                     style = LocalTextStyle.current.tabular(),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
@@ -354,7 +354,7 @@ fun ArcadeHubScreen(
                         AppleGlassCard(
                             modifier = Modifier.fillMaxWidth(),
                             cornerRadius = GlassTokens.RadiusCard,
-                            accentTint = Color(0xFFF59E0B),
+                            accentTint = Color(0xFFA7A7A7),
                             elevation = 4.dp
                         ) {
                             Column(
@@ -363,7 +363,7 @@ fun ArcadeHubScreen(
                             ) {
                                 Text(
                                     "DAILY CHALLENGE SPOTLIGHT",
-                                    color = Color(0xFFF59E0B),
+                                    color = Color(0xFFA7A7A7),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.5.sp,
                                     letterSpacing = 1.sp
@@ -389,7 +389,7 @@ fun ArcadeHubScreen(
                                                 Text(dg.title, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, maxLines = 1)
                                                 Text(
                                                     if (done) "Completed ✓" else "Daily Ready",
-                                                    color = if (done) Color(0xFF10B981) else Color(0xFFF59E0B),
+                                                    color = if (done) Color(0xFF808080) else Color(0xFFA7A7A7),
                                                     fontSize = 10.5.sp,
                                                     fontWeight = FontWeight.SemiBold
                                                 )
@@ -426,7 +426,7 @@ fun ArcadeHubScreen(
                     AppleGlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         cornerRadius = GlassTokens.RadiusTile,
-                        accentTint = Color(0xFFF59E0B),
+                        accentTint = Color(0xFFA7A7A7),
                         elevation = 3.dp,
                         onClick = {
                             HapticHelper.click(context)
@@ -439,14 +439,14 @@ fun ArcadeHubScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Default.SportsEsports, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(20.dp))
+                                Icon(Icons.Default.SportsEsports, contentDescription = null, tint = Color(0xFFA7A7A7), modifier = Modifier.size(20.dp))
                                 Column {
                                     Text("Playable Home-Screen Game Widgets", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                     Text("Pin Tic-Tac-Toe, Sudoku, Memory, Water Sort & Reaction directly to home screen", color = palette.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Discover", color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("Discover", color = Color(0xFFA7A7A7), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                 }
@@ -488,11 +488,17 @@ private fun AquaAnimatedBanner(
     onPinAquaWidget: () -> Unit
 ) {
     val palette = rememberGlassUiPalette()
-    val phase = if (reducedMotion) {
-        0.5f
-    } else {
-        val transition = rememberInfiniteTransition(label = "aqua_wave")
-        val anim by transition.animateFloat(
+    // Read the wave phase only inside the Canvas draw phase: reading it in
+    // composition recomposed this whole banner (and its text) every frame.
+    val wavePath = remember { Path() }
+    val bannerBrush = remember(palette.isDark) {
+        Brush.linearGradient(
+            if (palette.isDark) listOf(Color(0xFF222222), Color(0xFF3C3C3C), Color(0xFF111111))
+            else listOf(Color(0xFFEEEEEE), Color(0xFFEEEEEE), Color(0xFFF9F9F9))
+        )
+    }
+    val animState = if (reducedMotion) null else rememberInfiniteTransition(label = "aqua_wave")
+        .animateFloat(
             initialValue = 0f,
             targetValue = (2 * PI).toFloat(),
             animationSpec = infiniteRepeatable(
@@ -501,23 +507,17 @@ private fun AquaAnimatedBanner(
             ),
             label = "wave_phase"
         )
-        anim
-    }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(GlassTokens.RadiusShell))
-            .background(
-                Brush.linearGradient(
-                    if (palette.isDark) listOf(Color(0xFF042F2E), Color(0xFF0C4A6E), Color(0xFF0B1120))
-                    else listOf(Color(0xFFE0F2FE), Color(0xFFCFFAFE), Color(0xFFF0FDFA))
-                )
-            )
-            .border(GlassTokens.ThinStroke, Color(0xFF22D3EE).copy(alpha = 0.40f), RoundedCornerShape(GlassTokens.RadiusShell))
+            .background(bannerBrush)
+            .border(GlassTokens.ThinStroke, Color(0xFFA1A1A1).copy(alpha = 0.40f), RoundedCornerShape(GlassTokens.RadiusShell))
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            val path = Path()
+            val phase = animState?.value ?: 0.5f
+            val path = wavePath.apply { reset() }
             val h = size.height
             val w = size.width
             path.moveTo(0f, h * 0.72f)
@@ -532,7 +532,7 @@ private fun AquaAnimatedBanner(
             path.close()
             drawPath(
                 path = path,
-                color = Color(0xFF22D3EE).copy(alpha = if (palette.isDark) 0.16f else 0.22f)
+                color = Color(0xFFA1A1A1).copy(alpha = if (palette.isDark) 0.16f else 0.22f)
             )
         }
 
@@ -552,17 +552,17 @@ private fun AquaAnimatedBanner(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF22D3EE).copy(alpha = 0.20f))
-                            .border(GlassTokens.Hairline, Color(0xFF22D3EE).copy(alpha = 0.40f), CircleShape),
+                            .background(Color(0xFFA1A1A1).copy(alpha = 0.20f))
+                            .border(GlassTokens.Hairline, Color(0xFFA1A1A1).copy(alpha = 0.40f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.WaterDrop, contentDescription = null, tint = Color(0xFF22D3EE), modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.WaterDrop, contentDescription = null, tint = Color(0xFFA1A1A1), modifier = Modifier.size(20.dp))
                     }
                     Column {
                         Text("Aqua Arcade", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 19.sp)
                         Text(
                             "$gameCount Fluid & Water Physics Games",
-                            color = Color(0xFF06B6D4),
+                            color = Color(0xFF858585),
                             style = LocalTextStyle.current.tabular(),
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.5.sp
@@ -572,12 +572,12 @@ private fun AquaAnimatedBanner(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(GlassTokens.RadiusPill))
-                        .background(Color(0xFF22D3EE).copy(alpha = 0.16f))
-                        .border(GlassTokens.Hairline, Color(0xFF22D3EE).copy(alpha = 0.35f), RoundedCornerShape(GlassTokens.RadiusPill))
+                        .background(Color(0xFFA1A1A1).copy(alpha = 0.16f))
+                        .border(GlassTokens.Hairline, Color(0xFFA1A1A1).copy(alpha = 0.35f), RoundedCornerShape(GlassTokens.RadiusPill))
                         .clickable(onClick = onPinAquaWidget)
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Text("Pin Games", color = Color(0xFF22D3EE), fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                    Text("Pin Games", color = Color(0xFFA1A1A1), fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
                 }
             }
             Text(
@@ -630,17 +630,17 @@ private fun GameHubCard(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(GlassTokens.RadiusPill))
-                                .background(Color(0xFF10B981).copy(alpha = 0.16f))
+                                .background(Color(0xFF808080).copy(alpha = 0.16f))
                                 .padding(horizontal = 7.dp, vertical = 3.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Icon(Icons.Default.Sensors, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(11.dp))
-                                Text("Tilt", color = Color(0xFF10B981), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Default.Sensors, contentDescription = null, tint = Color(0xFF808080), modifier = Modifier.size(11.dp))
+                                Text("Tilt", color = Color(0xFF808080), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                     if (game.supportsDailyChallenge) {
-                        val dailyTint = if (dailyDoneToday) Color(0xFF10B981) else Color(0xFFF59E0B)
+                        val dailyTint = if (dailyDoneToday) Color(0xFF808080) else Color(0xFFA7A7A7)
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(GlassTokens.RadiusPill))
@@ -667,7 +667,7 @@ private fun GameHubCard(
 
                 if (stats.bestScore > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Color(0xFFFBBF24), modifier = Modifier.size(13.dp))
+                        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = Color(0xFFBFBFBF), modifier = Modifier.size(13.dp))
                         Text(
                             "${stats.bestScore}",
                             color = palette.textPrimary,
@@ -717,11 +717,11 @@ private fun GameHubCard(
                     Icon(
                         if (isAquaStyle) Icons.Default.WaterDrop else Icons.Default.PlayArrow,
                         contentDescription = null,
-                        tint = Color(0xFF030712),
+                        tint = Color(0xFF070707),
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Play", color = Color(0xFF030712), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Play", color = Color(0xFF070707), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
         }

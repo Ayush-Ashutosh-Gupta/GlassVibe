@@ -29,16 +29,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryChargingFull
+import com.example.ui.theme.icons.BatteryChargingFull
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Vibration
+import com.example.ui.theme.icons.Layers
+import com.example.ui.theme.icons.MusicNote
+import com.example.ui.theme.icons.NotificationsActive
+import com.example.ui.theme.icons.SportsEsports
+import com.example.ui.theme.icons.Timer
+import com.example.ui.theme.icons.Tune
+import com.example.ui.theme.icons.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -87,12 +87,12 @@ import com.example.ui.screens.rememberGlassUiPalette
 import com.example.utils.HapticHelper
 
 private val liveAccentSwatches = listOf(
-    0xFF38BDF8L,
-    0xFF22D3EEL,
-    0xFFA78BFAL,
-    0xFF34D399L,
-    0xFFF59E0BL,
-    0xFFF472B6L
+    0xFF9C9C9CL,
+    0xFFA1A1A1L,
+    0xFFA0A0A0L,
+    0xFF9D9D9DL,
+    0xFFA7A7A7L,
+    0xFFA1A1A1L
 )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -328,7 +328,7 @@ fun GlassVibeLiveCustomizationSheet(
                     }
                     Text(
                         if (mediaListenerGranted) "Active" else "Enable",
-                        color = if (mediaListenerGranted) Color(0xFF10B981) else palette.primaryAccent,
+                        color = if (mediaListenerGranted) Color(0xFF808080) else palette.primaryAccent,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.5.sp
                     )
@@ -344,8 +344,8 @@ fun GlassVibeLiveCustomizationSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(GlassTokens.RadiusControl))
-                            .background(Color(0xFFF59E0B).copy(alpha = 0.14f))
-                            .border(GlassTokens.Hairline, Color(0xFFF59E0B).copy(alpha = 0.4f), RoundedCornerShape(GlassTokens.RadiusControl))
+                            .background(Color(0xFFA7A7A7).copy(alpha = 0.14f))
+                            .border(GlassTokens.Hairline, Color(0xFFA7A7A7).copy(alpha = 0.4f), RoundedCornerShape(GlassTokens.RadiusControl))
                             .padding(horizontal = 11.dp, vertical = 8.dp)
                             .testTag("live_diagnostic_banner"),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -471,7 +471,7 @@ fun GlassVibeLiveCustomizationSheet(
                                 Icon(
                                     Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = if (swatchLum > 0.55f) Color(0xFF030712) else Color.White,
+                                    tint = if (swatchLum > 0.55f) Color(0xFF070707) else Color.White,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }

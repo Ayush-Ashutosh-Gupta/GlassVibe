@@ -20,12 +20,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PhotoCamera
+import com.example.ui.theme.icons.AutoAwesome
+import com.example.ui.theme.icons.Palette
+import com.example.ui.theme.icons.PhotoCamera
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.WaterDrop
+import com.example.ui.theme.icons.SportsEsports
+import com.example.ui.theme.icons.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -96,7 +96,7 @@ fun RenderDecorativeWidget(p: WidgetRenderParams) {
                     drawPath(
                         ribbon2,
                         brush = Brush.horizontalGradient(
-                            listOf(pal.accent.copy(alpha = 0.32f), Color(0xFFA78BFA).copy(alpha = 0.42f))
+                            listOf(pal.accent.copy(alpha = 0.32f), Color(0xFFA0A0A0).copy(alpha = 0.42f))
                         )
                     )
                 }

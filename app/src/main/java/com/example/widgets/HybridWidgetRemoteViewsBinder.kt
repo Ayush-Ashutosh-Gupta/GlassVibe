@@ -121,8 +121,8 @@ object HybridWidgetRemoteViewsBinder {
         views.setImageViewBitmap(R.id.widget_glass_image, contentBitmap)
 
         // Common Header + Colors + Root Click
-        val fg = if (custom.isDarkGlass) 0xFFF8FAFC.toInt() else 0xFF0F172A.toInt()
-        val fgMuted = if (custom.isDarkGlass) 0xD4E2E8F0.toInt() else 0xCC334155.toInt()
+        val fg = if (custom.isDarkGlass) 0xFFFAFAFA.toInt() else 0xFF171717.toInt()
+        val fgMuted = if (custom.isDarkGlass) 0xD4E7E7E7.toInt() else 0xCC3F3F3F.toInt()
         val accent = custom.resolveTint().glowColor.toArgbInt()
         val scale = custom.textScale.coerceIn(0.8f, 1.35f)
 
@@ -531,7 +531,7 @@ object HybridWidgetRemoteViewsBinder {
                     if (item != null) {
                         views.setViewVisibility(rowId, View.VISIBLE)
                         views.setTextViewText(checkId, if (item.isDone) "✓" else "○")
-                        views.setTextColor(checkId, if (item.isDone) 0xFF34D399.toInt() else accent)
+                        views.setTextColor(checkId, if (item.isDone) 0xFF9D9D9D.toInt() else accent)
                         views.setTextViewText(textId, item.title)
                         views.setTextColor(textId, if (item.isDone) fgMuted else fg)
                         val toggleIntent = Intent(context, GlassWidgetActionReceiver::class.java).apply {
@@ -569,7 +569,7 @@ object HybridWidgetRemoteViewsBinder {
                     if (habit != null) {
                         views.setViewVisibility(ids[0], View.VISIBLE)
                         views.setTextViewText(ids[1], if (habit.completedToday) "✓" else "○")
-                        views.setTextColor(ids[1], if (habit.completedToday) 0xFF34D399.toInt() else accent)
+                        views.setTextColor(ids[1], if (habit.completedToday) 0xFF9D9D9D.toInt() else accent)
                         views.setTextViewText(ids[2], habit.name)
                         views.setTextColor(ids[2], fg)
                         views.setTextViewText(ids[3], "${habit.streakDays}d")
@@ -1019,7 +1019,7 @@ object HybridWidgetRemoteViewsBinder {
                 views.setTextViewText(R.id.widget_primary_value, "BTC $priceStr")
                 views.setTextViewText(R.id.widget_subtitle_text, c.sourceNote)
                 views.setTextViewText(R.id.widget_secondary_text, String.format(Locale.US, "%+.2f%% (24h)", c.btcChange24h))
-                views.setTextColor(R.id.widget_secondary_text, if (c.btcChange24h >= 0) 0xFF34D399.toInt() else 0xFFF87171.toInt())
+                views.setTextColor(R.id.widget_secondary_text, if (c.btcChange24h >= 0) 0xFF9D9D9D.toInt() else 0xFF999999.toInt())
                 views.setTextViewText(R.id.widget_badge_pill, "CRYPTO")
             }
             "life_crypto_multi" -> {
@@ -1047,7 +1047,7 @@ object HybridWidgetRemoteViewsBinder {
                     views.setTextViewText(priceId, pText)
                     views.setTextColor(priceId, fg)
                     views.setTextViewText(chgId, String.format(Locale.US, "%+.1f%%", chg))
-                    views.setTextColor(chgId, if (chg >= 0) 0xFF34D399.toInt() else 0xFFF87171.toInt())
+                    views.setTextColor(chgId, if (chg >= 0) 0xFF9D9D9D.toInt() else 0xFF999999.toInt())
                 }
             }
             "life_app_launcher", "life_quick_shortcuts" -> {
@@ -1261,7 +1261,7 @@ object HybridWidgetRemoteViewsBinder {
                     views.setTextViewText(resId, if (mark.isEmpty()) "·" else mark)
                     views.setTextColor(resId, when (mark) {
                         "X" -> accent
-                        "O" -> 0xFFF472B6.toInt()
+                        "O" -> 0xFFA1A1A1.toInt()
                         else -> fgMuted
                     })
                     views.setOnClickPendingIntent(
@@ -1370,10 +1370,10 @@ object HybridWidgetRemoteViewsBinder {
                     }
                     views.setTextViewText(resId, label)
                     views.setTextColor(resId, when {
-                        conflict -> 0xFFF87171.toInt()
+                        conflict -> 0xFF999999.toInt()
                         selected -> accent
                         fixed -> fg
-                        v > 0 -> 0xFF38BDF8.toInt()
+                        v > 0 -> 0xFF9C9C9C.toInt()
                         else -> fgMuted
                     })
                     views.setOnClickPendingIntent(
@@ -1415,7 +1415,7 @@ object HybridWidgetRemoteViewsBinder {
                     val v = st.cells.getOrElse(idx) { 1 }
                     views.setTextViewText(resId, v.toString())
                     val color = when {
-                        v >= 7 -> 0xFFF472B6.toInt()
+                        v >= 7 -> 0xFFA1A1A1.toInt()
                         v >= 5 -> accent
                         v >= 3 -> fg
                         else -> fgMuted
@@ -1456,9 +1456,9 @@ object HybridWidgetRemoteViewsBinder {
                     }
                     views.setTextViewText(resId, "$top\n$rows")
                     val topColor = when (layers.lastOrNull()) {
-                        0 -> 0xFF38BDF8.toInt()
-                        1 -> 0xFFC084FC.toInt()
-                        2 -> 0xFFFB7185.toInt()
+                        0 -> 0xFF9C9C9C.toInt()
+                        1 -> 0xFFA4A4A4.toInt()
+                        2 -> 0xFF9D9D9D.toInt()
                         else -> fgMuted
                     }
                     views.setTextColor(resId, if (st.selectedTube == idx) accent else topColor)

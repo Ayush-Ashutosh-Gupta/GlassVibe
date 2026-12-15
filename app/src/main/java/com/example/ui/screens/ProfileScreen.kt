@@ -30,20 +30,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Bookmark
+import com.example.ui.theme.icons.VolumeUp
+import com.example.ui.theme.icons.Bookmark
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.NightsStay
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Vibration
+import com.example.ui.theme.icons.DarkMode
+import com.example.ui.theme.icons.EmojiEvents
+import com.example.ui.theme.icons.LightMode
+import com.example.ui.theme.icons.LocalFireDepartment
+import com.example.ui.theme.icons.NightsStay
+import com.example.ui.theme.icons.NotificationsActive
+import com.example.ui.theme.icons.Palette
+import com.example.ui.theme.icons.Security
+import com.example.ui.theme.icons.Speed
+import com.example.ui.theme.icons.Tune
+import com.example.ui.theme.icons.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -284,11 +284,11 @@ fun ProfileScreen(
                                     modifier = Modifier
                                         .size(44.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFFF59E0B).copy(alpha = 0.18f))
-                                        .border(GlassTokens.Hairline, Color(0xFFF59E0B).copy(alpha = 0.45f), CircleShape),
+                                        .background(Color(0xFFA7A7A7).copy(alpha = 0.18f))
+                                        .border(GlassTokens.Hairline, Color(0xFFA7A7A7).copy(alpha = 0.45f), CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(23.dp))
+                                    Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = Color(0xFFA7A7A7), modifier = Modifier.size(23.dp))
                                 }
                                 Column {
                                     Text("Daily Play Streak", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -303,13 +303,13 @@ fun ProfileScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(GlassTokens.RadiusPill))
-                                    .background(Color(0xFFF59E0B).copy(alpha = 0.16f))
-                                    .border(GlassTokens.Hairline, Color(0xFFF59E0B).copy(alpha = 0.40f), RoundedCornerShape(GlassTokens.RadiusPill))
+                                    .background(Color(0xFFA7A7A7).copy(alpha = 0.16f))
+                                    .border(GlassTokens.Hairline, Color(0xFFA7A7A7).copy(alpha = 0.40f), RoundedCornerShape(GlassTokens.RadiusPill))
                                     .padding(horizontal = 13.dp, vertical = 6.dp)
                             ) {
                                 Text(
                                     "${streak.currentStreak}d",
-                                    color = Color(0xFFF59E0B),
+                                    color = Color(0xFFA7A7A7),
                                     style = LocalTextStyle.current.tabular(),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 20.sp
@@ -319,9 +319,9 @@ fun ProfileScreen(
 
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ProfileStatTile("Games", "$totalPlayed", palette.primaryAccent, Modifier.weight(1f))
-                            ProfileStatTile("Wins", "$totalWins", Color(0xFF10B981), Modifier.weight(1f))
-                            ProfileStatTile("Widgets", "$installedCount", Color(0xFF38BDF8), Modifier.weight(1f))
-                            ProfileStatTile("Badges", "$unlockedCount/${achievements.size}", Color(0xFFF59E0B), Modifier.weight(1f))
+                            ProfileStatTile("Wins", "$totalWins", Color(0xFF808080), Modifier.weight(1f))
+                            ProfileStatTile("Widgets", "$installedCount", Color(0xFF9C9C9C), Modifier.weight(1f))
+                            ProfileStatTile("Badges", "$unlockedCount/${achievements.size}", Color(0xFFA7A7A7), Modifier.weight(1f))
                         }
                     }
                 }
@@ -336,11 +336,11 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     achievements.forEach { ach ->
-                        val badgeAccent = if (ach.unlocked) Color(0xFF10B981) else palette.textSecondary
+                        val badgeAccent = if (ach.unlocked) Color(0xFF808080) else palette.textSecondary
                         AppleGlassCard(
                             modifier = Modifier.width(190.dp),
                             cornerRadius = GlassTokens.RadiusCard,
-                            accentTint = if (ach.unlocked) Color(0xFF10B981) else Color.Transparent,
+                            accentTint = if (ach.unlocked) Color(0xFF808080) else Color.Transparent,
                             elevation = 4.dp
                         ) {
                             Column(
@@ -359,7 +359,7 @@ fun ProfileScreen(
                                     Icon(
                                         if (ach.unlocked) Icons.Default.EmojiEvents else Icons.Default.Check,
                                         contentDescription = null,
-                                        tint = if (ach.unlocked) Color(0xFFFBBF24) else palette.cardBorder,
+                                        tint = if (ach.unlocked) Color(0xFFBFBFBF) else palette.cardBorder,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -368,7 +368,7 @@ fun ProfileScreen(
                                 LinearProgressIndicator(
                                     progress = { (ach.progress.toFloat() / ach.target.coerceAtLeast(1)).coerceIn(0f, 1f) },
                                     modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                                    color = if (ach.unlocked) Color(0xFF10B981) else palette.primaryAccent,
+                                    color = if (ach.unlocked) Color(0xFF808080) else palette.primaryAccent,
                                     trackColor = palette.cardBorder
                                 )
                                 Text(
@@ -406,7 +406,7 @@ fun ProfileScreen(
                             GlassActionChip(
                                 label = w.title,
                                 icon = Icons.Default.Bookmark,
-                                accent = Color(0xFFF59E0B),
+                                accent = Color(0xFFA7A7A7),
                                 onClick = { onOpenWidgetEditor(w) }
                             )
                         }
@@ -465,7 +465,7 @@ fun ProfileScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent),
                             shape = RoundedCornerShape(GlassTokens.RadiusPill)
                         ) {
-                            val btnInk = if (palette.isDark) Color(0xFF030712) else Color.White
+                            val btnInk = if (palette.isDark) Color(0xFF070707) else Color.White
                             Icon(Icons.Default.Palette, contentDescription = null, tint = btnInk, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Open Theme Studio", color = btnInk, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
@@ -562,8 +562,8 @@ fun ProfileScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(GlassTokens.RadiusControl))
-                                    .background(Color(0xFFF59E0B).copy(alpha = 0.14f))
-                                    .border(GlassTokens.Hairline, Color(0xFFF59E0B).copy(alpha = 0.4f), RoundedCornerShape(GlassTokens.RadiusControl))
+                                    .background(Color(0xFFA7A7A7).copy(alpha = 0.14f))
+                                    .border(GlassTokens.Hairline, Color(0xFFA7A7A7).copy(alpha = 0.4f), RoundedCornerShape(GlassTokens.RadiusControl))
                                     .padding(horizontal = 11.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
@@ -591,7 +591,7 @@ fun ProfileScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent),
                             shape = RoundedCornerShape(GlassTokens.RadiusPill)
                         ) {
-                            val liveInk = if (palette.isDark) Color(0xFF030712) else Color.White
+                            val liveInk = if (palette.isDark) Color(0xFF070707) else Color.White
                             Icon(
                                 Icons.Default.Tune,
                                 contentDescription = null,
@@ -811,19 +811,19 @@ private fun PermissionStatusRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-            Icon(Icons.Default.Security, contentDescription = null, tint = if (granted) Color(0xFF10B981) else Color(0xFFF59E0B), modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.Security, contentDescription = null, tint = if (granted) Color(0xFF808080) else Color(0xFFA7A7A7), modifier = Modifier.size(16.dp))
             Text(label, color = palette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp)
         }
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(GlassTokens.RadiusPill))
-                .background(if (granted) Color(0xFF10B981).copy(alpha = 0.18f) else palette.primaryAccent.copy(alpha = 0.20f))
+                .background(if (granted) Color(0xFF808080).copy(alpha = 0.18f) else palette.primaryAccent.copy(alpha = 0.20f))
                 .clickable(enabled = !granted, onClick = onAction)
                 .padding(horizontal = 11.dp, vertical = 5.dp)
         ) {
             Text(
                 text = if (granted) "Granted" else "Enable",
-                color = if (granted) Color(0xFF10B981) else palette.primaryAccent,
+                color = if (granted) Color(0xFF808080) else palette.primaryAccent,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp
             )

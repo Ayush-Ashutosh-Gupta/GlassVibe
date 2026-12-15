@@ -79,12 +79,12 @@ data class WallpaperItem(
 
 object WallpaperPresets {
     val wallpapers = listOf(
-        WallpaperItem("cosmic_aurora", "Cosmic Aurora", R.drawable.bg_cosmic_aurora, listOf(Color(0xFF030712), Color(0xFF0F172A), Color(0xFF1E1B4B))),
-        WallpaperItem("cyber_sunset", "Cyber Sunset", R.drawable.bg_cyber_sunset, listOf(Color(0xFF180324), Color(0xFF3B0764), Color(0xFF4C0519))),
-        WallpaperItem("liquid_prism", "Liquid Prism", R.drawable.bg_liquid_prism, listOf(Color(0xFF042F2E), Color(0xFF0F172A), Color(0xFF1E1B4B))),
-        WallpaperItem("obsidian_deep", "Obsidian Deep", null, listOf(Color(0xFF020617), Color(0xFF0F172A), Color(0xFF000000))),
-        WallpaperItem("emerald_abyss", "Emerald Abyss", null, listOf(Color(0xFF022C22), Color(0xFF064E3B), Color(0xFF020617))),
-        WallpaperItem("royal_iris", "Royal Iris", null, listOf(Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF09090B)))
+        WallpaperItem("cosmic_aurora", "Crystal Aurora", R.drawable.bg_cosmic_aurora, listOf(Color(0xFF030303), Color(0xFF151515), Color(0xFF212121))),
+        WallpaperItem("cyber_sunset", "Grey Sunset", R.drawable.bg_cyber_sunset, listOf(Color(0xFF0D0D0D), Color(0xFF212121), Color(0xFF1D1D1D))),
+        WallpaperItem("liquid_prism", "Crystal Prism", R.drawable.bg_liquid_prism, listOf(Color(0xFF222222), Color(0xFF151515), Color(0xFF212121))),
+        WallpaperItem("obsidian_deep", "Charcoal", null, listOf(Color(0xFF020202), Color(0xFF151515), Color(0xFF000000))),
+        WallpaperItem("emerald_abyss", "Charcoal Abyss", null, listOf(Color(0xFF1E1E1E), Color(0xFF363636), Color(0xFF020202))),
+        WallpaperItem("royal_iris", "Silver Iris", null, listOf(Color(0xFF212121), Color(0xFF383838), Color(0xFF09090B)))
     )
 }
 
@@ -98,16 +98,16 @@ data class GlassTint(
 
 object GlassTintPalettes {
     val tints = listOf(
-        GlassTint("Frosted Ice", Color(0xFFE2E8F0), Color(0xFF38BDF8), Color(0xFF0284C7), Color(0xFF38BDF8)),
-        GlassTint("Emerald Neon", Color(0xFF10B981), Color(0xFF34D399), Color(0xFF059669), Color(0xFF10B981)),
-        GlassTint("Cyber Amethyst", Color(0xFF8B5CF6), Color(0xFFA78BFA), Color(0xFF7C3AED), Color(0xFFC084FC)),
-        GlassTint("Amber Honey", Color(0xFFF59E0B), Color(0xFFFBBF24), Color(0xFFD97706), Color(0xFFFDE68A)),
-        GlassTint("Cyber Cyan", Color(0xFF06B6D4), Color(0xFF22D3EE), Color(0xFF0891B2), Color(0xFF67E8F9)),
-        GlassTint("Rose Gold", Color(0xFFF43F5E), Color(0xFFFB7185), Color(0xFFE11D48), Color(0xFFFDA4AF)),
-        GlassTint("Sunset Coral", Color(0xFFFF5722), Color(0xFFFF8A65), Color(0xFFE64A19), Color(0xFFFFAB91)),
-        GlassTint("Obsidian Deep", Color(0xFF64748B), Color(0xFF94A3B8), Color(0xFF334155), Color(0xFF64748B)),
-        GlassTint("Royal Indigo", Color(0xFF6366F1), Color(0xFF818CF8), Color(0xFF4F46E5), Color(0xFFA5B4FC)),
-        GlassTint("Soft Lavender", Color(0xFFD8B4FE), Color(0xFFF0ABFC), Color(0xFFA855F7), Color(0xFFE879F9))
+        GlassTint("Silver Mist", Color(0xFFE2E2E2), Color(0xFF9C9C9C), Color(0xFF656565), Color(0xFF9C9C9C)),
+        GlassTint("Slate Grey", Color(0xFF808080), Color(0xFF9D9D9D), Color(0xFF666666), Color(0xFF808080)),
+        GlassTint("Graphite", Color(0xFF7C7C7C), Color(0xFFA0A0A0), Color(0xFF626262), Color(0xFFA4A4A4)),
+        GlassTint("Bright Silver", Color(0xFFA7A7A7), Color(0xFFBFBFBF), Color(0xFF878787), Color(0xFFE2E2E2)),
+        GlassTint("Steel Grey", Color(0xFF858585), Color(0xFFA1A1A1), Color(0xFF6C6C6C), Color(0xFFC3C3C3)),
+        GlassTint("Pale Silver", Color(0xFF797979), Color(0xFF9D9D9D), Color(0xFF5D5D5D), Color(0xFFC0C0C0)),
+        GlassTint("Mid Grey", Color(0xFF838383), Color(0xFFA9A9A9), Color(0xFF737373), Color(0xFFC1C1C1)),
+        GlassTint("Charcoal", Color(0xFF727272), Color(0xFFA1A1A1), Color(0xFF3F3F3F), Color(0xFF727272)),
+        GlassTint("Dark Slate", Color(0xFF757575), Color(0xFF959595), Color(0xFF5B5B5B), Color(0xFFB8B8B8)),
+        GlassTint("Pearl Grey", Color(0xFFC7C7C7), Color(0xFFC9C9C9), Color(0xFF808080), Color(0xFFA9A9A9))
     )
 }
 
@@ -144,7 +144,12 @@ data class WidgetCustomization(
     fun resolveTint(): GlassTint {
         val base = GlassTintPalettes.tints.getOrElse(tintIndex) { GlassTintPalettes.tints[0] }
         return if (customAccentArgb != null) {
-            val accent = Color(customAccentArgb)
+            // Monochrome by rule: a stored custom accent is always snapped to
+            // its grey step, so old saved colours cannot re-enter the app.
+            val raw = Color(customAccentArgb)
+            val lum = (0.299f * raw.red + 0.587f * raw.green + 0.114f * raw.blue)
+                .coerceIn(0f, 1f)
+            val accent = Color(lum, lum, lum, raw.alpha)
             base.copy(
                 primaryColor = accent,
                 glowColor = accent,

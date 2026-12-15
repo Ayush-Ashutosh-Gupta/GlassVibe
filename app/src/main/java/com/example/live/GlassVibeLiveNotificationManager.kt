@@ -1,5 +1,6 @@
 package com.example.live
 
+import android.annotation.SuppressLint
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -274,6 +275,7 @@ object GlassVibeLiveNotificationManager {
         }
     }
 
+    @SuppressLint("NewApi")
     private fun buildAndroid16Notification(
         context: Context,
         state: LiveActivityState,

@@ -25,15 +25,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddHome
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
+import com.example.ui.theme.icons.AddHome
+import com.example.ui.theme.icons.Bookmark
+import com.example.ui.theme.icons.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
+import com.example.ui.theme.icons.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Tune
+import com.example.ui.theme.icons.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -100,8 +100,8 @@ import com.example.widgets.shared.WidgetCapabilitySpec
 import java.util.Locale
 
 private val CustomAccentSwatches = listOf(
-    0xFF38BDF8L, 0xFF22D3EEL, 0xFF34D399L, 0xFFA78BFAL,
-    0xFFF472B6L, 0xFFFB7185L, 0xFFFBBF24L, 0xFFFFFFFFL
+    0xFF9C9C9CL, 0xFFA1A1A1L, 0xFF9D9D9DL, 0xFFA0A0A0L,
+    0xFFA1A1A1L, 0xFF9D9D9DL, 0xFFBFBFBFL, 0xFFFFFFFFL
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -201,7 +201,7 @@ fun WidgetCustomizationSheet(
                     GlassIconButton(
                         icon = if (isFavorite) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                         contentDescription = "Save Favorite",
-                        accent = if (isFavorite) Color(0xFFF59E0B) else palette.textSecondary,
+                        accent = if (isFavorite) Color(0xFFA7A7A7) else palette.textSecondary,
                         onClick = {
                             onToggleFavorite()
                             HapticHelper.click(context)
@@ -336,7 +336,7 @@ fun WidgetCustomizationSheet(
             }
 
             saveFeedback?.let { (isOk, msg) ->
-                val bannerAccent = if (isOk) Color(0xFF10B981) else Color(0xFFEF4444)
+                val bannerAccent = if (isOk) Color(0xFF808080) else Color(0xFF777777)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -420,7 +420,7 @@ fun WidgetCustomizationSheet(
                             .weight(1f)
                             .height(48.dp)
                             .testTag("save_instance_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF666666)),
                         shape = RoundedCornerShape(GlassTokens.RadiusControl)
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
@@ -446,7 +446,7 @@ fun WidgetCustomizationSheet(
                         colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent),
                         shape = RoundedCornerShape(GlassTokens.RadiusControl)
                     ) {
-                        val btnInk = if (palette.isDark) Color(0xFF030712) else Color.White
+                        val btnInk = if (palette.isDark) Color(0xFF070707) else Color.White
                         Icon(Icons.Default.AddHome, contentDescription = null, tint = btnInk, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Add to Home Screen", color = btnInk, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -602,7 +602,7 @@ private fun GlassStyleAndPresetsTab(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Delete preset ${preset.name}",
-                            tint = Color(0xFFEF4444),
+                            tint = Color(0xFF777777),
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -658,7 +658,7 @@ private fun GlassStyleAndPresetsTab(
                             HapticHelper.splash(context)
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7))
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF656565))
                 ) { Text("Save", color = Color.White, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
@@ -700,7 +700,7 @@ private fun GlassStyleAndPresetsTab(
                         )
                     )
                     renameError?.let { err ->
-                        Text(err, color = Color(0xFFEF4444), fontSize = 11.sp)
+                        Text(err, color = Color(0xFF777777), fontSize = 11.sp)
                     }
                 }
             },
@@ -719,7 +719,7 @@ private fun GlassStyleAndPresetsTab(
                             renameError = "Enter a unique preset name."
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7))
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF656565))
                 ) { Text("Rename", color = Color.White, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
@@ -745,7 +745,7 @@ private fun GlassStyleAndPresetsTab(
     }
 
     SectionLabel("TINT PALETTE & CUSTOM ACCENT")
-    val selectedSwatchRing = if (palette.isDark) Color.White else Color(0xFF0F172A)
+    val selectedSwatchRing = if (palette.isDark) Color.White else Color(0xFF171717)
     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         GlassTintPalettes.tints.forEachIndexed { idx, tint ->
             val sel = c.tintIndex == idx && c.customAccentArgb == null

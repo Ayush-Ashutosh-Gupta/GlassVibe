@@ -29,18 +29,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
+import com.example.ui.theme.icons.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DarkMode
+import com.example.ui.theme.icons.ContentCopy
+import com.example.ui.theme.icons.DarkMode
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.NightsStay
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Widgets
+import com.example.ui.theme.icons.LightMode
+import com.example.ui.theme.icons.NightsStay
+import com.example.ui.theme.icons.Palette
+import com.example.ui.theme.icons.Science
+import com.example.ui.theme.icons.Tune
+import com.example.ui.theme.icons.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -98,18 +98,18 @@ import com.example.widgets.GlassWidgetStore
 import kotlinx.coroutines.launch
 
 private val ThemeBgPalettes: List<Triple<Long, Long, Long>> = listOf(
-    Triple(0xFF030712, 0xFF0F172A, 0xFF1E293B),
-    Triple(0xFF021B2B, 0xFF042F2E, 0xFF0B192C),
-    Triple(0xFF18032B, 0xFF3B0764, 0xFF0F172A),
-    Triple(0xFF022C22, 0xFF064E3B, 0xFF030712),
-    Triple(0xFF1C0A00, 0xFF3A1010, 0xFF0F172A),
-    Triple(0xFFE0F2FE, 0xFFF1F5F9, 0xFFE2E8F0),
-    Triple(0xFFFDF2F8, 0xFFF3E8FF, 0xFFE0F2FE)
+    Triple(0xFF070707, 0xFF171717, 0xFF282828),
+    Triple(0xFF151515, 0xFF222222, 0xFF171717),
+    Triple(0xFF0E0E0E, 0xFF212121, 0xFF171717),
+    Triple(0xFF1E1E1E, 0xFF363636, 0xFF070707),
+    Triple(0xFF0E0E0E, 0xFF1D1D1D, 0xFF171717),
+    Triple(0xFFEEEEEE, 0xFFF4F4F4, 0xFFE7E7E7),
+    Triple(0xFFF6F6F6, 0xFFEEEEEE, 0xFFEEEEEE)
 )
 
 private val ThemeAccentSwatches = listOf(
-    0xFF38BDF8L, 0xFF22D3EEL, 0xFF34D399L, 0xFFA78BFAL,
-    0xFFF472B6L, 0xFFF59E0BL, 0xFFFF8A65L, 0xFF0284C7L
+    0xFF9C9C9CL, 0xFFA1A1A1L, 0xFF9D9D9DL, 0xFFA0A0A0L,
+    0xFFA1A1A1L, 0xFFA7A7A7L, 0xFFA9A9A9L, 0xFF656565L
 )
 
 @Composable
@@ -254,7 +254,7 @@ fun StudioScreen(
                         ) {
                             Text(
                                 "Open Theme Studio & Color Builder",
-                                color = if (palette.isDark) Color(0xFF030712) else Color.White,
+                                color = if (palette.isDark) Color(0xFF070707) else Color.White,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
                             )
@@ -323,7 +323,7 @@ fun StudioScreen(
                     AppleGlassCard(
                         modifier = Modifier.weight(1f),
                         cornerRadius = GlassTokens.RadiusCard,
-                        accentTint = Color(0xFF22D3EE),
+                        accentTint = Color(0xFFA1A1A1),
                         elevation = 5.dp,
                         onClick = {
                             HapticHelper.click(context)
@@ -338,10 +338,10 @@ fun StudioScreen(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF22D3EE).copy(alpha = 0.16f)),
+                                    .background(Color(0xFFA1A1A1).copy(alpha = 0.16f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Default.Science, contentDescription = null, tint = Color(0xFF22D3EE), modifier = Modifier.size(19.dp))
+                                Icon(Icons.Default.Science, contentDescription = null, tint = Color(0xFFA1A1A1), modifier = Modifier.size(19.dp))
                             }
                             Text("Liquid Lab", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                             Text("60 FPS tank", color = palette.textSecondary, fontSize = 11.sp)
@@ -387,7 +387,7 @@ fun StudioScreen(
                     AppleGlassCard(
                         modifier = Modifier.weight(1f),
                         cornerRadius = GlassTokens.RadiusCard,
-                        accentTint = Color(0xFFA78BFA),
+                        accentTint = Color(0xFFA0A0A0),
                         elevation = 5.dp,
                         onClick = {
                             HapticHelper.click(context)
@@ -402,10 +402,10 @@ fun StudioScreen(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFA78BFA).copy(alpha = 0.16f)),
+                                    .background(Color(0xFFA0A0A0).copy(alpha = 0.16f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Default.NightsStay, contentDescription = null, tint = Color(0xFFA78BFA), modifier = Modifier.size(19.dp))
+                                Icon(Icons.Default.NightsStay, contentDescription = null, tint = Color(0xFFA0A0A0), modifier = Modifier.size(19.dp))
                             }
                             Text("Ambient", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                             Text("Standby clock", color = palette.textSecondary, fontSize = 11.sp)
@@ -493,7 +493,7 @@ fun StudioScreen(
                                     Icon(
                                         Icons.Default.Close,
                                         contentDescription = "Delete ${preset.name}",
-                                        tint = Color(0xFFF87171),
+                                        tint = Color(0xFF999999),
                                         modifier = Modifier
                                             .size(16.dp)
                                             .clickable {
@@ -649,7 +649,7 @@ fun ThemeStudioScreen(
                     .border(GlassTokens.ThinStroke, Color(draftPrimary).copy(alpha = 0.55f), RoundedCornerShape(GlassTokens.RadiusHero))
                     .padding(16.dp)
             ) {
-                val previewText = if (draftDark) Color.White else Color(0xFF0F172A)
+                val previewText = if (draftDark) Color.White else Color(0xFF171717)
                 val innerGlassFill = if (draftDark) {
                     Color.White.copy(alpha = (draftAlpha * 0.24f).coerceIn(0.06f, 0.22f))
                 } else {
@@ -748,7 +748,7 @@ fun ThemeStudioScreen(
                             .padding(13.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        val titleColor = if (spec.isDarkTheme) Color.White else Color(0xFF0F172A)
+                        val titleColor = if (spec.isDarkTheme) Color.White else Color(0xFF171717)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Box(modifier = Modifier.size(14.dp).clip(CircleShape).background(Color(spec.primaryAccentArgb)))
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -769,7 +769,7 @@ fun ThemeStudioScreen(
                                     Icon(
                                         Icons.Default.Close,
                                         contentDescription = "Delete ${spec.name}",
-                                        tint = Color(0xFFF87171),
+                                        tint = Color(0xFF999999),
                                         modifier = Modifier.size(15.dp).clickable {
                                             ThemeManager.deleteCustomTheme(context, spec.id)
                                         }
@@ -821,7 +821,7 @@ fun ThemeStudioScreen(
             }
 
             Text("Primary & Secondary Accent", color = palette.textSecondary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-            val ringInk = if (palette.isDark) Color.White else Color(0xFF0F172A)
+            val ringInk = if (palette.isDark) Color.White else Color(0xFF171717)
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemeAccentSwatches.forEach { argb ->
                     val sel = draftPrimary == argb
@@ -907,7 +907,7 @@ fun ThemeStudioScreen(
             }
 
             if (statusMessage.isNotBlank()) {
-                Text(statusMessage, color = Color(0xFF10B981), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(statusMessage, color = Color(0xFF808080), fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -956,7 +956,7 @@ fun ThemeStudioScreen(
                         }
                     },
                     modifier = Modifier.weight(1f).testTag("apply_theme_to_widgets_button"),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF666666)),
                     shape = RoundedCornerShape(GlassTokens.RadiusPill)
                 ) {
                     Text("Sync to Widgets", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)

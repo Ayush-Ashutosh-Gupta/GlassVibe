@@ -17,7 +17,7 @@ class AiRemixRepositoryTest {
     private val repository = PlaceholderAiRemixRepository()
 
     @Test
-    fun sampleRemixMarksPlaceholderAndFirebaseNotice() = runTest {
+    fun sampleRemixMarksPlaceholderAndSampleNotice() = runTest {
         val result = repository.generateRemix(
             AiRemixRequest(
                 prompt = "Bioluminescent Tokyo Rain",
@@ -26,7 +26,7 @@ class AiRemixRepositoryTest {
         )
 
         assertTrue(result.isSamplePlaceholder)
-        assertTrue(result.firebaseNotice.contains("Firebase", ignoreCase = true))
+        assertTrue(result.sampleNotice.contains("Sample", ignoreCase = true))
         assertTrue(result.title.contains("Sample", ignoreCase = true))
         assertFalse(result.themeSpec.isBuiltIn)
         assertTrue(result.suggestedTasks.isNotEmpty())

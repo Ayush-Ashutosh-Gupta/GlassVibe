@@ -5,6 +5,7 @@ import android.app.job.JobScheduler
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.widget.RemoteViews
 import com.example.model.FluidViscosity
 import com.example.model.WidgetCategory
@@ -116,10 +117,12 @@ object GlassWidgetFlowTicker {
             val scheduler = appContext.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler ?: return
             if (scheduler.getPendingJob(REFRESH_JOB_ID) != null) return
             val component = ComponentName(appContext, GlassWidgetRefreshJobService::class.java)
-            val info = JobInfo.Builder(REFRESH_JOB_ID, component)
+            val builder = JobInfo.Builder(REFRESH_JOB_ID, component)
                 .setPeriodic(15 * 60 * 1000L)
-                .setRequiresBatteryNotLow(true)
-                .build()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                builder.setRequiresBatteryNotLow(true)
+            }
+            val info = builder.build()
             val result = scheduler.schedule(info)
             GlassWidgetLogger.info(appContext, "GlassWidgetFlowTicker", "Scheduled periodic JobScheduler status=$result")
         } catch (e: Exception) {

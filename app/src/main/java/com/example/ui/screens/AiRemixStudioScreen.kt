@@ -26,13 +26,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BookmarkAdd
+import com.example.ui.theme.icons.AutoAwesome
+import com.example.ui.theme.icons.BookmarkAdd
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.EditNote
+import com.example.ui.theme.icons.EditNote
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Tune
+import com.example.ui.theme.icons.Palette
+import com.example.ui.theme.icons.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,6 +71,7 @@ import com.example.repository.WidgetCatalogRepository
 import com.example.ui.components.AppleGlassCard
 import com.example.ui.components.GlassActionChip
 import com.example.ui.components.GlassSegmentedControl
+import com.example.ui.components.CrystalLoadingState
 import com.example.ui.components.GlassTokens
 import com.example.ui.components.tabular
 import com.example.utils.HapticHelper
@@ -143,13 +144,13 @@ fun AiRemixStudioScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Honest Firebase requirement banner
+            // Sample-mode banner
             AppleGlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .testTag("ai_remix_firebase_notice"),
+                    .testTag("ai_remix_sample_notice"),
                 cornerRadius = GlassTokens.RadiusTile,
-                accentTint = Color(0xFFF59E0B),
+                accentTint = Color(0xFFA7A7A7),
                 elevation = 3.dp
             ) {
                 Row(
@@ -161,19 +162,19 @@ fun AiRemixStudioScreen(
                 ) {
                     Icon(
                         Icons.Default.Info,
-                        contentDescription = "Firebase notice",
-                        tint = Color(0xFFF59E0B),
+                        contentDescription = "Sample notice",
+                        tint = Color(0xFFA7A7A7),
                         modifier = Modifier.size(20.dp)
                     )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            "Sample Remix Mode (Firebase Required)",
+                            "Sample Remix Mode",
                             color = palette.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.5.sp
                         )
                         Text(
-                            "Live Gemini AI remixing requires Firebase AI Logic. Sample remixes are shown so you can still preview and apply glass styles locally.",
+                            "Sample remixes are shown so you can still preview and apply glass styles locally.",
                             color = palette.textSecondary,
                             fontSize = 11.sp,
                             lineHeight = 15.sp
@@ -268,7 +269,7 @@ fun AiRemixStudioScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent),
                         shape = RoundedCornerShape(GlassTokens.RadiusPill)
                     ) {
-                        val ink = if (palette.isDark) Color(0xFF030712) else Color.White
+                        val ink = if (palette.isDark) Color(0xFF070707) else Color.White
                         if (uiState is AiRemixUiState.Loading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
@@ -322,24 +323,10 @@ fun AiRemixStudioScreen(
                         cornerRadius = GlassTokens.RadiusCard,
                         elevation = 4.dp
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(20.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.2.dp,
-                                color = palette.primaryAccent
-                            )
-                            Text(
-                                "Assembling sample glass palette & widget layout...",
-                                color = palette.textSecondary,
-                                fontSize = 12.5.sp
-                            )
-                        }
+                        CrystalLoadingState(
+                            label = "Assembling sample glass palette & widget layout...",
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
                     }
                 }
 
@@ -347,12 +334,12 @@ fun AiRemixStudioScreen(
                     AppleGlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         cornerRadius = GlassTokens.RadiusCard,
-                        accentTint = Color(0xFFF87171),
+                        accentTint = Color(0xFF999999),
                         elevation = 4.dp
                     ) {
                         Text(
                             state.message,
-                            color = Color(0xFFF87171),
+                            color = Color(0xFF999999),
                             fontSize = 12.5.sp,
                             modifier = Modifier.padding(16.dp)
                         )
@@ -399,7 +386,7 @@ private fun RemixResultSection(
 ) {
     val result = state.result
     val spec = result.themeSpec
-    val previewInk = if (spec.isDarkTheme) Color.White else Color(0xFF0F172A)
+    val previewInk = if (spec.isDarkTheme) Color.White else Color(0xFF171717)
     val previewCardFill = if (spec.isDarkTheme) {
         Color.White.copy(alpha = (spec.glassAlpha * 0.30f).coerceIn(0.08f, 0.24f))
     } else {
@@ -412,12 +399,12 @@ private fun RemixResultSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(GlassTokens.RadiusControl))
-                .background(Color(0xFFF59E0B).copy(alpha = 0.14f))
-                .border(GlassTokens.Hairline, Color(0xFFF59E0B).copy(alpha = 0.38f), RoundedCornerShape(GlassTokens.RadiusControl))
+                .background(Color(0xFFA7A7A7).copy(alpha = 0.14f))
+                .border(GlassTokens.Hairline, Color(0xFFA7A7A7).copy(alpha = 0.38f), RoundedCornerShape(GlassTokens.RadiusControl))
                 .padding(horizontal = 12.dp, vertical = 9.dp)
         ) {
             Text(
-                text = result.firebaseNotice,
+                text = result.sampleNotice,
                 color = palette.textPrimary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium
@@ -524,7 +511,7 @@ private fun RemixResultSection(
         }
 
         // Apply Actions
-        val btnInk = if (palette.isDark) Color(0xFF030712) else Color.White
+        val btnInk = if (palette.isDark) Color(0xFF070707) else Color.White
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -644,8 +631,8 @@ private fun RemixResultSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(GlassTokens.RadiusControl))
-                    .background(Color(0xFF10B981).copy(alpha = 0.16f))
-                    .border(GlassTokens.Hairline, Color(0xFF10B981).copy(alpha = 0.45f), RoundedCornerShape(GlassTokens.RadiusControl))
+                    .background(Color(0xFF808080).copy(alpha = 0.16f))
+                    .border(GlassTokens.Hairline, Color(0xFF808080).copy(alpha = 0.45f), RoundedCornerShape(GlassTokens.RadiusControl))
                     .padding(horizontal = 12.dp, vertical = 9.dp)
             ) {
                 Text(state.statusBanner, color = palette.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)

@@ -139,7 +139,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color(0xFF030712), Color(0xFF0F172A), Color(0xFF1E1B4B))
+                                listOf(Color(0xFF070707), Color(0xFF171717), Color(0xFF212121))
                             )
                         ),
                     color = Color.Transparent
@@ -167,7 +167,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 )
                                 Text(
                                     text = "Each widget saves independently",
-                                    color = Color(0xFF38BDF8),
+                                    color = Color(0xFF9C9C9C),
                                     fontSize = 12.sp
                                 )
                             }
@@ -182,8 +182,8 @@ class WidgetConfigureActivity : ComponentActivity() {
                                     .fillMaxWidth()
                                     .padding(bottom = 8.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFF7F1D1D))
-                                    .border(1.dp, Color(0xFFEF4444), RoundedCornerShape(12.dp))
+                                    .background(Color(0xFF3A3A3A))
+                                    .border(1.dp, Color(0xFF777777), RoundedCornerShape(12.dp))
                                     .padding(10.dp)
                             ) {
                                 Text(
@@ -217,7 +217,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                         Spacer(modifier = Modifier.height(12.dp))
 
                         // Style Presets Strip
-                        Text("QUICK GLASS PRESET", color = Color(0xFF94A3B8), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("QUICK GLASS PRESET", color = Color(0xFFA1A1A1), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(
                             modifier = Modifier
@@ -230,8 +230,8 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isSel) Color(0xFF0284C7).copy(alpha = 0.4f) else Color(0xFF1E293B))
-                                        .border(1.dp, if (isSel) Color(0xFF38BDF8) else Color(0xFF334155), RoundedCornerShape(12.dp))
+                                        .background(if (isSel) Color(0xFF656565).copy(alpha = 0.4f) else Color(0xFF282828))
+                                        .border(1.dp, if (isSel) Color(0xFF9C9C9C) else Color(0xFF3F3F3F), RoundedCornerShape(12.dp))
                                         .clickable {
                                             customization = preset.customization.copy(
                                                 sizeOverride = customization.sizeOverride,
@@ -283,7 +283,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(if (active) Color(0xFF0284C7) else Color(0xFF1E293B))
+                                        .background(if (active) Color(0xFF656565) else Color(0xFF282828))
                                         .clickable { selectedCategory = cat }
                                         .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
@@ -306,8 +306,8 @@ class WidgetConfigureActivity : ComponentActivity() {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(14.dp))
-                                        .background(if (active) Color(0xFF0284C7).copy(alpha = 0.25f) else Color(0xFF111827))
-                                        .border(1.dp, if (active) Color(0xFF38BDF8) else Color(0xFF1E293B), RoundedCornerShape(14.dp))
+                                        .background(if (active) Color(0xFF656565).copy(alpha = 0.25f) else Color(0xFF181818))
+                                        .border(1.dp, if (active) Color(0xFF9C9C9C) else Color(0xFF282828), RoundedCornerShape(14.dp))
                                         .clickable {
                                             selectedWidget = item
                                             customization = item.defaultCustomization.copy(
@@ -323,10 +323,10 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(item.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                        Text(item.description, color = Color(0xFF94A3B8), fontSize = 11.sp, maxLines = 1)
+                                        Text(item.description, color = Color(0xFFA1A1A1), fontSize = 11.sp, maxLines = 1)
                                     }
                                     if (active) {
-                                        Icon(Icons.Default.Check, contentDescription = "Selected", tint = Color(0xFF38BDF8))
+                                        Icon(Icons.Default.Check, contentDescription = "Selected", tint = Color(0xFF9C9C9C))
                                     }
                                 }
                             }
@@ -343,7 +343,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 .fillMaxWidth()
                                 .padding(vertical = 12.dp)
                                 .height(50.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0284C7)),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF656565)),
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             Text("Save & Place Widget", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
