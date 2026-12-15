@@ -47,9 +47,13 @@ data class RendererPalette(
 
 fun buildRendererPalette(customization: WidgetCustomization, tint: GlassTint): RendererPalette {
     val dark = customization.isDarkGlass
+    val paletteRoles = if (customization.paletteId.isNotEmpty()) {
+        com.example.ui.theme.ColourPalettes.forId(customization.paletteId, dark)
+    } else null
     return RendererPalette(
-        fg = if (dark) Color.White else Color(0xFF171717),
-        fgMuted = if (dark) Color.White.copy(alpha = 0.74f) else Color(0xFF3F3F3F).copy(alpha = 0.86f),
+        fg = paletteRoles?.textPrimary ?: (if (dark) Color.White else Color(0xFF171717)),
+        fgMuted = paletteRoles?.textSecondary?.copy(alpha = 0.82f)
+            ?: (if (dark) Color.White.copy(alpha = 0.74f) else Color(0xFF3F3F3F).copy(alpha = 0.86f)),
         surfacePill = if (dark) Color.White.copy(alpha = 0.12f) else Color(0xFF171717).copy(alpha = 0.08f),
         accent = tint.glowColor,
         primary = tint.primaryColor,

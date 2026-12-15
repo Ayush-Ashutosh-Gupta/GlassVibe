@@ -5,5 +5,5 @@ import com.example.model.WidgetCategory
 
 class GlassClockWidgetProvider : BaseGlassWidgetProvider(
     category = WidgetCategory.CLOCKS,
-    defaultLayoutResId = R.layout.widget_clock
+    defaultLayoutResId = R.layout.widget_hybrid_clock
 )

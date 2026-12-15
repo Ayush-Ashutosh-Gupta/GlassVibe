@@ -120,9 +120,14 @@ object HybridWidgetRemoteViewsBinder {
         views.setViewVisibility(R.id.widget_glass_image, View.VISIBLE)
         views.setImageViewBitmap(R.id.widget_glass_image, contentBitmap)
 
-        // Common Header + Colors + Root Click
-        val fg = if (custom.isDarkGlass) 0xFFFAFAFA.toInt() else 0xFF171717.toInt()
-        val fgMuted = if (custom.isDarkGlass) 0xD4E7E7E7.toInt() else 0xCC3F3F3F.toInt()
+        // Common Header + Colors + Root Click. Palette roles drive the
+        // foreground so every text layer matches the in-app palette exactly.
+        val paletteRoles = com.example.ui.theme.ColourPalettes.forId(
+            custom.paletteId.ifBlank { com.example.ui.theme.ThemeManager.paletteChoice.value.paletteId },
+            custom.isDarkGlass
+        )
+        val fg = paletteRoles.textPrimary.toArgbInt()
+        val fgMuted = paletteRoles.textSecondary.copy(alpha = 0.82f).toArgbInt()
         val accent = custom.resolveTint().glowColor.toArgbInt()
         val scale = custom.textScale.coerceIn(0.8f, 1.35f)
 

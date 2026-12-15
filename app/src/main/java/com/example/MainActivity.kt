@@ -210,21 +210,38 @@ class MainActivity : ComponentActivity() {
         GlassWidgetFlowTicker.ensureRefreshJobScheduled(applicationContext)
 
         setContent {
+            val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
             val activeTheme by ThemeManager.activeTheme.collectAsStateWithLifecycle()
             val isDarkMode by ThemeManager.isDarkMode.collectAsStateWithLifecycle()
             val currentPreset by ThemeManager.currentPreset.collectAsStateWithLifecycle()
+            val paletteRoles by ThemeManager.activeRoles.collectAsStateWithLifecycle()
+            // Keep the stored roles in step with the phone setting in System mode.
+            LaunchedEffect(systemDark, paletteRoles.paletteId) {
+                ThemeManager.refreshRoles(systemDark)
+            }
+            val effectiveRoles = ThemeManager.activeRolesFor(systemDark)
+            val effectiveDark = effectiveRoles.isDark
 
             MyApplicationTheme(
-                darkTheme = isDarkMode,
+                darkTheme = effectiveDark,
                 primaryAccent = Color(activeTheme.primaryAccentArgb),
                 secondaryAccent = Color(activeTheme.secondaryAccentArgb),
                 displayFont = activeTheme.displayFont,
-                bodyFont = activeTheme.bodyFont
+                bodyFont = activeTheme.bodyFont,
+                paletteRoles = effectiveRoles
             ) {
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Brush.verticalGradient(currentPreset.backgroundGradient)),
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    effectiveRoles.background,
+                                    effectiveRoles.surface,
+                                    effectiveRoles.surfaceVariant
+                                )
+                            )
+                        ),
                     color = Color.Transparent
                 ) {
                     GlassVibeApp(

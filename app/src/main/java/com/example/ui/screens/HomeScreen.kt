@@ -87,6 +87,7 @@ import com.example.ui.components.GlassTokens
 import com.example.ui.components.appleGlassSurface
 import com.example.ui.components.renderers.WidgetRenderActions
 import com.example.ui.components.tabular
+import com.example.ui.theme.AppThemeChoice
 import com.example.ui.theme.ThemeManager
 import com.example.utils.HapticHelper
 import com.example.utils.RealSystemDataState
@@ -241,6 +242,18 @@ fun HomeScreen(
                             modifier = Modifier.testTag("theme_mode_toggle_button")
                         )
 
+                        GlassIconButton(
+                            icon = Icons.Default.Palette,
+                            contentDescription = "Open colour theme picker",
+                            accent = palette.primaryAccent,
+                            size = 44.dp,
+                            onClick = {
+                                HapticHelper.click(context)
+                                onOpenThemeStudio()
+                            },
+                            modifier = Modifier.testTag("open_colour_theme_button")
+                        )
+
                         Row(
                             modifier = Modifier
                                 .defaultMinSize(minHeight = 44.dp)
@@ -287,6 +300,56 @@ fun HomeScreen(
                     GlassActionChip("Arcade (12)", Icons.Default.SportsEsports, Color(0xFFA7A7A7), onClick = onOpenArcade)
                     GlassActionChip("Aqua (10)", Icons.Default.WaterDrop, Color(0xFF9D9D9D), onClick = onOpenAquaArcade)
                     GlassActionChip("Ambient", Icons.Default.NightsStay, Color(0xFFA0A0A0), onClick = onOpenAmbient)
+                }
+            }
+
+            // 2b. Colour theme picker (reachable from Home)
+            item {
+                val homePaletteChoice by ThemeManager.paletteChoice.collectAsStateWithLifecycle()
+                val homeThemeMode by ThemeManager.themeMode.collectAsStateWithLifecycle()
+                Column(
+                    modifier = Modifier.fillMaxWidth().testTag("home_palette_picker"),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AppThemeChoice.entries.forEach { choice ->
+                            val roles = com.example.ui.theme.ColourPalettes.forId(choice.paletteId, palette.isDark)
+                            GlassActionChip(
+                                label = choice.displayName,
+                                accent = roles.accent,
+                                selected = homePaletteChoice == choice,
+                                onClick = {
+                                    ThemeManager.setPaletteChoice(context, choice, isSystemDark = null)
+                                    HapticHelper.click(context)
+                                },
+                                modifier = Modifier.testTag("home_palette_choice_${choice.paletteId}")
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            com.example.ui.theme.ThemeModeChoice.SYSTEM,
+                            com.example.ui.theme.ThemeModeChoice.LIGHT,
+                            com.example.ui.theme.ThemeModeChoice.DARK
+                        ).forEach { mode ->
+                            GlassActionChip(
+                                label = mode.displayName,
+                                accent = palette.primaryAccent,
+                                selected = homeThemeMode == mode,
+                                onClick = {
+                                    ThemeManager.setThemeMode(context, mode, isSystemDark = null)
+                                    HapticHelper.click(context)
+                                },
+                                modifier = Modifier.testTag("home_theme_mode_${mode.name.lowercase()}")
+                            )
+                        }
+                    }
                 }
             }
 

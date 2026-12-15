@@ -118,6 +118,7 @@ data class WidgetCustomization(
     val tintIndex: Int = 0,
     val secondaryTintIndex: Int = 4,
     val customAccentArgb: Long? = null,
+    val paletteId: String = "",
     val gradientAngleDeg: Float = 135f,
     val borderOpacity: Float = 0.55f,
     val borderWidthDp: Float = 1.5f,
@@ -141,27 +142,47 @@ data class WidgetCustomization(
     val viscosity: FluidViscosity = FluidViscosity.WATER,
     val presetName: String = "Frosted Glass"
 ) {
-    fun resolveTint(): GlassTint {
+    /**
+     * [paletteId] lets a saved customization follow a user theme palette.
+     * Empty means the stored tint index and custom accent win exactly as saved.
+     */
+    fun resolveTint(paletteId: String = this.paletteId, isDark: Boolean = isDarkGlass): GlassTint {
         val base = GlassTintPalettes.tints.getOrElse(tintIndex) { GlassTintPalettes.tints[0] }
-        return if (customAccentArgb != null) {
-            // Monochrome by rule: a stored custom accent is always snapped to
-            // its grey step, so old saved colours cannot re-enter the app.
-            val raw = Color(customAccentArgb)
-            val lum = (0.299f * raw.red + 0.587f * raw.green + 0.114f * raw.blue)
-                .coerceIn(0f, 1f)
-            val accent = Color(lum, lum, lum, raw.alpha)
-            base.copy(
-                primaryColor = accent,
-                glowColor = accent,
-                liquidSecondaryColor = accent
+        val paletteAccent: Color? = when (paletteId) {
+            "ocean" -> if (isDark) Color(0xFF3FA9D8) else Color(0xFF14618F)
+            "sunset" -> if (isDark) Color(0xFFE8975A) else Color(0xFF9E5518)
+            "forest" -> if (isDark) Color(0xFF3FA97C) else Color(0xFF14764C)
+            "violet" -> if (isDark) Color(0xFFA06FE0) else Color(0xFF653AAB)
+            "" -> null
+            else -> if (isDark) Color(0xFFACACAC) else Color(0xFF535353)
+        }
+        return when {
+            paletteAccent != null -> base.copy(
+                primaryColor = paletteAccent,
+                glowColor = paletteAccent,
+                liquidSecondaryColor = paletteAccent
             )
-        } else {
-            base
+            customAccentArgb != null -> {
+                // A saved custom accent wins verbatim in custom glass styles.
+                val raw = Color(customAccentArgb)
+                base.copy(
+                    primaryColor = raw,
+                    glowColor = raw,
+                    liquidSecondaryColor = raw
+                )
+            }
+            else -> base
         }
     }
 
-    fun resolveSecondaryTint(): GlassTint {
-        return GlassTintPalettes.tints.getOrElse(secondaryTintIndex) { GlassTintPalettes.tints[4] }
+    fun resolveSecondaryTint(paletteId: String = this.paletteId, isDark: Boolean = isDarkGlass): GlassTint {
+        val base = GlassTintPalettes.tints.getOrElse(secondaryTintIndex) { GlassTintPalettes.tints[4] }
+        val tint = resolveTint(paletteId, isDark)
+        return if (paletteId.isNotEmpty() || customAccentArgb != null) base.copy(
+            primaryColor = tint.primaryColor,
+            glowColor = tint.glowColor,
+            liquidSecondaryColor = tint.liquidSecondaryColor
+        ) else base
     }
 }
 

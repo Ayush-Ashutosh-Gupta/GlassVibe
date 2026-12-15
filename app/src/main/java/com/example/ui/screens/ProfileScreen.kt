@@ -94,7 +94,9 @@ import com.example.ui.components.GlassSectionHeader
 import com.example.ui.components.GlassTokens
 import com.example.ui.components.GlassVibeLiveCustomizationSheet
 import com.example.ui.components.tabular
+import com.example.ui.theme.AppThemeChoice
 import com.example.ui.theme.ThemeManager
+import com.example.ui.theme.ThemeModeChoice
 import com.example.utils.HapticHelper
 import com.example.utils.RealSystemDataState
 
@@ -112,6 +114,8 @@ fun ProfileScreen(
     val activeTheme by ThemeManager.activeTheme.collectAsStateWithLifecycle()
     val perfMode by ThemeManager.performanceMode.collectAsStateWithLifecycle()
     val isDark by ThemeManager.isDarkMode.collectAsStateWithLifecycle()
+    val paletteChoice by ThemeManager.paletteChoice.collectAsStateWithLifecycle()
+    val themeMode by ThemeManager.themeMode.collectAsStateWithLifecycle()
     val dataVersion by UserPreferencesRepository.dataVersion.collectAsStateWithLifecycle()
     val progressVersion by GameProgressRepository.progressVersion.collectAsStateWithLifecycle()
 
@@ -414,8 +418,77 @@ fun ProfileScreen(
                 }
             }
 
-            // 4. 10 Free Themes & Appearance
+            // 4. Colour Themes & Appearance (Monochrome is the default)
             item {
+                GlassSectionHeader(title = "Colour Themes & Appearance")
+                Spacer(modifier = Modifier.height(10.dp))
+                AppleGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = GlassTokens.RadiusCard, elevation = 4.dp) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(15.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            "Colour theme",
+                            color = palette.textPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.5.sp
+                        )
+                        Text(
+                            paletteChoice.description,
+                            color = palette.textSecondary,
+                            fontSize = 11.5.sp
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("palette_picker"),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AppThemeChoice.entries.forEach { choice ->
+                                val darkNow = palette.isDark
+                                val roles = com.example.ui.theme.ColourPalettes.forId(choice.paletteId, darkNow)
+                                val selectedMode = paletteChoice == choice
+                                GlassActionChip(
+                                    label = choice.displayName,
+                                    accent = roles.accent,
+                                    selected = selectedMode,
+                                    onClick = {
+                                        ThemeManager.setPaletteChoice(context, choice, isSystemDark = null)
+                                        HapticHelper.click(context)
+                                    },
+                                    modifier = Modifier.testTag("palette_choice_${choice.paletteId}")
+                                )
+                            }
+                        }
+                        Text(
+                            "Mode",
+                            color = palette.textPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("theme_mode_picker"),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ThemeModeChoice.entries.forEach { mode ->
+                                GlassActionChip(
+                                    label = mode.displayName,
+                                    accent = palette.primaryAccent,
+                                    selected = themeMode == mode,
+                                    onClick = {
+                                        ThemeManager.setThemeMode(context, mode, isSystemDark = null)
+                                        HapticHelper.click(context)
+                                    },
+                                    modifier = Modifier.testTag("theme_mode_${mode.name.lowercase()}")
+                                )
+                            }
+                        }
+                        Text(
+                            "System follows your phone light or dark setting. Light and Dark force that ladder for every theme.",
+                            color = palette.textSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
                 GlassSectionHeader(title = "10 Free Themes & Appearance")
                 Spacer(modifier = Modifier.height(10.dp))
                 AppleGlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = GlassTokens.RadiusCard, elevation = 4.dp) {

@@ -112,7 +112,7 @@ class FixLoopTabletProofTest {
         composeRule.onNodeWithTag("theme_studio_screen").assertIsDisplayed()
         val spend = drawMaxSpread()
         println("FIXLOOP_TABLET spread=$spend heap0=$heap0 heap1=${usedHeapKb()}")
-        assertTrue("tablet draw monochrome spread=$spend", spend <= 24)
+        assertTrue("tablet draw (default Monochrome palette) spread=$spend", spend <= 24)
     }
 
     @Test
