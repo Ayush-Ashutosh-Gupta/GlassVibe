@@ -27,13 +27,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryChargingFull
+import com.example.ui.theme.icons.BatteryChargingFull
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -65,12 +66,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private val ambientAccents = listOf(
-    Color(0xFF38BDF8),
-    Color(0xFF22D3EE),
-    Color(0xFFA78BFA),
-    Color(0xFF34D399),
-    Color(0xFFFF8A65),
-    Color(0xFFF472B6)
+    Color(0xFF9C9C9C),
+    Color(0xFFA1A1A1),
+    Color(0xFFA0A0A0),
+    Color(0xFF9D9D9D),
+    Color(0xFFA9A9A9),
+    Color(0xFFA1A1A1)
 )
 
 @Composable
@@ -89,20 +90,19 @@ fun AmbientScreen(
     val accent = ambientAccents[accentIndex.coerceIn(ambientAccents.indices)]
 
     val reducedMotion = perfMode == PerformanceMode.REDUCED_MOTION
-    val pulsePhase = if (reducedMotion) {
-        0.5f
-    } else {
-        val transition = rememberInfiniteTransition(label = "ambient_orb")
-        val anim by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 6.28318f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 4800, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "orb_phase"
-        )
-        anim
+    // Read the orb phase only inside the Canvas draw phase so animating it
+    // redraws the orb instead of recomposing this whole screen every frame.
+    val orbPhaseState: State<Float>? = if (reducedMotion) null else {
+        rememberInfiniteTransition(label = "ambient_orb")
+            .animateFloat(
+                initialValue = 0f,
+                targetValue = 6.28318f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 4800, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "orb_phase"
+            )
     }
 
     Box(
@@ -146,7 +146,7 @@ fun AmbientScreen(
             )
             Text(
                 text = "${liveSystemData.calendar.dayOfWeek} • ${liveSystemData.clock.localDate}",
-                color = Color(0xFF94A3B8),
+                color = Color(0xFFA1A1A1),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -190,7 +190,8 @@ fun AmbientScreen(
                         style = Stroke(width = strokeW, cap = StrokeCap.Round)
                     )
 
-                    if (liveSystemData.battery.isCharging && !reducedMotion) {
+                    if (liveSystemData.battery.isCharging && orbPhaseState != null) {
+                        val pulsePhase = orbPhaseState.value
                         val radius = arcSize.width / 2f
                         val cx = size.width / 2f
                         val cy = size.height / 2f
@@ -264,7 +265,7 @@ fun AmbientScreen(
         ) {
             Text(
                 text = "AMBIENT ACCENT",
-                color = Color(0xFF64748B),
+                color = Color(0xFF727272),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp

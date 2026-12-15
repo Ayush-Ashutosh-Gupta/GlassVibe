@@ -205,15 +205,15 @@ data class BlockShape(val name: String, val cells: List<Pair<Int, Int>>, val col
 
 object BlockPuzzleEngine {
     val shapes = listOf(
-        BlockShape("Dot", listOf(0 to 0), Color(0xFF38BDF8)),
-        BlockShape("Bar2", listOf(0 to 0, 0 to 1), Color(0xFF22D3EE)),
-        BlockShape("Col2", listOf(0 to 0, 1 to 0), Color(0xFF22D3EE)),
-        BlockShape("Bar3", listOf(0 to 0, 0 to 1, 0 to 2), Color(0xFF10B981)),
-        BlockShape("Col3", listOf(0 to 0, 1 to 0, 2 to 0), Color(0xFF10B981)),
-        BlockShape("Square2", listOf(0 to 0, 0 to 1, 1 to 0, 1 to 1), Color(0xFFA78BFA)),
-        BlockShape("Corner", listOf(0 to 0, 1 to 0, 1 to 1), Color(0xFFF59E0B)),
-        BlockShape("LShape", listOf(0 to 0, 1 to 0, 2 to 0, 2 to 1), Color(0xFFF43F5E)),
-        BlockShape("TShape", listOf(0 to 0, 0 to 1, 0 to 2, 1 to 1), Color(0xFF6366F1))
+        BlockShape("Dot", listOf(0 to 0), Color(0xFF9C9C9C)),
+        BlockShape("Bar2", listOf(0 to 0, 0 to 1), Color(0xFFA1A1A1)),
+        BlockShape("Col2", listOf(0 to 0, 1 to 0), Color(0xFFA1A1A1)),
+        BlockShape("Bar3", listOf(0 to 0, 0 to 1, 0 to 2), Color(0xFF808080)),
+        BlockShape("Col3", listOf(0 to 0, 1 to 0, 2 to 0), Color(0xFF808080)),
+        BlockShape("Square2", listOf(0 to 0, 0 to 1, 1 to 0, 1 to 1), Color(0xFFA0A0A0)),
+        BlockShape("Corner", listOf(0 to 0, 1 to 0, 1 to 1), Color(0xFFA7A7A7)),
+        BlockShape("LShape", listOf(0 to 0, 1 to 0, 2 to 0, 2 to 1), Color(0xFF797979)),
+        BlockShape("TShape", listOf(0 to 0, 0 to 1, 0 to 2, 1 to 1), Color(0xFF757575))
     )
 
     fun canPlace(board: List<Int>, size: Int, shape: BlockShape, anchorR: Int, anchorC: Int): Boolean {
@@ -388,18 +388,18 @@ fun SudokuMiniGame(controller: GameController) {
                                     },
                                 shape = RoundedCornerShape(10.dp),
                                 color = when {
-                                    isSelected -> Color(0xFF0EA5E9).copy(alpha = if (palette.isDark) 0.36f else 0.28f)
-                                    conflict -> Color(0xFFF43F5E).copy(alpha = 0.28f)
-                                    isSameDigit -> Color(0xFF38BDF8).copy(alpha = if (palette.isDark) 0.24f else 0.18f)
-                                    isPeer -> Color(0xFF38BDF8).copy(alpha = if (palette.isDark) 0.10f else 0.09f)
+                                    isSelected -> Color(0xFF808080).copy(alpha = if (palette.isDark) 0.36f else 0.28f)
+                                    conflict -> Color(0xFF797979).copy(alpha = 0.28f)
+                                    isSameDigit -> Color(0xFF9C9C9C).copy(alpha = if (palette.isDark) 0.24f else 0.18f)
+                                    isPeer -> Color(0xFF9C9C9C).copy(alpha = if (palette.isDark) 0.10f else 0.09f)
                                     fixed -> if (boxShade) palette.cellBgAlt else palette.cellBg
                                     else -> if (boxShade) palette.cellBg else palette.boardBg
                                 },
                                 border = BorderStroke(
                                     width = if (isSelected) 2.dp else 1.dp,
                                     color = when {
-                                        isSelected -> Color(0xFF0EA5E9)
-                                        conflict -> Color(0xFFF43F5E)
+                                        isSelected -> Color(0xFF808080)
+                                        conflict -> Color(0xFF797979)
                                         else -> palette.cellBorder
                                     }
                                 )
@@ -410,9 +410,9 @@ fun SudokuMiniGame(controller: GameController) {
                                         fontSize = if (size == 4) 24.sp else 18.sp,
                                         fontWeight = if (fixed) FontWeight.ExtraBold else FontWeight.SemiBold,
                                         color = when {
-                                            conflict -> Color(0xFFE11D48)
+                                            conflict -> Color(0xFF5D5D5D)
                                             fixed -> palette.textPrimary
-                                            else -> if (palette.isDark) Color(0xFF67E8F9) else Color(0xFF0284C7)
+                                            else -> if (palette.isDark) Color(0xFFC3C3C3) else Color(0xFF656565)
                                         }
                                     )
                                 }
@@ -547,7 +547,7 @@ fun WordPuzzleGame(controller: GameController) {
             text = if (controller.isDailyChallenge) "Daily Word • $message" else message,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold,
-            color = if (warnFlash) Color(0xFFF43F5E) else palette.textSecondary
+            color = if (warnFlash) Color(0xFF797979) else palette.textSecondary
         )
 
         BoxWithConstraints(
@@ -568,9 +568,9 @@ fun WordPuzzleGame(controller: GameController) {
                         for (c in 0 until 5) {
                             val match = eval?.get(c)
                             val bg = when (match) {
-                                LetterMatch.EXACT -> Color(0xFF059669)
-                                LetterMatch.PRESENT -> Color(0xFFD97706)
-                                LetterMatch.ABSENT -> if (palette.isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF64748B)
+                                LetterMatch.EXACT -> Color(0xFF666666)
+                                LetterMatch.PRESENT -> Color(0xFF878787)
+                                LetterMatch.ABSENT -> if (palette.isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF727272)
                                 null -> if (isActiveRow && word[c] != ' ') palette.cellBgAlt else palette.cellBg
                             }
                             val letterTint = if (match != null) Color.White else palette.textPrimary
@@ -580,7 +580,7 @@ fun WordPuzzleGame(controller: GameController) {
                                 color = bg,
                                 border = BorderStroke(
                                     if (isActiveRow && c == currentGuess.length) 1.8.dp else 1.dp,
-                                    if (isActiveRow && c == currentGuess.length) Color(0xFF0EA5E9) else palette.cellBorder
+                                    if (isActiveRow && c == currentGuess.length) Color(0xFF808080) else palette.cellBorder
                                 )
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -610,16 +610,16 @@ fun WordPuzzleGame(controller: GameController) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (rowIdx == 2) {
-                        KeyCap("GO", Color(0xFF059669), Color.White, Modifier.weight(1.5f).testTag("word_go_btn")) {
+                        KeyCap("GO", Color(0xFF666666), Color.White, Modifier.weight(1.5f).testTag("word_go_btn")) {
                             submitGuess()
                         }
                     }
                     keys.forEach { ch ->
                         val match = letterBestMatch[ch]
                         val bg = when (match) {
-                            LetterMatch.EXACT -> Color(0xFF059669)
-                            LetterMatch.PRESENT -> Color(0xFFD97706)
-                            LetterMatch.ABSENT -> if (palette.isDark) Color.Black.copy(alpha = 0.42f) else Color(0xFF94A3B8)
+                            LetterMatch.EXACT -> Color(0xFF666666)
+                            LetterMatch.PRESENT -> Color(0xFF878787)
+                            LetterMatch.ABSENT -> if (palette.isDark) Color.Black.copy(alpha = 0.42f) else Color(0xFFA1A1A1)
                             null -> palette.cellBgAlt
                         }
                         val fg = if (match != null) Color.White else palette.textPrimary
@@ -633,7 +633,7 @@ fun WordPuzzleGame(controller: GameController) {
                         }
                     }
                     if (rowIdx == 2) {
-                        KeyCap("⌫", Color(0xFFE11D48), Color.White, Modifier.weight(1.5f).testTag("word_backspace_btn")) {
+                        KeyCap("⌫", Color(0xFF5D5D5D), Color.White, Modifier.weight(1.5f).testTag("word_backspace_btn")) {
                             if (currentGuess.isNotEmpty() && !controller.isPaused) {
                                 warnFlash = false
                                 currentGuess = currentGuess.dropLast(1)
@@ -823,7 +823,7 @@ fun BlockPuzzleGame(controller: GameController) {
                                     border = BorderStroke(
                                         width = if (willClear || isGhost) 1.6.dp else 0.8.dp,
                                         color = when {
-                                            willClear -> Color(0xFFFBBF24)
+                                            willClear -> Color(0xFFBFBFBF)
                                             isGhost -> Color.White
                                             else -> palette.cellBorder
                                         }
@@ -878,10 +878,10 @@ fun BlockPuzzleGame(controller: GameController) {
                                 controller.onPlaySound(GameSoundEffect.TAP)
                             },
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isSel) (shape?.color ?: Color(0xFF8B5CF6)).copy(alpha = 0.22f) else palette.cellBg,
+                        color = if (isSel) (shape?.color ?: Color(0xFF7C7C7C)).copy(alpha = 0.22f) else palette.cellBg,
                         border = BorderStroke(
                             if (isSel) 2.dp else 1.dp,
-                            if (isSel) (shape?.color ?: Color(0xFFA78BFA)) else palette.cellBorder
+                            if (isSel) (shape?.color ?: Color(0xFFA0A0A0)) else palette.cellBorder
                         )
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -973,9 +973,9 @@ fun NumberMergeGame(controller: GameController) {
 
     val tileColors = remember {
         listOf(
-            Color(0xFF0284C7), Color(0xFF10B981), Color(0xFFF59E0B),
-            Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFFEF4444),
-            Color(0xFF06B6D4), Color(0xFFD97706)
+            Color(0xFF656565), Color(0xFF808080), Color(0xFFA7A7A7),
+            Color(0xFF7C7C7C), Color(0xFF828282), Color(0xFF777777),
+            Color(0xFF858585), Color(0xFF878787)
         )
     }
 

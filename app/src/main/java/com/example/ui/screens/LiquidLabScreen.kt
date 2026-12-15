@@ -29,8 +29,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.filled.WaterDrop
+import com.example.ui.theme.icons.Sensors
+import com.example.ui.theme.icons.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.model.FluidViscosity
 import com.example.model.GlassTintPalettes
 import com.example.model.WidgetCustomization
+import com.example.physics.LiquidPhysicsState
 import com.example.physics.LiquidViewModel
 import com.example.ui.components.AppleGlassCard
 import com.example.ui.components.GlassActionChip
@@ -79,7 +80,9 @@ fun LiquidLabScreen(
     val context = LocalContext.current
     val palette = rememberGlassUiPalette()
     val currentPreset by ThemeManager.currentPreset.collectAsStateWithLifecycle()
-    val physicsState by liquidViewModel.physicsState.collectAsStateWithLifecycle()
+    // Kept as a State (not read here): only the small tank/badge composables
+    // below read it, so ~12 Hz label updates no longer recompose the sliders.
+    val physicsState = liquidViewModel.physicsState.collectAsStateWithLifecycle()
     val useSensor by liquidViewModel.useSensor.collectAsStateWithLifecycle()
     val manualTilt by liquidViewModel.manualTiltDeg.collectAsStateWithLifecycle()
     val viscosity by liquidViewModel.viscosity.collectAsStateWithLifecycle()
@@ -160,26 +163,11 @@ fun LiquidLabScreen(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text("Liquid Physics Lab", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                        Text("60 FPS Fixed-Timestep Sensor Fusion", color = Color(0xFF34D399), fontSize = 11.sp)
+                        Text("60 FPS Fixed-Timestep Sensor Fusion", color = Color(0xFF9D9D9D), fontSize = 11.sp)
                     }
                 }
 
-                val tiltBadgeColor = if (physicsState.isUpsideDown) Color(0xFFF87171) else Color(0xFF34D399)
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(GlassTokens.RadiusPill))
-                        .background(tiltBadgeColor.copy(alpha = 0.16f))
-                        .border(GlassTokens.Hairline, tiltBadgeColor.copy(alpha = 0.42f), RoundedCornerShape(GlassTokens.RadiusPill))
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = if (physicsState.isUpsideDown) "INVERTED 180°" else "${physicsState.tiltAngleDeg.roundToInt()}° TILT",
-                        color = tiltBadgeColor,
-                        style = LocalTextStyle.current.tabular(),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
-                    )
-                }
+                LiquidLabTiltBadge(physicsState = physicsState)
             }
 
             Column(
@@ -212,7 +200,7 @@ fun LiquidLabScreen(
                         LiquidPhysicsCanvas(
                             customization = currentCustomization,
                             stateHolder = liquidViewModel.stateHolder,
-                            physicsState = physicsState,
+                            physicsState = remember { LiquidPhysicsState() },
                             fillLevel = fillLevel,
                             enableTouchPhysics = true,
                             preferSimulatorWhenManual = true,
@@ -252,15 +240,16 @@ fun LiquidLabScreen(
                             }
 
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                val livePhysics = physicsState.value
                                 Text(
-                                    "Wave: ±${physicsState.waveSloshAmplitude.roundToInt()}px • ${viscosity.label}",
+                                    "Wave: ±${livePhysics.waveSloshAmplitude.roundToInt()}px • ${viscosity.label}",
                                     color = Color.White.copy(alpha = 0.78f),
                                     style = LocalTextStyle.current.tabular(),
                                     fontSize = 11.sp
                                 )
                                 Text(
-                                    text = if (physicsState.isUpsideDown) "Gravity: INVERTED" else "Gravity: NORMAL",
-                                    color = if (physicsState.isUpsideDown) Color(0xFFF87171) else currentTint.glowColor,
+                                    text = if (livePhysics.isUpsideDown) "Gravity: INVERTED" else "Gravity: NORMAL",
+                                    color = if (livePhysics.isUpsideDown) Color(0xFF999999) else currentTint.glowColor,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -280,7 +269,7 @@ fun LiquidLabScreen(
                         HapticHelper.splash(context)
                         liquidViewModel.injectSplash(18f, 0.5f)
                     })
-                    GlassActionChip("Invert 180°", accent = Color(0xFF38BDF8), onClick = {
+                    GlassActionChip("Invert 180°", accent = Color(0xFF9C9C9C), onClick = {
                         HapticHelper.splash(context)
                         liquidViewModel.setSensorPhysicsEnabled(false)
                         liquidViewModel.setManualTilt(if (kotlin.math.abs(manualTilt) > 90f) 0f else 180f)
@@ -305,7 +294,7 @@ fun LiquidLabScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Fluid Viscosity Selector
-                Text("FLUID VISCOSITY", color = Color(0xFF94A3B8), fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
+                Text("FLUID VISCOSITY", color = Color(0xFFA1A1A1), fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FluidViscosity.entries.forEach { v ->
@@ -324,7 +313,7 @@ fun LiquidLabScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Theme Presets Row
-                Text("THEME PRESET", color = Color(0xFF94A3B8), fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
+                Text("THEME PRESET", color = Color(0xFFA1A1A1), fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeManager.presets.forEach { preset ->
@@ -344,7 +333,7 @@ fun LiquidLabScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Vessel & Palette Selectors
-                Text("VESSEL SHAPE", color = Color(0xFF94A3B8), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text("VESSEL SHAPE", color = Color(0xFFA1A1A1), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     vessels.forEachIndexed { idx, (title, _) ->
@@ -383,13 +372,13 @@ fun LiquidLabScreen(
                 AppleGlassCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = GlassTokens.RadiusCard,
-                    accentTint = Color(0xFF38BDF8),
+                    accentTint = Color(0xFF9C9C9C),
                     elevation = 4.dp
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Sensors, contentDescription = null, tint = Color(0xFF38BDF8))
+                                Icon(Icons.Default.Sensors, contentDescription = null, tint = Color(0xFF9C9C9C))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column {
                                     Text("Hardware Sensor Fusion", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -402,7 +391,7 @@ fun LiquidLabScreen(
                                     liquidViewModel.setSensorPhysicsEnabled(it)
                                     HapticHelper.click(context)
                                 },
-                                colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF38BDF8), checkedTrackColor = Color(0xFF0284C7))
+                                colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF9C9C9C), checkedTrackColor = Color(0xFF656565))
                             )
                         }
 
@@ -437,5 +426,26 @@ fun LiquidLabScreen(
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun LiquidLabTiltBadge(physicsState: androidx.compose.runtime.State<LiquidPhysicsState>) {
+    val live = physicsState.value
+    val tiltBadgeColor = if (live.isUpsideDown) Color(0xFF999999) else Color(0xFF9D9D9D)
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(GlassTokens.RadiusPill))
+            .background(tiltBadgeColor.copy(alpha = 0.16f))
+            .border(GlassTokens.Hairline, tiltBadgeColor.copy(alpha = 0.42f), RoundedCornerShape(GlassTokens.RadiusPill))
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = if (live.isUpsideDown) "INVERTED 180°" else "${live.tiltAngleDeg.roundToInt()}° TILT",
+            color = tiltBadgeColor,
+            style = LocalTextStyle.current.tabular(),
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp
+        )
     }
 }

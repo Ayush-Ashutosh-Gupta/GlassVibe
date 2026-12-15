@@ -56,9 +56,9 @@ object GlassWidgetContentDrawers {
         val scale = customization.textScale.coerceIn(0.8f, 1.35f)
         val pad = unit * 0.085f
 
-        val fg = if (customization.isDarkGlass) Color.WHITE else Color.rgb(15, 23, 42)
-        val fgMuted = if (customization.isDarkGlass) Color.argb(190, 226, 232, 240) else Color.argb(190, 51, 65, 85)
-        val surfacePill = if (customization.isDarkGlass) Color.argb(58, 255, 255, 255) else Color.argb(50, 15, 23, 42)
+        val fg = if (customization.isDarkGlass) Color.WHITE else Color.rgb(23, 23, 23)
+        val fgMuted = if (customization.isDarkGlass) Color.argb(190, 231, 231, 231) else Color.argb(190, 63, 63, 63)
+        val surfacePill = if (customization.isDarkGlass) Color.argb(58, 255, 255, 255) else Color.argb(50, 23, 23, 23)
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = fg
@@ -146,9 +146,9 @@ object GlassWidgetContentDrawers {
         val unit = minOf(w, h)
         val scale = customization.textScale.coerceIn(0.8f, 1.35f)
         val pad = unit * 0.085f
-        val fg = if (customization.isDarkGlass) Color.WHITE else Color.rgb(15, 23, 42)
-        val fgMuted = if (customization.isDarkGlass) Color.argb(190, 226, 232, 240) else Color.argb(190, 51, 65, 85)
-        val surfacePill = if (customization.isDarkGlass) Color.argb(58, 255, 255, 255) else Color.argb(50, 15, 23, 42)
+        val fg = if (customization.isDarkGlass) Color.WHITE else Color.rgb(23, 23, 23)
+        val fgMuted = if (customization.isDarkGlass) Color.argb(190, 231, 231, 231) else Color.argb(190, 63, 63, 63)
+        val surfacePill = if (customization.isDarkGlass) Color.argb(58, 255, 255, 255) else Color.argb(50, 23, 23, 23)
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = fg
@@ -358,7 +358,7 @@ object GlassWidgetContentDrawers {
                 }
             }
             "game_widget_water_sort" -> {
-                val tubeColors = intArrayOf(Color.rgb(56, 189, 248), Color.rgb(52, 211, 153), Color.rgb(244, 114, 182))
+                val tubeColors = intArrayOf(Color.rgb(156, 156, 156), Color.rgb(157, 157, 157), Color.rgb(161, 161, 161))
                 for (i in 0 until 3) {
                     val tx = w * (0.58f + i * 0.11f)
                     val rect = RectF(tx, h * 0.30f, tx + unit * 0.09f, h * 0.70f)
@@ -1161,7 +1161,7 @@ object GlassWidgetContentDrawers {
                 val priceStr = if (c.btcUsd > 0) "$${String.format(Locale.US, "%,.0f", c.btcUsd)}" else "Loading..."
                 drawFittedText(canvas, "BTC $priceStr", pad, maxOf(contentTop + unit * 0.15f, h * 0.54f), maxW, titlePaint)
                 val changePaint = Paint(accentPaint).apply {
-                    color = if (c.btcChange24h >= 0) Color.rgb(52, 211, 153) else Color.rgb(248, 113, 113)
+                    color = if (c.btcChange24h >= 0) Color.rgb(157, 157, 157) else Color.rgb(153, 153, 153)
                     textSize = unit * 0.088f
                 }
                 drawFittedText(
@@ -1193,7 +1193,7 @@ object GlassWidgetContentDrawers {
                     val pText = if (price >= 1000) "$${String.format(Locale.US, "%,.0f", price)}" else "$${String.format(Locale.US, "%.1f", price)}"
                     drawFittedText(canvas, pText, x + unit * 0.045f, topY + cardH * 0.60f, cardW - unit * 0.08f, titlePaint)
                     val chgPaint = Paint(accentPaint).apply {
-                        color = if (chg >= 0) Color.rgb(52, 211, 153) else Color.rgb(248, 113, 113)
+                        color = if (chg >= 0) Color.rgb(157, 157, 157) else Color.rgb(153, 153, 153)
                         textSize = unit * 0.062f
                     }
                     canvas.drawText(String.format(Locale.US, "%+.1f%%", chg), x + unit * 0.045f, topY + cardH * 0.86f, chgPaint)

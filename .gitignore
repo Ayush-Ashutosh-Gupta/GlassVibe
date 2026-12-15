@@ -16,3 +16,14 @@
 local.properties
 .env
 debug.keystore
+
+# Tool files (ignored)
+metadata.json
+public/
+
+# Signing and local files (never commit)
+*.jks
+*.keystore
+my-upload-key.jks
+.env
+local.properties

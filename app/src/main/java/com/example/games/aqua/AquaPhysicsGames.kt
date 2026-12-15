@@ -320,10 +320,10 @@ fun FillTheGlassGame(controller: GameController) {
                 .fillMaxWidth()
                 .weight(1f)
                 .clip(RoundedCornerShape(22.dp))
-                .background(if (palette.isDark) Color(0xFF061E2E).copy(alpha = 0.80f) else Color(0xFFE0F2FE))
+                .background(if (palette.isDark) Color(0xFF191919).copy(alpha = 0.80f) else Color(0xFFEEEEEE))
                 .border(
                     1.dp,
-                    if (palette.isDark) Color.White.copy(alpha = 0.22f) else Color(0xFF0284C7).copy(alpha = 0.24f),
+                    if (palette.isDark) Color.White.copy(alpha = 0.22f) else Color(0xFF656565).copy(alpha = 0.24f),
                     RoundedCornerShape(22.dp)
                 )
                 .pointerInput(controller.isPaused, pouring, controller.level, controller.restartToken) {
@@ -368,14 +368,14 @@ fun FillTheGlassGame(controller: GameController) {
             val fx = faucetX * size.width
             // Faucet spout
             drawRoundRect(
-                color = if (palette.isDark) Color.White.copy(alpha = 0.78f) else Color(0xFF334155),
+                color = if (palette.isDark) Color.White.copy(alpha = 0.78f) else Color(0xFF3F3F3F),
                 topLeft = Offset(fx - 18.dp.toPx(), 10f),
                 size = Size(36.dp.toPx(), 24.dp.toPx())
             )
             // Level obstacle stone ledges
             obstacles.forEach { o ->
                 drawLine(
-                    color = Color(0xFFF43F5E).copy(alpha = 0.85f),
+                    color = Color(0xFF797979).copy(alpha = 0.85f),
                     start = Offset(o.x1 * size.width, o.y1 * size.height),
                     end = Offset(o.x2 * size.width, o.y2 * size.height),
                     strokeWidth = 10.dp.toPx(),
@@ -385,7 +385,7 @@ fun FillTheGlassGame(controller: GameController) {
             // Drawn glass ramps + active live preview tip
             allDrawnSegments.forEach { s ->
                 drawLine(
-                    color = if (palette.isDark) Color(0xFFE2E8F0) else Color(0xFF0369A1),
+                    color = if (palette.isDark) Color(0xFFE7E7E7) else Color(0xFF515151),
                     start = Offset(s.x1 * size.width, s.y1 * size.height),
                     end = Offset(s.x2 * size.width, s.y2 * size.height),
                     strokeWidth = 8.dp.toPx(),
@@ -396,7 +396,7 @@ fun FillTheGlassGame(controller: GameController) {
             val curPt = currentFingerPos
             if (startPt != null && curPt != null) {
                 drawLine(
-                    color = Color(0xFF38BDF8).copy(alpha = 0.65f),
+                    color = Color(0xFF9C9C9C).copy(alpha = 0.65f),
                     start = Offset(startPt.x * size.width, startPt.y * size.height),
                     end = Offset(curPt.x * size.width, curPt.y * size.height),
                     strokeWidth = 7.dp.toPx(),
@@ -410,15 +410,15 @@ fun FillTheGlassGame(controller: GameController) {
             val cupBotY = size.height * 0.92f
             val fillFrac = (capturedCount.toFloat() / targetCaptured).coerceIn(0f, 1f)
             val fillH = (cupBotY - cupTopY) * fillFrac
-            drawRect(Color(0xFF0EA5E9).copy(alpha = 0.75f), Offset(cx - cupW / 2f, cupBotY - fillH), Size(cupW, fillH))
-            val glassEdge = if (palette.isDark) Color.White else Color(0xFF0F172A)
+            drawRect(Color(0xFF808080).copy(alpha = 0.75f), Offset(cx - cupW / 2f, cupBotY - fillH), Size(cupW, fillH))
+            val glassEdge = if (palette.isDark) Color.White else Color(0xFF171717)
             drawLine(glassEdge, Offset(cx - cupW / 2f, cupTopY), Offset(cx - cupW / 2f, cupBotY), 4.dp.toPx(), StrokeCap.Round)
             drawLine(glassEdge, Offset(cx - cupW / 2f, cupBotY), Offset(cx + cupW / 2f, cupBotY), 4.dp.toPx(), StrokeCap.Round)
             drawLine(glassEdge, Offset(cx + cupW / 2f, cupBotY), Offset(cx + cupW / 2f, cupTopY), 4.dp.toPx(), StrokeCap.Round)
 
             drops.forEach { p ->
-                drawCircle(Color(0xFF0284C7), radius = 6.dp.toPx(), center = Offset(p.x * size.width, p.y * size.height))
-                drawCircle(Color(0xFF7DD3FC), radius = 3.dp.toPx(), center = Offset(p.x * size.width - 1.5.dp.toPx(), p.y * size.height - 1.5.dp.toPx()))
+                drawCircle(Color(0xFF656565), radius = 6.dp.toPx(), center = Offset(p.x * size.width, p.y * size.height))
+                drawCircle(Color(0xFFBEBEBE), radius = 3.dp.toPx(), center = Offset(p.x * size.width - 1.5.dp.toPx(), p.y * size.height - 1.5.dp.toPx()))
             }
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -584,10 +584,10 @@ fun FloatingBallMazeGame(controller: GameController, physicsState: LiquidPhysics
                 .fillMaxWidth()
                 .weight(1f)
                 .clip(RoundedCornerShape(22.dp))
-                .background(if (palette.isDark) Color(0xFF021B2B).copy(alpha = 0.80f) else Color(0xFF082F49))
+                .background(if (palette.isDark) Color(0xFF151515).copy(alpha = 0.80f) else Color(0xFF262626))
                 .border(
                     1.dp,
-                    Color(0xFF38BDF8).copy(alpha = if (palette.isDark) 0.28f else 0.36f),
+                    Color(0xFF9C9C9C).copy(alpha = if (palette.isDark) 0.28f else 0.36f),
                     RoundedCornerShape(22.dp)
                 )
                 .pointerInput(controller.level, controller.restartToken) {
@@ -612,13 +612,13 @@ fun FloatingBallMazeGame(controller: GameController, physicsState: LiquidPhysics
                 )
             }
             hazards.forEach { h ->
-                drawCircle(Color(0xFFF43F5E).copy(alpha = 0.82f), 14.dp.toPx(), Offset(h.x * size.width, h.y * size.height))
+                drawCircle(Color(0xFF797979).copy(alpha = 0.82f), 14.dp.toPx(), Offset(h.x * size.width, h.y * size.height))
                 drawCircle(Color.White.copy(alpha = 0.55f), 14.dp.toPx(), Offset(h.x * size.width, h.y * size.height), style = Stroke(2.dp.toPx()))
             }
-            drawCircle(Color(0xFF34D399).copy(alpha = 0.35f), 22.dp.toPx(), Offset(goalPos.x * size.width, goalPos.y * size.height))
-            drawCircle(Color(0xFF34D399), 22.dp.toPx(), Offset(goalPos.x * size.width, goalPos.y * size.height), style = Stroke(3.dp.toPx()))
+            drawCircle(Color(0xFF9D9D9D).copy(alpha = 0.35f), 22.dp.toPx(), Offset(goalPos.x * size.width, goalPos.y * size.height))
+            drawCircle(Color(0xFF9D9D9D), 22.dp.toPx(), Offset(goalPos.x * size.width, goalPos.y * size.height), style = Stroke(3.dp.toPx()))
             val ballRadiusPx = 0.036f * size.width
-            drawCircle(Color(0xFF67E8F9), ballRadiusPx, Offset(ballX * size.width, ballY * size.height))
+            drawCircle(Color(0xFFC3C3C3), ballRadiusPx, Offset(ballX * size.width, ballY * size.height))
             drawCircle(Color.White, ballRadiusPx * 0.34f, Offset(ballX * size.width - ballRadiusPx * 0.25f, ballY * size.height - ballRadiusPx * 0.25f))
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -770,10 +770,10 @@ fun BubbleEscapeGame(controller: GameController, physicsState: LiquidPhysicsStat
             modifier = Modifier
                 .fillMaxSize()
                 .clip(RoundedCornerShape(24.dp))
-                .background(if (palette.isDark) Color(0xFF042F2E).copy(alpha = 0.78f) else Color(0xFF0F3B47))
+                .background(if (palette.isDark) Color(0xFF222222).copy(alpha = 0.78f) else Color(0xFF2F2F2F))
                 .border(
                     1.dp,
-                    Color(0xFF2DD4BF).copy(alpha = if (palette.isDark) 0.28f else 0.36f),
+                    Color(0xFFA0A0A0).copy(alpha = if (palette.isDark) 0.28f else 0.36f),
                     RoundedCornerShape(24.dp)
                 )
                 .pointerInput(controller.restartToken) {
@@ -797,18 +797,18 @@ fun BubbleEscapeGame(controller: GameController, physicsState: LiquidPhysicsStat
                 val yPx = g.y * size.height
                 val leftEnd = (g.gapCenterX - g.gapWidth / 2f).coerceAtLeast(0f) * size.width
                 val rightStart = (g.gapCenterX + g.gapWidth / 2f).coerceAtMost(1f) * size.width
-                drawLine(Color(0xFFFB7185), Offset(0f, yPx), Offset(leftEnd, yPx), 12.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(Color(0xFFFB7185), Offset(rightStart, yPx), Offset(size.width, yPx), 12.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(Color(0xFF9D9D9D), Offset(0f, yPx), Offset(leftEnd, yPx), 12.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(Color(0xFF9D9D9D), Offset(rightStart, yPx), Offset(size.width, yPx), 12.dp.toPx(), cap = StrokeCap.Round)
             }
             pearls.forEach { p ->
                 val center = Offset(p.x * size.width, p.y * size.height)
-                drawCircle(Color(0xFF67E8F9).copy(alpha = 0.35f), 14.dp.toPx(), center)
-                drawCircle(Color(0xFF67E8F9), 9.dp.toPx(), center)
+                drawCircle(Color(0xFFC3C3C3).copy(alpha = 0.35f), 14.dp.toPx(), center)
+                drawCircle(Color(0xFFC3C3C3), 9.dp.toPx(), center)
                 drawCircle(Color.White, 3.dp.toPx(), Offset(center.x - 2.5.dp.toPx(), center.y - 2.5.dp.toPx()))
             }
             val bx = bubbleX * size.width
             val by = size.height * 0.78f
-            drawCircle(Color(0xFF22D3EE).copy(alpha = 0.45f), 18.dp.toPx(), Offset(bx, by))
+            drawCircle(Color(0xFFA1A1A1).copy(alpha = 0.45f), 18.dp.toPx(), Offset(bx, by))
             drawCircle(Color.White, 18.dp.toPx(), Offset(bx, by), style = Stroke(3.dp.toPx()))
         }
     }
@@ -864,8 +864,11 @@ fun PerfectPourGame(controller: GameController) {
         }
     }
 
-    LaunchedEffect(isPouring, controller.isPaused, controller.level, controller.restartToken) {
-        if (controller.isPaused) return@LaunchedEffect
+    // Loop 3: exit this frame loop once the pour is settled. Keys include
+    // settled so releasing the press (which settles) stops the loop instead
+    // of waking the phone every frame behind the result screen.
+    LaunchedEffect(isPouring, settled, controller.isPaused, controller.level, controller.restartToken) {
+        if (controller.isPaused || settled) return@LaunchedEffect
         var lastNs = 0L
         while (true) {
             withFrameNanos { ns ->
@@ -924,29 +927,29 @@ fun PerfectPourGame(controller: GameController) {
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp, topStart = 12.dp, topEnd = 12.dp))
-                    .background(if (palette.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFE0F2FE))
+                    .background(if (palette.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFEEEEEE))
             ) {
                 val bandTop = size.height * (1f - (targetCenter + tolerance))
                 val bandBottom = size.height * (1f - (targetCenter - tolerance))
                 drawRect(
-                    color = Color(0xFFFBBF24).copy(alpha = 0.26f),
+                    color = Color(0xFFBFBFBF).copy(alpha = 0.26f),
                     topLeft = Offset(0f, bandTop),
                     size = Size(size.width, bandBottom - bandTop)
                 )
-                drawLine(Color(0xFFF59E0B), Offset(0f, bandTop), Offset(size.width, bandTop), 3.dp.toPx())
-                drawLine(Color(0xFFF59E0B), Offset(0f, bandBottom), Offset(size.width, bandBottom), 3.dp.toPx())
+                drawLine(Color(0xFFA7A7A7), Offset(0f, bandTop), Offset(size.width, bandTop), 3.dp.toPx())
+                drawLine(Color(0xFFA7A7A7), Offset(0f, bandBottom), Offset(size.width, bandBottom), 3.dp.toPx())
 
                 val topY = size.height * (1f - fillLevel.coerceIn(0f, 1f))
                 // Spout & active pouring stream from top
                 drawRoundRect(
-                    color = if (palette.isDark) Color.White.copy(alpha = 0.72f) else Color(0xFF475569),
+                    color = if (palette.isDark) Color.White.copy(alpha = 0.72f) else Color(0xFF535353),
                     topLeft = Offset(size.width * 0.43f, 0f),
                     size = Size(size.width * 0.14f, 10.dp.toPx())
                 )
                 if (isPouring) {
                     val streamW = (7.dp.toPx() + sin(phaseRad * 1.5f) * 1.5.dp.toPx()).coerceAtLeast(4f)
                     drawLine(
-                        color = Color(0xFF38BDF8).copy(alpha = 0.88f),
+                        color = Color(0xFF9C9C9C).copy(alpha = 0.88f),
                         start = Offset(size.width * 0.5f, 10.dp.toPx()),
                         end = Offset(size.width * 0.5f, topY + 6f),
                         strokeWidth = streamW,
@@ -968,7 +971,7 @@ fun PerfectPourGame(controller: GameController) {
                     close()
                 }
                 val inBand = abs(fillLevel - targetCenter) <= tolerance
-                drawPath(path, if (inBand) Color(0xFF10B981).copy(alpha = 0.84f) else Color(0xFF0EA5E9).copy(alpha = 0.84f))
+                drawPath(path, if (inBand) Color(0xFF808080).copy(alpha = 0.84f) else Color(0xFF808080).copy(alpha = 0.84f))
 
                 // Subtle vertical glass sheen & graduated measurement ticks
                 drawLine(
@@ -1020,7 +1023,7 @@ fun PerfectPourGame(controller: GameController) {
                     }
                 },
             shape = RoundedCornerShape(20.dp),
-            color = if (isPouring) Color(0xFF0284C7) else Color(0xFF0EA5E9),
+            color = if (isPouring) Color(0xFF656565) else Color(0xFF808080),
             border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.55f))
         ) {
             Box(contentAlignment = Alignment.Center) {

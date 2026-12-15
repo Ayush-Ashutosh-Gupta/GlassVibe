@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,8 +30,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -44,7 +47,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.CircularProgressIndicator
 import com.example.ui.screens.rememberGlassUiPalette
+import com.example.ui.theme.CrystalPalette
 
 /**
  * Unified Apple-inspired × Liquid Glass design tokens.
@@ -70,13 +75,24 @@ object GlassTokens {
     val Hairline = 0.85.dp
     val ThinStroke = 1.dp
 
-    val ObsidianBase = Color(0xFF04070D)
-    val ObsidianElevated = Color(0xFF0D1422)
-    val ObsidianTile = Color(0xFF151F31)
+    // Crystal Glass monochrome steps (single source: CrystalPalette).
+    val ObsidianBase = CrystalPalette.Ink900
+    val ObsidianElevated = CrystalPalette.Ink700
+    val ObsidianTile = CrystalPalette.Ink600
 
-    val AlabasterBase = Color(0xFFF0F4FA)
-    val AlabasterElevated = Color(0xFFFFFFFF)
-    val AlabasterTile = Color(0xFFE4ECF7)
+    val AlabasterBase = CrystalPalette.Grey100
+    val AlabasterElevated = CrystalPalette.White
+    val AlabasterTile = CrystalPalette.Grey150
+
+    // One blur helper, used by the backdrop layer only (see crystalGlassSurface).
+    // Kept small so the frost never costs frame time.
+    val GlassBlur = 18.dp
+    val SheetBlur = 24.dp
+
+    // Calm motion tokens: one press feel and one screen change feel, everywhere.
+    val PressScale = 0.982f
+    val MotionMs = 220
+    val MotionMsLong = 340
 }
 
 fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
@@ -91,19 +107,19 @@ fun Modifier.appleGlassSurface(
     shape: Shape = RoundedCornerShape(cornerRadius)
 ): Modifier {
     val topBase = if (isDark) {
-        Color(0xFF161F31).copy(alpha = surfaceAlpha)
+        CrystalPalette.Ink500.copy(alpha = surfaceAlpha)
     } else {
-        Color.White.copy(alpha = surfaceAlpha.coerceAtLeast(0.86f))
+        CrystalPalette.White.copy(alpha = surfaceAlpha.coerceAtLeast(0.86f))
     }
     val midBase = if (isDark) {
-        Color(0xFF0E1523).copy(alpha = (surfaceAlpha + 0.06f).coerceAtMost(0.94f))
+        CrystalPalette.Ink600.copy(alpha = (surfaceAlpha + 0.06f).coerceAtMost(0.94f))
     } else {
-        Color(0xFFF7FAFF).copy(alpha = surfaceAlpha)
+        CrystalPalette.Paper50.copy(alpha = surfaceAlpha)
     }
     val bottomBase = if (isDark) {
-        Color(0xFF080C16).copy(alpha = (surfaceAlpha + 0.14f).coerceAtMost(0.96f))
+        CrystalPalette.Ink800.copy(alpha = (surfaceAlpha + 0.14f).coerceAtMost(0.96f))
     } else {
-        Color(0xFFEAEEF6).copy(alpha = surfaceAlpha)
+        CrystalPalette.Grey150.copy(alpha = surfaceAlpha)
     }
 
     val specularTop = if (isDark) {
@@ -116,14 +132,14 @@ fun Modifier.appleGlassSurface(
     } else if (isDark) {
         Color.White.copy(alpha = 0.08f)
     } else {
-        Color(0xFF0F172A).copy(alpha = 0.08f)
+        CrystalPalette.Ink800.copy(alpha = 0.08f)
     }
     val specularBottom = if (accentTint != Color.Transparent) {
         accentTint.copy(alpha = if (isDark) 0.24f else 0.26f)
     } else if (isDark) {
         Color.White.copy(alpha = 0.06f)
     } else {
-        Color(0xFF0F172A).copy(alpha = 0.13f)
+        CrystalPalette.Ink800.copy(alpha = 0.13f)
     }
 
     return this
@@ -134,64 +150,58 @@ fun Modifier.appleGlassSurface(
             spotColor = if (accentTint != Color.Transparent) accentTint.copy(alpha = 0.22f) else Color.Black.copy(alpha = if (isDark) 0.38f else 0.14f)
         )
         .clip(shape)
-        .drawBehind {
-            // Multi-stop optical glass depth fill
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(topBase, midBase, bottomBase)
+        .drawWithCache {
+            // Cached brushes: built once per size/colours instead of allocating
+            // 4-5 new gradients on every draw of every glass card.
+            val fillBrush = Brush.verticalGradient(listOf(topBase, midBase, bottomBase))
+            val radialBrush = if (accentTint != Color.Transparent) {
+                Brush.radialGradient(
+                    colors = listOf(
+                        accentTint.copy(alpha = if (isDark) 0.16f else 0.10f),
+                        accentTint.copy(alpha = if (isDark) 0.04f else 0.02f),
+                        Color.Transparent
+                    ),
+                    center = Offset(size.width * 0.14f, size.height * 0.05f),
+                    radius = size.maxDimension * 0.85f
+                )
+            } else null
+            val sheenBrush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = if (isDark) 0.11f else 0.56f),
+                    Color.White.copy(alpha = if (isDark) 0.03f else 0.16f),
+                    Color.Transparent
+                ),
+                startY = 0f,
+                endY = size.height * 0.38f
+            )
+            val bounceBrush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    (if (accentTint != Color.Transparent) accentTint else Color.White)
+                        .copy(alpha = if (isDark) 0.04f else 0.07f)
+                ),
+                startY = size.height * 0.72f,
+                endY = size.height
+            )
+            val lipBrush = Brush.horizontalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = if (isDark) 0.26f else 0.88f),
+                    Color.Transparent
                 )
             )
-            // Soft ambient radial tint bloom near top-left edge
-            if (accentTint != Color.Transparent) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            accentTint.copy(alpha = if (isDark) 0.16f else 0.10f),
-                            accentTint.copy(alpha = if (isDark) 0.04f else 0.02f),
-                            Color.Transparent
-                        ),
-                        center = Offset(size.width * 0.14f, size.height * 0.05f),
-                        radius = size.maxDimension * 0.85f
-                    )
+            onDrawBehind {
+                drawRect(brush = fillBrush)
+                if (radialBrush != null) drawCircle(brush = radialBrush)
+                drawRect(brush = sheenBrush)
+                drawRect(brush = bounceBrush)
+                drawLine(
+                    brush = lipBrush,
+                    start = Offset(size.width * 0.08f, 1.2f),
+                    end = Offset(size.width * 0.92f, 1.2f),
+                    strokeWidth = 1.6f
                 )
             }
-            // Delicate upper optical meniscus sheen
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = if (isDark) 0.11f else 0.56f),
-                        Color.White.copy(alpha = if (isDark) 0.03f else 0.16f),
-                        Color.Transparent
-                    ),
-                    startY = 0f,
-                    endY = size.height * 0.38f
-                )
-            )
-            // Subtle bottom inner refraction bounce
-            drawRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        (if (accentTint != Color.Transparent) accentTint else Color.White)
-                            .copy(alpha = if (isDark) 0.04f else 0.07f)
-                    ),
-                    startY = size.height * 0.72f,
-                    endY = size.height
-                )
-            )
-            // Razor-thin inner top lip specular line
-            drawLine(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.White.copy(alpha = if (isDark) 0.26f else 0.88f),
-                        Color.Transparent
-                    )
-                ),
-                start = Offset(size.width * 0.08f, 1.2f),
-                end = Offset(size.width * 0.92f, 1.2f),
-                strokeWidth = 1.6f
-            )
         }
         .border(
             width = GlassTokens.ThinStroke,
@@ -202,6 +212,165 @@ fun Modifier.appleGlassSurface(
             ),
             shape = shape
         )
+}
+
+/**
+ * The one shared Crystal Glass surface.
+ *
+ * A real blurred backdrop layer (API 31+) under a frosted panel with a thin
+ * light edge, a top highlight lip and a soft depth shadow. On API 24-30 the
+ * same frosted layers draw without the blur, so the look holds on old phones
+ * at no frame cost. This is the ONLY blur in the app; every screen, overlay,
+ * game shell and widget card draws through it or through appleGlassSurface.
+ */
+@Composable
+fun crystalGlassSurface(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = GlassTokens.RadiusCard,
+    isDark: Boolean,
+    elevation: Dp = 8.dp,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(modifier = modifier) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(RoundedCornerShape(cornerRadius))
+                    .blur(GlassTokens.GlassBlur)
+                    .background(
+                        if (isDark) CrystalPalette.Grey400.copy(alpha = 0.10f)
+                        else CrystalPalette.White.copy(alpha = 0.10f)
+                    )
+            )
+        }
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .appleGlassSurface(cornerRadius = cornerRadius, isDark = isDark, elevation = elevation)
+        )
+        Box(modifier = Modifier.fillMaxSize(), content = content)
+    }
+}
+
+/** Premium loading state: a calm grey spinner on a crystal panel. */
+@Composable
+fun CrystalLoadingState(
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    val palette = rememberGlassUiPalette()
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 180.dp)
+            .padding(GlassTokens.Space2Xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        CircularProgressIndicator(
+            color = palette.textSecondary,
+            strokeWidth = 2.5.dp,
+            modifier = Modifier.size(34.dp)
+        )
+        Spacer(modifier = Modifier.size(GlassTokens.SpaceMd))
+        Text(
+            text = label,
+            color = palette.textSecondary,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp
+        )
+    }
+}
+
+/**
+ * Designed empty state: a soft crystal disc, an icon, title, one line of
+ * guidance and an optional action. Replaces every bare nothing-here text.
+ */
+@Composable
+fun CrystalEmptyState(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    val palette = rememberGlassUiPalette()
+    // Fixed alpha, not an infinite loop: an empty state must not keep the
+    // screen redrawing forever (it blocked idle waits and wasted frames).
+    val pulse = 0.85f
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = GlassTokens.SpaceXl, vertical = GlassTokens.SpaceXl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(60.dp)
+                .clip(CircleShape)
+                .background(
+                    if (palette.isDark) CrystalPalette.Grey450.copy(alpha = 0.35f * pulse)
+                    else CrystalPalette.Grey200.copy(alpha = 0.55f * pulse)
+                )
+                .border(
+                    GlassTokens.Hairline,
+                    if (palette.isDark) Color.White.copy(alpha = 0.18f) else CrystalPalette.Ink800.copy(alpha = 0.10f),
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = palette.textSecondary,
+                modifier = Modifier.size(26.dp)
+            )
+        }
+        Spacer(modifier = Modifier.size(GlassTokens.SpaceLg))
+        Text(
+            text = title,
+            color = palette.textPrimary,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            letterSpacing = (-0.2).sp
+        )
+        Spacer(modifier = Modifier.size(GlassTokens.SpaceXs))
+        Text(
+            text = subtitle,
+            color = palette.textSecondary,
+            fontSize = 13.sp,
+            maxLines = 3
+        )
+        if (actionLabel != null && onAction != null) {
+            Spacer(modifier = Modifier.size(GlassTokens.SpaceLg))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(GlassTokens.RadiusPill))
+                    .background(
+                        if (palette.isDark) CrystalPalette.Grey250.copy(alpha = 0.22f)
+                        else CrystalPalette.Ink800.copy(alpha = 0.08f)
+                    )
+                    .border(
+                        GlassTokens.Hairline,
+                        if (palette.isDark) Color.White.copy(alpha = 0.22f) else CrystalPalette.Ink800.copy(alpha = 0.12f),
+                        RoundedCornerShape(GlassTokens.RadiusPill)
+                    )
+                    .padding(horizontal = GlassTokens.SpaceLg, vertical = GlassTokens.SpaceSm)
+                    .clickable(onClick = onAction),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = actionLabel,
+                    color = palette.textPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.5.sp
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -273,9 +442,9 @@ fun GlassIconButton(
             .background(
                 Brush.verticalGradient(
                     if (palette.isDark) {
-                        listOf(Color(0xFF1D273B).copy(alpha = 0.92f), Color(0xFF0E1422).copy(alpha = 0.94f))
+                        listOf(Color(0xFF262626).copy(alpha = 0.92f), CrystalPalette.Ink700.copy(alpha = 0.94f))
                     } else {
-                        listOf(Color.White.copy(alpha = 0.98f), Color(0xFFEAF0F8).copy(alpha = 0.94f))
+                        listOf(Color.White.copy(alpha = 0.98f), CrystalPalette.Grey100.copy(alpha = 0.94f))
                     }
                 )
             )
@@ -284,7 +453,7 @@ fun GlassIconButton(
                 brush = Brush.verticalGradient(
                     listOf(
                         if (palette.isDark) Color.White.copy(alpha = 0.26f) else Color.White,
-                        if (palette.isDark) accent.copy(alpha = 0.24f) else Color(0xFF0F172A).copy(alpha = 0.12f)
+                        if (palette.isDark) accent.copy(alpha = 0.24f) else CrystalPalette.Ink800.copy(alpha = 0.12f)
                     )
                 ),
                 shape = CircleShape
@@ -383,14 +552,14 @@ fun GlassSegmentedControl(
 ) {
     val palette = rememberGlassUiPalette()
     val trackBg = if (palette.isDark) {
-        Color(0xFF0A101C).copy(alpha = 0.88f)
+        CrystalPalette.Ink700.copy(alpha = 0.88f)
     } else {
-        Color(0xFFE0E7F1).copy(alpha = 0.90f)
+        CrystalPalette.Grey150.copy(alpha = 0.90f)
     }
     val trackBorder = if (palette.isDark) {
         Color.White.copy(alpha = 0.14f)
     } else {
-        Color(0xFF0F172A).copy(alpha = 0.10f)
+        Color(0xFF171717).copy(alpha = 0.10f)
     }
 
     Row(

@@ -22,13 +22,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddHome
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
+import com.example.ui.theme.icons.AddHome
+import com.example.ui.theme.icons.Bookmark
+import com.example.ui.theme.icons.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.HourglassTop
+import com.example.ui.theme.icons.HourglassTop
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Tune
+import com.example.ui.theme.icons.Tune
+import com.example.ui.theme.icons.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -63,6 +64,7 @@ import com.example.physics.LiquidPhysicsStateHolder
 import com.example.physics.LiquidViewModel
 import com.example.repository.WidgetCatalogRepository
 import com.example.ui.components.AppleGlassCard
+import com.example.ui.components.CrystalEmptyState
 import com.example.ui.components.GlassTokens
 import com.example.ui.components.WidgetRenderer
 import com.example.ui.components.appleGlassSurface
@@ -92,11 +94,11 @@ fun rememberGlassUiPalette(): GlassUiPalette {
     return remember(activeTheme, isDark) {
         GlassUiPalette(
             isDark = isDark,
-            textPrimary = if (isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
-            textSecondary = if (isDark) Color(0xFF94A3B8) else Color(0xFF475569),
+            textPrimary = if (isDark) Color(0xFFFAFAFB) else Color(0xFF111113),
+            textSecondary = if (isDark) Color(0xFFADADAD) else Color(0xFF545454),
             cardSurface = if (isDark) GlassTokens.ObsidianElevated.copy(alpha = 0.84f) else GlassTokens.AlabasterElevated.copy(alpha = 0.92f),
             chipSurface = if (isDark) GlassTokens.ObsidianTile.copy(alpha = 0.86f) else GlassTokens.AlabasterTile.copy(alpha = 0.92f),
-            cardBorder = if (isDark) Color.White.copy(alpha = 0.15f) else Color(0xFF0F172A).copy(alpha = 0.12f),
+            cardBorder = if (isDark) Color.White.copy(alpha = 0.15f) else Color(0xFF171717).copy(alpha = 0.12f),
             primaryAccent = Color(activeTheme.primaryAccentArgb),
             secondaryAccent = Color(activeTheme.secondaryAccentArgb)
         )
@@ -170,7 +172,7 @@ fun HeroLiquidShowcaseBanner(
                         letterSpacing = 1.0.sp
                     )
                 }
-                val tiltAccent = if (physicsState.isUpsideDown) Color(0xFFF87171) else Color(0xFF10B981)
+                val tiltAccent = if (physicsState.isUpsideDown) Color(0xFF999999) else Color(0xFF808080)
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(GlassTokens.RadiusPill))
@@ -209,7 +211,7 @@ fun HeroLiquidShowcaseBanner(
                     .aspectRatio(2.35f)
                     .heightIn(min = 126.dp, max = 168.dp)
                     .clip(RoundedCornerShape(GlassTokens.RadiusCard))
-                    .background(if (palette.isDark) Color(0xFF050912) else Color(0xFF0F172A).copy(alpha = 0.06f))
+                    .background(if (palette.isDark) Color(0xFF090909) else Color(0xFF171717).copy(alpha = 0.06f))
                     .border(
                         GlassTokens.ThinStroke,
                         Color.White.copy(alpha = if (palette.isDark) 0.18f else 0.72f),
@@ -246,7 +248,7 @@ fun HeroLiquidShowcaseBanner(
                 ) {
                     Text(
                         "Open Liquid Lab",
-                        color = if (palette.isDark) Color(0xFF030712) else Color.White,
+                        color = if (palette.isDark) Color(0xFF070707) else Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp
                     )
@@ -296,8 +298,8 @@ fun WidgetGridCard(
                 modifier = cardBoxModifier
                     .clip(RoundedCornerShape(customization.cornerRadiusDp.dp))
                     .background(
-                        if (palette.isDark) Color(0xFF04070D).copy(alpha = 0.52f)
-                        else Color(0xFF0F172A).copy(alpha = 0.05f)
+                        if (palette.isDark) Color(0xFF070707).copy(alpha = 0.52f)
+                        else Color(0xFF171717).copy(alpha = 0.05f)
                     )
                     .clickable(onClick = onOpenEditor)
             ) {
@@ -315,7 +317,7 @@ fun WidgetGridCard(
                         .align(Alignment.TopEnd)
                         .padding(7.dp)
                         .clip(RoundedCornerShape(GlassTokens.RadiusPill))
-                        .background(Color(0xFF04070D).copy(alpha = 0.62f))
+                        .background(Color(0xFF070707).copy(alpha = 0.62f))
                         .border(GlassTokens.Hairline, Color.White.copy(alpha = 0.24f), RoundedCornerShape(GlassTokens.RadiusPill))
                         .padding(horizontal = 4.dp, vertical = 3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -332,7 +334,7 @@ fun WidgetGridCard(
                         Icon(
                             Icons.Default.AddHome,
                             contentDescription = "Add to Home Screen",
-                            tint = if (palette.isDark) Color(0xFF030712) else Color.White,
+                            tint = if (palette.isDark) Color(0xFF070707) else Color.White,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -346,7 +348,7 @@ fun WidgetGridCard(
                         Icon(
                             if (isFavorite) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                             contentDescription = "Save Widget",
-                            tint = if (isFavorite) Color(0xFFFBBF24) else Color.White.copy(alpha = 0.90f),
+                            tint = if (isFavorite) Color(0xFFBFBFBF) else Color.White.copy(alpha = 0.90f),
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -493,9 +495,9 @@ fun InstalledWidgetsModalSheet(
                     ) {
                         items(diagEntries) { entry ->
                             val levelColor = when (entry.level) {
-                                "ERROR" -> Color(0xFFF87171)
-                                "WARN" -> Color(0xFFFBBF24)
-                                else -> Color(0xFF34D399)
+                                "ERROR" -> Color(0xFF999999)
+                                "WARN" -> Color(0xFFBFBFBF)
+                                else -> Color(0xFF9D9D9D)
                             }
                             Column(
                                 modifier = Modifier
@@ -520,16 +522,11 @@ fun InstalledWidgetsModalSheet(
                     }
                 }
             } else if (installedInstances.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(28.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "No widgets pinned yet. Tap + on any card or add GlassVibe from your home screen.",
-                        color = palette.textSecondary,
-                        fontSize = 13.sp
-                    )
-                }
+                CrystalEmptyState(
+                    title = "No widgets pinned yet",
+                    subtitle = "Tap + on any widget card to add a widget here, then long-press your home screen to place it.",
+                    icon = Icons.Default.Widgets
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 380.dp),
@@ -588,8 +585,8 @@ fun PinStatusAlertDialog(
         containerColor = if (palette.isDark) GlassTokens.ObsidianElevated else Color.White,
         icon = {
             val (icon, tint) = when (state) {
-                is PinDialogState.AwaitingConfirmation -> Icons.Default.HourglassTop to Color(0xFFFBBF24)
-                is PinDialogState.Confirmed -> Icons.Default.CheckCircle to Color(0xFF10B981)
+                is PinDialogState.AwaitingConfirmation -> Icons.Default.HourglassTop to Color(0xFFBFBFBF)
+                is PinDialogState.Confirmed -> Icons.Default.CheckCircle to Color(0xFF808080)
                 is PinDialogState.ManualGuide -> Icons.Default.Info to palette.primaryAccent
             }
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(36.dp))

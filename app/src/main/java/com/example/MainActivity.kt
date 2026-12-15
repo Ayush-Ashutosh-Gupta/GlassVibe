@@ -45,11 +45,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Explore
+import com.example.ui.theme.icons.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.Tune
+import com.example.ui.theme.icons.SportsEsports
+import com.example.ui.theme.icons.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -62,6 +62,9 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -143,6 +146,50 @@ sealed class AppOverlayDestination {
     data object AiRemix : AppOverlayDestination()
     data class ActiveGame(val game: GameDefinition) : AppOverlayDestination()
 }
+
+/** Generic enum saver for one nullable enum stored by name ("" = null).
+ *  rememberSaveable savers operate on the MutableState holder. */
+private inline fun <reified T : Enum<T>> enumSaver(): Saver<androidx.compose.runtime.MutableState<T?>, String> =
+    Saver(
+        save = { state: androidx.compose.runtime.MutableState<T?> -> state.value?.name ?: "" },
+        restore = { name: String ->
+            androidx.compose.runtime.mutableStateOf(
+                if (name.isEmpty()) null else enumValues<T>().firstOrNull { it.name == name }
+            )
+        }
+    )
+
+/** Saved-state saver: survives rotation and process recreation (Loop 3 fix). */
+private val OverlayDestinationSaver: Saver<androidx.compose.runtime.MutableState<AppOverlayDestination>, *> =
+    listSaver<androidx.compose.runtime.MutableState<AppOverlayDestination>, String>(
+    save = { state: androidx.compose.runtime.MutableState<AppOverlayDestination> ->
+        val dest = state.value
+        when (dest) {
+            is AppOverlayDestination.None -> listOf("none")
+            is AppOverlayDestination.LiquidLab -> listOf("liquidLab")
+            is AppOverlayDestination.ThemeStudio -> listOf("themeStudio")
+            is AppOverlayDestination.Ambient -> listOf("ambient")
+            is AppOverlayDestination.AiRemix -> listOf("aiRemix")
+            is AppOverlayDestination.ActiveGame -> listOf("game", dest.game.id)
+        }
+    },
+    restore = { saved: List<String> ->
+        androidx.compose.runtime.mutableStateOf(
+            when (saved.firstOrNull()) {
+                "liquidLab" -> AppOverlayDestination.LiquidLab
+                "themeStudio" -> AppOverlayDestination.ThemeStudio
+                "ambient" -> AppOverlayDestination.Ambient
+                "aiRemix" -> AppOverlayDestination.AiRemix
+                "game" -> {
+                    val gid: String = saved.getOrElse(1) { "" }
+                    GameRegistry.findById(gid)?.let { AppOverlayDestination.ActiveGame(it) }
+                        ?: AppOverlayDestination.None
+                }
+                else -> AppOverlayDestination.None
+            }
+        )
+    }
+)
 
 class MainActivity : ComponentActivity() {
 
@@ -242,21 +289,40 @@ fun GlassVibeApp(
     val isDarkMode by ThemeManager.isDarkMode.collectAsStateWithLifecycle()
     val dataVersion by UserPreferencesRepository.dataVersion.collectAsStateWithLifecycle()
 
-    var selectedTab by remember { mutableStateOf(MainNavTab.HOME) }
-    var selectedWidgetCategory by remember { mutableStateOf<WidgetCategory?>(null) }
-    var arcadeInitialSection by remember { mutableStateOf(ArcadeHubSectionFilter.ALL) }
-    var overlayDestination by remember { mutableStateOf<AppOverlayDestination>(AppOverlayDestination.None) }
+    // Saveable nav state: rotation / process recreation must restore tab, category,
+    // arcade section, open overlay (incl. game), editor and sheets (Loop 3).
+    var selectedTab by rememberSaveable { mutableStateOf(MainNavTab.HOME) }
+    var selectedWidgetCategory by rememberSaveable(
+        saver = enumSaver<WidgetCategory>()
+    ) { mutableStateOf<WidgetCategory?>(null) }
+    var arcadeInitialSection by rememberSaveable(
+        saver = Saver<androidx.compose.runtime.MutableState<ArcadeHubSectionFilter>, String>(
+            save = { state: androidx.compose.runtime.MutableState<ArcadeHubSectionFilter> -> state.value.name },
+            restore = { name: String ->
+                androidx.compose.runtime.mutableStateOf(
+                    enumValues<ArcadeHubSectionFilter>().firstOrNull { it.name == name } ?: ArcadeHubSectionFilter.ALL
+                )
+            }
+        )
+    ) { mutableStateOf(ArcadeHubSectionFilter.ALL) }
+    var overlayDestination by rememberSaveable(saver = OverlayDestinationSaver) {
+        mutableStateOf<AppOverlayDestination>(AppOverlayDestination.None)
+    }
     var isLifecycleStarted by remember { mutableStateOf(false) }
 
-    var activeEditingWidget by remember { mutableStateOf<WidgetItem?>(null) }
-    var activeEditingInstanceId by remember { mutableStateOf<Int?>(null) }
+    // Editor identity must survive rotation; the WidgetItem is re-resolved from
+    // the catalogue by id. Customization edits are persisted by the store, so
+    // the in-progress override is re-read from the saved instance on restore.
+    var activeEditingWidgetId by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeEditingInstanceId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val activeEditingWidget: WidgetItem? = activeEditingWidgetId?.let { WidgetCatalogRepository.findById(it) }
     var editingCustomizationOverride by remember { mutableStateOf<WidgetCustomization?>(null) }
 
     val widgetCustomizations = remember { mutableStateMapOf<String, WidgetCustomization>() }
     var favoriteIds by remember(dataVersion) { mutableStateOf(UserPreferencesRepository.getFavoriteIds(context)) }
     var recentIds by remember(dataVersion) { mutableStateOf(UserPreferencesRepository.getRecentIds(context)) }
     var installedInstances by remember { mutableStateOf(GlassWidgetStore.getAllActiveInstances(context)) }
-    var showInstalledManager by remember { mutableStateOf(false) }
+    var showInstalledManager by rememberSaveable { mutableStateOf(false) }
     var pinDialogState by remember { mutableStateOf<PinDialogState?>(null) }
 
     val liveSystemData by rememberLiveSystemData()
@@ -386,7 +452,8 @@ fun GlassVibeApp(
         is AppOverlayDestination.Ambient -> false
         is AppOverlayDestination.AiRemix -> false
         is AppOverlayDestination.ActiveGame -> overlay.game.usesSensors
-        is AppOverlayDestination.None -> {
+        else -> {
+            // None (and any restored placeholder) uses the tab/editor rule.
             activeEditingWidget != null || selectedTab == MainNavTab.HOME
         }
     }
@@ -433,7 +500,7 @@ fun GlassVibeApp(
             if (targetWidget != null) {
                 selectedTab = MainNavTab.DISCOVER
                 overlayDestination = AppOverlayDestination.None
-                activeEditingWidget = targetWidget
+                activeEditingWidgetId = targetWidget.id
                 activeEditingInstanceId = initialOpenAppWidgetId
                 editingCustomizationOverride = inst?.customization
             }
@@ -442,7 +509,7 @@ fun GlassVibeApp(
             WidgetCatalogRepository.findById(initialOpenWidgetId)?.let { target ->
                 selectedTab = MainNavTab.DISCOVER
                 overlayDestination = AppOverlayDestination.None
-                activeEditingWidget = target
+                activeEditingWidgetId = target.id
                 activeEditingInstanceId = null
                 editingCustomizationOverride = null
             }
@@ -488,7 +555,7 @@ fun GlassVibeApp(
     ) {
         UserPreferencesRepository.recordRecentWidget(context, widget.id)
         recentIds = UserPreferencesRepository.getRecentIds(context)
-        activeEditingWidget = widget
+        activeEditingWidgetId = widget.id
         activeEditingInstanceId = instanceId
         editingCustomizationOverride = overrideCustom
         HapticHelper.click(context)
@@ -598,7 +665,7 @@ fun GlassVibeApp(
     val accent = Color(activeTheme.primaryAccentArgb)
     val secondaryAccent = Color(activeTheme.secondaryAccentArgb)
     val navSelectedText = if (isDarkMode) Color.White else accent
-    val navUnselectedText = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val navUnselectedText = if (isDarkMode) Color(0xFFA1A1A1) else Color(0xFF727272)
 
     when (val overlay = overlayDestination) {
         AppOverlayDestination.LiquidLab -> {
@@ -678,7 +745,7 @@ fun GlassVibeApp(
                             ) {
                                 Text(
                                     "GV",
-                                    color = if (isDarkMode) Color(0xFF030712) else Color.White,
+                                    color = if (isDarkMode) Color(0xFF070707) else Color.White,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 11.sp
                                 )
@@ -842,8 +909,7 @@ fun GlassVibeApp(
     }
 
     // Shared Customization Studio Sheet
-    if (activeEditingWidget != null) {
-        val widget = activeEditingWidget!!
+    activeEditingWidget?.let { widget ->
         val instId = activeEditingInstanceId
         val currentCustom = editingCustomizationOverride
             ?: widgetCustomizations[widget.id]
@@ -865,7 +931,7 @@ fun GlassVibeApp(
                 }
             },
             onDismiss = {
-                activeEditingWidget = null
+                activeEditingWidgetId = null
                 activeEditingInstanceId = null
                 editingCustomizationOverride = null
             },

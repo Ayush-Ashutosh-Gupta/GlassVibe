@@ -68,7 +68,7 @@ object SharedWidgetShellRenderer {
             val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = (minOf(width, height) * 0.032f).coerceIn(2f, 8f)
-                color = Color.argb(sAlpha, 2, 6, 18)
+                color = Color.argb(sAlpha, 4, 4, 4)
             }
             canvas.drawRoundRect(shadowRect, cornerRadius + 1.5f, cornerRadius + 1.5f, shadowPaint)
         }
@@ -92,9 +92,9 @@ object SharedWidgetShellRenderer {
                         shader = LinearGradient(
                             0f, cardRect.top, 0f, cardRect.bottom,
                             intArrayOf(
-                                Color.argb(55, 2, 6, 18),
-                                Color.argb(20, 2, 6, 18),
-                                Color.argb(145, 2, 6, 18)
+                                Color.argb(55, 4, 4, 4),
+                                Color.argb(20, 4, 4, 4),
+                                Color.argb(145, 4, 4, 4)
                             ),
                             floatArrayOf(0f, 0.45f, 1f),
                             Shader.TileMode.CLAMP
@@ -153,8 +153,8 @@ object SharedWidgetShellRenderer {
         val span = maxOf(width, height) * 0.68f
         val baseAlpha = customization.glassAlpha.coerceIn(0.08f, 0.88f)
 
-        val backdropBase = if (customization.isDarkGlass) Color.rgb(7, 11, 21) else Color.rgb(235, 241, 250)
-        val backdropMid = if (customization.isDarkGlass) Color.rgb(16, 24, 42) else Color.rgb(252, 254, 255)
+        val backdropBase = if (customization.isDarkGlass) Color.rgb(10, 10, 10) else Color.rgb(240, 240, 240)
+        val backdropMid = if (customization.isDarkGlass) Color.rgb(21, 21, 21) else Color.rgb(253, 253, 253)
         val backdropAlpha = when (customization.glassStyle) {
             GlassStyle.CRYSTAL -> (baseAlpha * 165).toInt().coerceIn(32, 130)
             GlassStyle.MATTE_DARK -> (baseAlpha * 245).toInt().coerceIn(155, 244)

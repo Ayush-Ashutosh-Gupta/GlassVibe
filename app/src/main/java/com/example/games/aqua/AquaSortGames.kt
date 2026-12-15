@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -179,12 +180,12 @@ object LiquidPourEngine {
 }
 
 private val aquaColors = listOf(
-    Color(0xFF38BDF8), // Sky
-    Color(0xFF10B981), // Emerald
-    Color(0xFFF43F5E), // Rose
-    Color(0xFFFBBF24), // Amber
-    Color(0xFFA78BFA), // Violet
-    Color(0xFFFB923C)  // Tangerine
+    Color(0xFF9C9C9C), // Sky
+    Color(0xFF808080), // Emerald
+    Color(0xFF797979), // Rose
+    Color(0xFFBFBFBF), // Amber
+    Color(0xFFA0A0A0), // Violet
+    Color(0xFFA8A8A8)  // Tangerine
 )
 
 // ============================================================
@@ -230,7 +231,7 @@ fun WaterSortChallengeGame(controller: GameController) {
                 Text(
                     text = if (deadlocked) "No valid pours left — tap Undo or Restart!" else "Tap a tube to pick, tap another to pour",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (deadlocked) Color(0xFFF43F5E) else palette.textSecondary
+                    color = if (deadlocked) Color(0xFF797979) else palette.textSecondary
                 )
             }
             OutlinedButton(
@@ -269,12 +270,13 @@ fun WaterSortChallengeGame(controller: GameController) {
                             label = "tube_lift_$idx"
                         )
                         val borderColor by animateColorAsState(
-                            targetValue = if (isSel) Color(0xFF0EA5E9) else palette.cellBorder,
+                            targetValue = if (isSel) Color(0xFF808080) else palette.cellBorder,
                             label = "tube_border_$idx"
                         )
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
+                                .testTag("water_sort_tube_$idx")
                                 .padding(bottom = liftDp)
                                 .clickable(enabled = !controller.isPaused) {
                                     if (selectedTube == -1) {
@@ -402,8 +404,8 @@ fun LiquidPourGame(controller: GameController) {
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF0EA5E9).copy(alpha = if (palette.isDark) 0.18f else 0.14f),
-            border = BorderStroke(1.dp, Color(0xFF0EA5E9).copy(alpha = 0.50f))
+            color = Color(0xFF808080).copy(alpha = if (palette.isDark) 0.18f else 0.14f),
+            border = BorderStroke(1.dp, Color(0xFF808080).copy(alpha = 0.50f))
         ) {
             Text(
                 text = "Goal: ${spec.title} • Moves: ${state.moves}",
@@ -449,7 +451,7 @@ fun LiquidPourGame(controller: GameController) {
                         text = "${cur}L / ${cap}L",
                         style = MaterialTheme.typography.labelLarge.tabular(),
                         fontWeight = FontWeight.Bold,
-                        color = if (hitTarget) Color(0xFF10B981) else palette.textPrimary
+                        color = if (hitTarget) Color(0xFF808080) else palette.textPrimary
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Box(
@@ -464,7 +466,7 @@ fun LiquidPourGame(controller: GameController) {
                                 .fillMaxWidth()
                                 .fillMaxHeight(animatedFraction)
                                 .align(Alignment.BottomCenter)
-                                .background(if (hitTarget) Color(0xFF10B981).copy(alpha = 0.82f) else Color(0xFF0EA5E9).copy(alpha = 0.82f))
+                                .background(if (hitTarget) Color(0xFF808080).copy(alpha = 0.82f) else Color(0xFF808080).copy(alpha = 0.82f))
                         )
                         Box(
                             modifier = Modifier
@@ -481,7 +483,7 @@ fun LiquidPourGame(controller: GameController) {
                             color = Color.Transparent,
                             border = BorderStroke(
                                 if (isSelected) 2.5.dp else 1.5.dp,
-                                if (isSelected) Color(0xFFF59E0B) else palette.cellBorder
+                                if (isSelected) Color(0xFFA7A7A7) else palette.cellBorder
                             )
                         ) {}
                     }
@@ -635,7 +637,7 @@ fun AquaSortDropletGame(controller: GameController) {
                             streak = 0
                             lives--
                             statusBanner = "Wrong flask! ${lives.coerceAtLeast(0)} lives left"
-                            newSplashes.add(CatchSplash(d.id, d.lane, Color(0xFFF43F5E), false, 1f))
+                            newSplashes.add(CatchSplash(d.id, d.lane, Color(0xFF797979), false, 1f))
                             controller.onPlaySound(GameSoundEffect.FAIL)
                             controller.onHaptic(GameHapticType.ERROR_BUZZ)
                             if (lives <= 0) {
@@ -672,7 +674,7 @@ fun AquaSortDropletGame(controller: GameController) {
                 text = "Lives: ${"♥".repeat(lives.coerceAtLeast(0))}${"♡".repeat((3 - lives).coerceIn(0, 3))}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFF43F5E)
+                color = Color(0xFF797979)
             )
             Text(
                 text = "Streak: ×$streak",
@@ -693,10 +695,10 @@ fun AquaSortDropletGame(controller: GameController) {
                 .weight(1f)
                 .padding(top = 8.dp, bottom = 4.dp)
                 .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 10.dp, bottomEnd = 10.dp))
-                .background(if (palette.isDark) Color(0xFF061E2E).copy(alpha = 0.78f) else Color(0xFFE0F2FE))
+                .background(if (palette.isDark) Color(0xFF191919).copy(alpha = 0.78f) else Color(0xFFEEEEEE))
                 .border(
                     1.dp,
-                    if (palette.isDark) Color.White.copy(alpha = 0.20f) else Color(0xFF0284C7).copy(alpha = 0.25f),
+                    if (palette.isDark) Color.White.copy(alpha = 0.20f) else Color(0xFF656565).copy(alpha = 0.25f),
                     RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 10.dp, bottomEnd = 10.dp)
                 )
         ) {
@@ -705,7 +707,7 @@ fun AquaSortDropletGame(controller: GameController) {
             val laneW = size.width / 4f
             for (l in 1..3) {
                 drawLine(
-                    if (palette.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF0284C7).copy(alpha = 0.16f),
+                    if (palette.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF656565).copy(alpha = 0.16f),
                     Offset(l * laneW, 0f),
                     Offset(l * laneW, size.height),
                     2f
@@ -714,7 +716,7 @@ fun AquaSortDropletGame(controller: GameController) {
             // Catch line right above flask mouths
             val catchY = size.height * 0.93f
             drawLine(
-                if (palette.isDark) Color.White.copy(alpha = 0.18f) else Color(0xFF0284C7).copy(alpha = 0.25f),
+                if (palette.isDark) Color.White.copy(alpha = 0.18f) else Color(0xFF656565).copy(alpha = 0.25f),
                 Offset(0f, catchY),
                 Offset(size.width, catchY),
                 2f

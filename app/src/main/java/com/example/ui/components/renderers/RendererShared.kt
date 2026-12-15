@@ -48,9 +48,9 @@ data class RendererPalette(
 fun buildRendererPalette(customization: WidgetCustomization, tint: GlassTint): RendererPalette {
     val dark = customization.isDarkGlass
     return RendererPalette(
-        fg = if (dark) Color.White else Color(0xFF0F172A),
-        fgMuted = if (dark) Color.White.copy(alpha = 0.74f) else Color(0xFF334155).copy(alpha = 0.86f),
-        surfacePill = if (dark) Color.White.copy(alpha = 0.12f) else Color(0xFF0F172A).copy(alpha = 0.08f),
+        fg = if (dark) Color.White else Color(0xFF171717),
+        fgMuted = if (dark) Color.White.copy(alpha = 0.74f) else Color(0xFF3F3F3F).copy(alpha = 0.86f),
+        surfacePill = if (dark) Color.White.copy(alpha = 0.12f) else Color(0xFF171717).copy(alpha = 0.08f),
         accent = tint.glowColor,
         primary = tint.primaryColor,
         fontFamily = customization.fontStyle.toComposeFontFamily(),

@@ -5,47 +5,58 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 private val DarkColorScheme = darkColorScheme(
-    primary = NeonSky,
-    secondary = CyberCyan,
-    tertiary = AmethystViolet,
+    primary = CrystalPalette.Grey200,
+    secondary = CrystalPalette.Grey300,
+    tertiary = CrystalPalette.Grey400,
     background = DarkBackground,
     surface = DarkSurface,
     surfaceVariant = DarkSurfaceVariant,
     outline = DarkOutline,
     outlineVariant = DarkOutlineVariant,
-    onPrimary = Color(0xFF030712),
-    onSecondary = Color(0xFF030712),
-    onBackground = Color(0xFFF8FAFC),
-    onSurface = Color(0xFFF8FAFC),
-    onSurfaceVariant = Color(0xFFCBD5E1)
+    onPrimary = CrystalPalette.Ink900,
+    onSecondary = CrystalPalette.Ink900,
+    onTertiary = CrystalPalette.White,
+    onBackground = CrystalPalette.Paper50,
+    onSurface = CrystalPalette.Paper50,
+    onSurfaceVariant = CrystalPalette.Grey200,
+    surfaceDim = CrystalPalette.Ink800,
+    surfaceContainerLowest = CrystalPalette.Ink900,
+    surfaceContainerLow = CrystalPalette.Ink700,
+    surfaceContainer = CrystalPalette.Ink600,
+    surfaceContainerHigh = CrystalPalette.Ink500,
+    surfaceContainerHighest = CrystalPalette.Grey450
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = DeepSky,
-    secondary = CyberIndigo,
-    tertiary = CoralSunset,
+    primary = CrystalPalette.Grey400,
+    secondary = CrystalPalette.Grey350,
+    tertiary = CrystalPalette.Grey300,
     background = LightBackground,
     surface = LightSurface,
     surfaceVariant = LightSurfaceVariant,
     outline = LightOutline,
     outlineVariant = LightOutlineVariant,
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onBackground = Color(0xFF0F172A),
-    onSurface = Color(0xFF0F172A),
-    onSurfaceVariant = Color(0xFF475569)
+    onPrimary = CrystalPalette.White,
+    onSecondary = CrystalPalette.White,
+    onTertiary = CrystalPalette.Ink900,
+    onBackground = CrystalPalette.Ink800,
+    onSurface = CrystalPalette.Ink800,
+    onSurfaceVariant = CrystalPalette.Grey400,
+    surfaceDim = CrystalPalette.Grey200,
+    surfaceContainerLowest = CrystalPalette.White,
+    surfaceContainerLow = CrystalPalette.Paper50,
+    surfaceContainer = CrystalPalette.Grey100,
+    surfaceContainerHigh = CrystalPalette.Grey150,
+    surfaceContainerHighest = CrystalPalette.Grey200
 )
 
 fun buildAppTypography(
@@ -148,8 +159,9 @@ fun MyApplicationTheme(
 ) {
     val baseScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            // Monochrome by rule: system dynamic colour is deliberately not used,
+            // so no colour from the phone wallpaper can enter the app.
+            if (darkTheme) DarkColorScheme else LightColorScheme
         }
         darkTheme -> DarkColorScheme
         else -> LightColorScheme

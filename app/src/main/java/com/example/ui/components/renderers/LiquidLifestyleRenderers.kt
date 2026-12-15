@@ -19,15 +19,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import com.example.ui.theme.icons.DirectionsWalk
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.CurrencyBitcoin
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.PhotoCamera
+import com.example.ui.theme.icons.Apps
+import com.example.ui.theme.icons.CurrencyBitcoin
+import com.example.ui.theme.icons.FormatQuote
+import com.example.ui.theme.icons.PhotoCamera
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.WaterDrop
+import com.example.ui.theme.icons.Remove
+import com.example.ui.theme.icons.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -272,7 +272,7 @@ fun RenderLifestyleWidget(p: WidgetRenderParams) {
                         style = TabularStyle
                     )
                 }
-                val changeCol = if (c.btcChange24h >= 0) Color(0xFF34D399) else Color(0xFFF87171)
+                val changeCol = if (c.btcChange24h >= 0) Color(0xFF9D9D9D) else Color(0xFF999999)
                 Text(
                     text = String.format(Locale.US, "%+.2f%%", c.btcChange24h),
                     color = changeCol,
@@ -468,7 +468,7 @@ private fun CryptoMiniTile(symbol: String, price: Double, change: Double, pal: R
         )
         Text(
             text = String.format(Locale.US, "%+.1f%%", change),
-            color = if (change >= 0) Color(0xFF34D399) else Color(0xFFF87171),
+            color = if (change >= 0) Color(0xFF9D9D9D) else Color(0xFF999999),
             fontSize = 9.5.sp,
             fontWeight = FontWeight.Bold,
             style = TabularStyle

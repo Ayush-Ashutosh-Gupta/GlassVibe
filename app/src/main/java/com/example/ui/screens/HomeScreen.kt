@@ -27,22 +27,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.NightsStay
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Pause
+import com.example.ui.theme.icons.AutoAwesome
+import com.example.ui.theme.icons.BatteryChargingFull
+import com.example.ui.theme.icons.DarkMode
+import com.example.ui.theme.icons.LightMode
+import com.example.ui.theme.icons.Memory
+import com.example.ui.theme.icons.NightsStay
+import com.example.ui.theme.icons.Palette
+import com.example.ui.theme.icons.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.SportsEsports
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.filled.Widgets
+import com.example.ui.theme.icons.Science
+import com.example.ui.theme.icons.SportsEsports
+import com.example.ui.theme.icons.Timer
+import com.example.ui.theme.icons.Tune
+import com.example.ui.theme.icons.WaterDrop
+import com.example.ui.theme.icons.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -283,10 +283,10 @@ fun HomeScreen(
                         onOpenWidgetsCategory(null)
                     })
                     GlassActionChip("Theme Studio", Icons.Default.Palette, palette.secondaryAccent, onClick = onOpenThemeStudio)
-                    GlassActionChip("Liquid Lab", Icons.Default.Science, Color(0xFF22D3EE), onClick = onOpenLiquidLab)
-                    GlassActionChip("Arcade (12)", Icons.Default.SportsEsports, Color(0xFFF59E0B), onClick = onOpenArcade)
-                    GlassActionChip("Aqua (10)", Icons.Default.WaterDrop, Color(0xFF34D399), onClick = onOpenAquaArcade)
-                    GlassActionChip("Ambient", Icons.Default.NightsStay, Color(0xFFA78BFA), onClick = onOpenAmbient)
+                    GlassActionChip("Liquid Lab", Icons.Default.Science, Color(0xFFA1A1A1), onClick = onOpenLiquidLab)
+                    GlassActionChip("Arcade (12)", Icons.Default.SportsEsports, Color(0xFFA7A7A7), onClick = onOpenArcade)
+                    GlassActionChip("Aqua (10)", Icons.Default.WaterDrop, Color(0xFF9D9D9D), onClick = onOpenAquaArcade)
+                    GlassActionChip("Ambient", Icons.Default.NightsStay, Color(0xFFA0A0A0), onClick = onOpenAmbient)
                 }
             }
 
@@ -364,7 +364,7 @@ fun HomeScreen(
                         AppleGlassCard(
                             modifier = Modifier.weight(1f),
                             cornerRadius = GlassTokens.RadiusCard,
-                            accentTint = Color(0xFF34D399),
+                            accentTint = Color(0xFF9D9D9D),
                             elevation = 4.dp
                         ) {
                             Column(
@@ -377,11 +377,11 @@ fun HomeScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Icon(Icons.Default.NightsStay, contentDescription = null, tint = Color(0xFF34D399), modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.NightsStay, contentDescription = null, tint = Color(0xFF9D9D9D), modifier = Modifier.size(16.dp))
                                         Text("Focus Sprint", color = palette.textSecondary, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp)
                                     }
                                     if (pomodoroState.isRunning) {
-                                        Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF34D399)))
+                                        Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF9D9D9D)))
                                     }
                                 }
                                 Text(
@@ -396,7 +396,7 @@ fun HomeScreen(
                                     MiniControlChip(
                                         label = if (pomodoroState.isRunning) "Pause" else "Start",
                                         icon = if (pomodoroState.isRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                        accent = Color(0xFF34D399)
+                                        accent = Color(0xFF9D9D9D)
                                     ) {
                                         GlassVibeLiveManager.toggleFocus(context)
                                         HapticHelper.click(context)
@@ -436,7 +436,7 @@ fun HomeScreen(
                                     Icon(
                                         Icons.Default.BatteryChargingFull,
                                         contentDescription = null,
-                                        tint = if (liveSystemData.battery.isCharging) Color(0xFF34D399) else palette.primaryAccent,
+                                        tint = if (liveSystemData.battery.isCharging) Color(0xFF9D9D9D) else palette.primaryAccent,
                                         modifier = Modifier.size(17.dp)
                                     )
                                     Text(
@@ -475,7 +475,7 @@ fun HomeScreen(
                                             .fillMaxWidth(batFrac)
                                             .height(4.dp)
                                             .clip(CircleShape)
-                                            .background(if (liveSystemData.battery.isCharging) Color(0xFF34D399) else palette.primaryAccent)
+                                            .background(if (liveSystemData.battery.isCharging) Color(0xFF9D9D9D) else palette.primaryAccent)
                                     )
                                 }
                                 Box(
@@ -579,7 +579,7 @@ fun HomeScreen(
                     ArcadeSpotlightRow(
                         title = "Classic & Brain Arcade",
                         subtitle = "2048, Sudoku Mini, Word Puzzle, Pipe Connect & 8 more",
-                        accent = Color(0xFFF59E0B),
+                        accent = Color(0xFFA7A7A7),
                         games = featuredArcade,
                         onSeeAll = onOpenArcade,
                         onPlay = onOpenGame
@@ -587,7 +587,7 @@ fun HomeScreen(
                     ArcadeSpotlightRow(
                         title = "Aqua Arcade • Fluid Games",
                         subtitle = "Water Sort, Fill The Glass, Floating Ball Maze & 7 more",
-                        accent = Color(0xFF22D3EE),
+                        accent = Color(0xFFA1A1A1),
                         games = featuredAqua,
                         onSeeAll = onOpenAquaArcade,
                         onPlay = onOpenGame

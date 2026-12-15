@@ -21,8 +21,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.PhotoLibrary
+import com.example.ui.theme.icons.MyLocation
+import com.example.ui.theme.icons.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -126,7 +126,7 @@ fun WidgetContextualDataEditor(widget: WidgetItem) {
             )
         }
 
-        val actionTextColor = if (palette.isDark) Color(0xFF030712) else Color.White
+        val actionTextColor = if (palette.isDark) Color(0xFF070707) else Color.White
 
         when {
             widget.category == WidgetCategory.WEATHER -> {
@@ -370,7 +370,7 @@ fun WidgetContextualDataEditor(widget: WidgetItem) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(savedNote, color = Color(0xFF10B981), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text(savedNote, color = Color(0xFF808080), fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     Button(
                         onClick = {
                             UserPreferencesRepository.savePersonalCard(

@@ -30,25 +30,25 @@ data class AiRemixResult(
     val suggestedTasks: List<String>,
     val recommendedWidgetIds: List<String>,
     val isSamplePlaceholder: Boolean = true,
-    val firebaseNotice: String = SAMPLE_FIREBASE_NOTICE
+    val sampleNotice: String = SAMPLE_NOTICE
 ) {
     companion object {
-        const val SAMPLE_FIREBASE_NOTICE =
-            "Sample Remix Preview — Live Gemini AI generation requires Firebase AI Logic to be enabled."
+        const val SAMPLE_NOTICE =
+            "Sample Remix Preview — sample remixes are shown so you can still preview and apply glass styles locally."
     }
 }
 
 /**
- * Single repository boundary for all generative AI remix calls in GlassVibe.
- * Currently backed by [PlaceholderAiRemixRepository] because Firebase setup was declined.
+ * Single repository boundary for all remix calls in GlassVibe.
+ * Currently backed by [PlaceholderAiRemixRepository] with built-in sample remixes.
  */
 interface AiRemixRepository {
     suspend fun generateRemix(request: AiRemixRequest): AiRemixResult
 }
 
 /**
- * Placeholder implementation returning clearly labeled sample remixes until Firebase AI Logic
- * is connected. No network or direct API key calls are made.
+ * Placeholder implementation returning clearly labeled sample remixes.
+ * No network calls are made.
  */
 class PlaceholderAiRemixRepository : AiRemixRepository {
 
@@ -76,7 +76,7 @@ class PlaceholderAiRemixRepository : AiRemixRepository {
             themeSpec = stampedTheme,
             widgetCustomization = stampedCustom,
             isSamplePlaceholder = true,
-            firebaseNotice = AiRemixResult.SAMPLE_FIREBASE_NOTICE
+            sampleNotice = AiRemixResult.SAMPLE_NOTICE
         )
     }
 
@@ -112,11 +112,11 @@ class PlaceholderAiRemixRepository : AiRemixRepository {
                     name = "Tokyo Rain",
                     description = "Sample remix: deep slate indigo glass with electric cyan refraction",
                     isDarkTheme = true,
-                    backgroundTopArgb = 0xFF020817,
-                    backgroundMidArgb = 0xFF0B172A,
-                    backgroundBottomArgb = 0xFF102A43,
-                    primaryAccentArgb = 0xFF22D3EE,
-                    secondaryAccentArgb = 0xFF38BDF8,
+                    backgroundTopArgb = 0xFF080808,
+                    backgroundMidArgb = 0xFF161616,
+                    backgroundBottomArgb = 0xFF252525,
+                    primaryAccentArgb = 0xFFA1A1A1,
+                    secondaryAccentArgb = 0xFF9C9C9C,
                     glassStyle = GlassStyle.LIQUID,
                     glassAlpha = 0.24f,
                     displayFont = FontStyleOption.GEOMETRIC,
@@ -132,7 +132,7 @@ class PlaceholderAiRemixRepository : AiRemixRepository {
                     glassAlpha = 0.24f,
                     tintIndex = 4,
                     secondaryTintIndex = 0,
-                    customAccentArgb = 0xFF22D3EE,
+                    customAccentArgb = 0xFFA1A1A1,
                     gradientAngleDeg = 135f,
                     borderOpacity = 0.72f,
                     borderWidthDp = 1.6f,
@@ -161,11 +161,11 @@ class PlaceholderAiRemixRepository : AiRemixRepository {
                     name = "Rose Quartz",
                     description = "Sample remix: soft alabaster & rose quartz daylight frost",
                     isDarkTheme = false,
-                    backgroundTopArgb = 0xFFFDF2F8,
-                    backgroundMidArgb = 0xFFFCE7F3,
-                    backgroundBottomArgb = 0xFFE0F2FE,
-                    primaryAccentArgb = 0xFFE11D48,
-                    secondaryAccentArgb = 0xFF8B5CF6,
+                    backgroundTopArgb = 0xFFF6F6F6,
+                    backgroundMidArgb = 0xFFEFEFEF,
+                    backgroundBottomArgb = 0xFFEEEEEE,
+                    primaryAccentArgb = 0xFF5D5D5D,
+                    secondaryAccentArgb = 0xFF7C7C7C,
                     glassStyle = GlassStyle.FROSTED,
                     glassAlpha = 0.38f,
                     displayFont = FontStyleOption.EDITORIAL_SERIF,
@@ -181,7 +181,7 @@ class PlaceholderAiRemixRepository : AiRemixRepository {
                     glassAlpha = 0.34f,
                     tintIndex = 5,
                     secondaryTintIndex = 9,
-                    customAccentArgb = 0xFFE11D48,
+                    customAccentArgb = 0xFF5D5D5D,
                     gradientAngleDeg = 145f,
                     borderOpacity = 0.70f,
                     borderWidthDp = 1.4f,
@@ -209,11 +209,11 @@ class PlaceholderAiRemixRepository : AiRemixRepository {
                     name = "Amber Espresso",
                     description = "Sample remix: smoked espresso obsidian with champagne amber trim",
                     isDarkTheme = true,
-                    backgroundTopArgb = 0xFF140B04,
-                    backgroundMidArgb = 0xFF26160B,
-                    backgroundBottomArgb = 0xFF0F172A,
-                    primaryAccentArgb = 0xFFF59E0B,
-                    secondaryAccentArgb = 0xFFFF8A65,
+                    backgroundTopArgb = 0xFF0D0D0D,
+                    backgroundMidArgb = 0xFF1A1A1A,
+                    backgroundBottomArgb = 0xFF171717,
+                    primaryAccentArgb = 0xFFA7A7A7,
+                    secondaryAccentArgb = 0xFFA9A9A9,
                     glassStyle = GlassStyle.MATTE_DARK,
                     glassAlpha = 0.46f,
                     displayFont = FontStyleOption.EDITORIAL_SERIF,
@@ -229,7 +229,7 @@ class PlaceholderAiRemixRepository : AiRemixRepository {
                     glassAlpha = 0.46f,
                     tintIndex = 3,
                     secondaryTintIndex = 6,
-                    customAccentArgb = 0xFFF59E0B,
+                    customAccentArgb = 0xFFA7A7A7,
                     gradientAngleDeg = 120f,
                     borderOpacity = 0.58f,
                     borderWidthDp = 1.4f,
@@ -257,11 +257,11 @@ class PlaceholderAiRemixRepository : AiRemixRepository {
                     name = "Nordic Glacier",
                     description = "Sample remix: crisp glacial daylight frost with azure precision",
                     isDarkTheme = false,
-                    backgroundTopArgb = 0xFFE0F2FE,
-                    backgroundMidArgb = 0xFFF8FAFC,
-                    backgroundBottomArgb = 0xFFDBEAFE,
-                    primaryAccentArgb = 0xFF0284C7,
-                    secondaryAccentArgb = 0xFF06B6D4,
+                    backgroundTopArgb = 0xFFEEEEEE,
+                    backgroundMidArgb = 0xFFFAFAFA,
+                    backgroundBottomArgb = 0xFFE8E8E8,
+                    primaryAccentArgb = 0xFF656565,
+                    secondaryAccentArgb = 0xFF858585,
                     glassStyle = GlassStyle.CRYSTAL,
                     glassAlpha = 0.30f,
                     displayFont = FontStyleOption.GEOMETRIC,
@@ -277,7 +277,7 @@ class PlaceholderAiRemixRepository : AiRemixRepository {
                     glassAlpha = 0.22f,
                     tintIndex = 0,
                     secondaryTintIndex = 4,
-                    customAccentArgb = 0xFF0284C7,
+                    customAccentArgb = 0xFF656565,
                     gradientAngleDeg = 135f,
                     borderOpacity = 0.78f,
                     borderWidthDp = 1.3f,
@@ -305,11 +305,11 @@ class PlaceholderAiRemixRepository : AiRemixRepository {
                     name = "UV Arcade",
                     description = "Sample remix: ultraviolet neon edge with cyber magenta rim",
                     isDarkTheme = true,
-                    backgroundTopArgb = 0xFF140226,
-                    backgroundMidArgb = 0xFF2E0752,
-                    backgroundBottomArgb = 0xFF090D1A,
-                    primaryAccentArgb = 0xFFA78BFA,
-                    secondaryAccentArgb = 0xFFF472B6,
+                    backgroundTopArgb = 0xFF0B0B0B,
+                    backgroundMidArgb = 0xFF1B1B1B,
+                    backgroundBottomArgb = 0xFF0D0D0D,
+                    primaryAccentArgb = 0xFFA0A0A0,
+                    secondaryAccentArgb = 0xFFA1A1A1,
                     glassStyle = GlassStyle.NEON_EDGE,
                     glassAlpha = 0.28f,
                     displayFont = FontStyleOption.MONO_TECH,
@@ -325,7 +325,7 @@ class PlaceholderAiRemixRepository : AiRemixRepository {
                     glassAlpha = 0.28f,
                     tintIndex = 2,
                     secondaryTintIndex = 5,
-                    customAccentArgb = 0xFFA78BFA,
+                    customAccentArgb = 0xFFA0A0A0,
                     gradientAngleDeg = 125f,
                     borderOpacity = 0.90f,
                     borderWidthDp = 1.9f,

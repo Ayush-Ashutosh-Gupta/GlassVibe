@@ -158,7 +158,10 @@ object LiveActivityResolver {
             }
 
             LiveActivityKind.GAME -> {
-                val g = activeGame!!
+                val g = activeGame
+                if (g == null) {
+                    LiveActivityState(kind = LiveActivityKind.IDLE)
+                } else {
                 val elapsedStr = GlassVibeLiveManager.formatDuration(gameElapsed)
                 LiveActivityState(
                     kind = LiveActivityKind.GAME,
@@ -175,6 +178,7 @@ object LiveActivityResolver {
                     gameId = g.gameId,
                     isActiveSession = !g.isPaused
                 )
+                }
             }
 
             LiveActivityKind.MUSIC -> {
