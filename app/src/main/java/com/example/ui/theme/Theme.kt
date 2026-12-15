@@ -147,6 +147,60 @@ fun buildAppTypography(
     )
 }
 
+fun schemeForRoles(roles: ThemePaletteRoles): androidx.compose.material3.ColorScheme {
+    return if (roles.isDark) darkColorScheme(
+        primary = roles.accent,
+        onPrimary = if (ColourPalettes.contrastRatio(Color.White, roles.accent) >= ColourPalettes.contrastRatio(Color.Black, roles.accent)) Color.White else Color.Black,
+        secondary = roles.accentBright,
+        onSecondary = if (ColourPalettes.contrastRatio(Color.White, roles.accentBright) >= ColourPalettes.contrastRatio(Color.Black, roles.accentBright)) Color.White else Color.Black,
+        tertiary = roles.accentBright,
+        onTertiary = if (ColourPalettes.contrastRatio(Color.White, roles.accentBright) >= ColourPalettes.contrastRatio(Color.Black, roles.accentBright)) Color.White else Color.Black,
+        background = roles.background,
+        onBackground = roles.textPrimary,
+        surface = roles.surface,
+        onSurface = roles.textPrimary,
+        surfaceVariant = roles.surfaceVariant,
+        onSurfaceVariant = roles.textSecondary,
+        surfaceTint = roles.surfaceGlow,
+        surfaceDim = roles.background,
+        surfaceBright = roles.surface,
+        surfaceContainerLowest = roles.background,
+        surfaceContainerLow = roles.surface,
+        surfaceContainer = roles.surfaceVariant,
+        surfaceContainerHigh = roles.surfaceGlow,
+        surfaceContainerHighest = roles.surfaceGlow,
+        outline = roles.outline,
+        outlineVariant = roles.outline,
+        error = Color(0xFFD77A7A),
+        onError = Color(0xFF2B0B0B)
+    ) else lightColorScheme(
+        primary = roles.accent,
+        onPrimary = Color.White,
+        secondary = roles.accentBright,
+        onSecondary = Color.White,
+        tertiary = roles.accentBright,
+        onTertiary = Color.White,
+        background = roles.background,
+        onBackground = roles.textPrimary,
+        surface = roles.surface,
+        onSurface = roles.textPrimary,
+        surfaceVariant = roles.surfaceVariant,
+        onSurfaceVariant = roles.textSecondary,
+        surfaceTint = roles.surfaceGlow,
+        surfaceDim = roles.background,
+        surfaceBright = roles.surface,
+        surfaceContainerLowest = roles.surface,
+        surfaceContainerLow = roles.surface,
+        surfaceContainer = roles.surfaceVariant,
+        surfaceContainerHigh = roles.surfaceVariant,
+        surfaceContainerHighest = roles.surfaceGlow,
+        outline = roles.outline,
+        outlineVariant = roles.outline,
+        error = Color(0xFFB3261E),
+        onError = Color.White
+    )
+}
+
 @Composable
 fun MyApplicationTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -155,11 +209,12 @@ fun MyApplicationTheme(
     secondaryAccent: Color? = null,
     displayFont: FontStyleOption = FontStyleOption.GEOMETRIC,
     bodyFont: FontStyleOption = FontStyleOption.MODERN_SANS,
+    paletteRoles: ThemePaletteRoles? = null,
     content: @Composable () -> Unit,
 ) {
-    val baseScheme = when {
+    val baseScheme = paletteRoles?.let { schemeForRoles(it) } ?: when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            // Monochrome by rule: system dynamic colour is deliberately not used,
+            // Palettes only: system dynamic colour is deliberately not used,
             // so no colour from the phone wallpaper can enter the app.
             if (darkTheme) DarkColorScheme else LightColorScheme
         }

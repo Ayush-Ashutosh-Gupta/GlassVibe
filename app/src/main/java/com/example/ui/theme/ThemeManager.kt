@@ -43,6 +43,8 @@ object ThemeManager {
     private const val KEY_ACTIVE_THEME_ID = "active_theme_id"
     private const val KEY_IS_DARK = "is_dark_theme"
     private const val KEY_CUSTOM_THEMES = "custom_themes_json"
+    private const val KEY_PALETTE_ID = "palette_id"
+    private const val KEY_THEME_MODE = "theme_mode"
 
     val presets = listOf(
         GlassmorphicThemePreset(
@@ -337,6 +339,70 @@ object ThemeManager {
     private val _performanceMode = MutableStateFlow(PerformanceMode.BALANCED)
     val performanceMode: StateFlow<PerformanceMode> = _performanceMode.asStateFlow()
 
+    private val _paletteChoice = MutableStateFlow(AppThemeChoice.MONOCHROME)
+    val paletteChoice: StateFlow<AppThemeChoice> = _paletteChoice.asStateFlow()
+
+    private val _themeMode = MutableStateFlow(ThemeModeChoice.SYSTEM)
+    val themeMode: StateFlow<ThemeModeChoice> = _themeMode.asStateFlow()
+
+    /**
+     * The palette roles the UI must use right now. Kept in step by
+     * refreshRoles() from the choice, the mode, and the isDarkMode ladder,
+     * so collectors never chase a side collection.
+     */
+    private val _activeRoles = MutableStateFlow(
+        ColourPalettes.forId(AppThemeChoice.MONOCHROME.paletteId, true)
+    )
+    val activeRoles: StateFlow<ThemePaletteRoles> = _activeRoles.asStateFlow()
+
+    /**
+     * Pure resolution: SYSTEM follows the phone setting, LIGHT and DARK
+     * force their ladder. [isSystemDark] is only read for SYSTEM.
+     */
+    fun resolveDark(isSystemDark: Boolean): Boolean = when (_themeMode.value) {
+        ThemeModeChoice.SYSTEM -> isSystemDark
+        ThemeModeChoice.LIGHT -> false
+        ThemeModeChoice.DARK -> true
+    }
+
+    fun activeRolesFor(isSystemDark: Boolean): ThemePaletteRoles =
+        ColourPalettes.forId(_paletteChoice.value.paletteId, resolveDark(isSystemDark))
+
+    /** Recompute activeRoles from the current choice, mode and last known dark flag. */
+    fun refreshRoles(isSystemDark: Boolean? = null) {
+        val dark = if (_themeMode.value == ThemeModeChoice.SYSTEM && isSystemDark != null) {
+            isSystemDark
+        } else {
+            _isDarkMode.value
+        }
+        _activeRoles.value = ColourPalettes.forId(_paletteChoice.value.paletteId, dark)
+    }
+
+    /** Persist choice and mode, refresh roles, and notify widgets via the ticker. */
+    fun setPaletteChoice(context: Context?, choice: AppThemeChoice, isSystemDark: Boolean? = null) {
+        _paletteChoice.value = choice
+        refreshRoles(isSystemDark)
+        context?.applicationContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit()
+            ?.putString(KEY_PALETTE_ID, choice.paletteId)
+            ?.apply()
+        if (context != null) {
+            runCatching { com.example.widgets.GlassWidgetFlowTicker.updateAllWidgets(context) }
+        }
+    }
+
+    fun setThemeMode(context: Context?, mode: ThemeModeChoice, isSystemDark: Boolean? = null) {
+        _themeMode.value = mode
+        val dark = resolveDark(isSystemDark ?: _isDarkMode.value)
+        _isDarkMode.value = dark
+        refreshRoles(isSystemDark)
+        context?.applicationContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit()
+            ?.putString(KEY_THEME_MODE, mode.name)
+            ?.apply()
+        if (context != null) {
+            runCatching { com.example.widgets.GlassWidgetFlowTicker.updateAllWidgets(context) }
+        }
+    }
+
     fun initialize(context: Context) {
         if (initialized) return
         initialized = true
@@ -348,7 +414,14 @@ object ThemeManager {
         val savedDark = if (p.contains(KEY_IS_DARK)) p.getBoolean(KEY_IS_DARK, found.isDarkTheme) else found.isDarkTheme
         _isDarkMode.value = savedDark
         _performanceMode.value = UserPreferencesRepository.getPerformanceMode(context)
+        _paletteChoice.value = AppThemeChoice.entries.firstOrNull {
+            it.paletteId == p.getString(KEY_PALETTE_ID, AppThemeChoice.MONOCHROME.paletteId)
+        } ?: AppThemeChoice.MONOCHROME
+        _themeMode.value = ThemeModeChoice.entries.firstOrNull {
+            it.name == p.getString(KEY_THEME_MODE, ThemeModeChoice.SYSTEM.name)
+        } ?: ThemeModeChoice.SYSTEM
         applyThemeInternal(found.copy(isDarkTheme = savedDark))
+        refreshRoles()
     }
 
     fun setPerformanceMode(context: Context, mode: PerformanceMode) {
@@ -359,6 +432,7 @@ object ThemeManager {
     fun allAvailableThemes(): List<CustomThemeSpec> = builtInThemes + _customThemes.value
 
     fun setDarkMode(context: Context?, dark: Boolean) {
+        _themeMode.value = if (dark) ThemeModeChoice.DARK else ThemeModeChoice.LIGHT
         _isDarkMode.value = dark
         val cur = _activeTheme.value
         val nextTheme = if (dark && !cur.isDarkTheme) {
@@ -369,19 +443,30 @@ object ThemeManager {
             cur.copy(isDarkTheme = dark)
         }
         applyThemeInternal(nextTheme)
+        refreshRoles()
         context?.applicationContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit()
             ?.putBoolean(KEY_IS_DARK, dark)
             ?.putString(KEY_ACTIVE_THEME_ID, nextTheme.id)
+            ?.putString(KEY_THEME_MODE, _themeMode.value.name)
             ?.apply()
+        if (context != null) {
+            runCatching { com.example.widgets.GlassWidgetFlowTicker.updateAllWidgets(context) }
+        }
     }
 
     fun applyThemeSpec(context: Context?, theme: CustomThemeSpec) {
+        _themeMode.value = if (theme.isDarkTheme) ThemeModeChoice.DARK else ThemeModeChoice.LIGHT
         _isDarkMode.value = theme.isDarkTheme
         applyThemeInternal(theme)
+        refreshRoles()
         context?.applicationContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit()
             ?.putString(KEY_ACTIVE_THEME_ID, theme.id)
             ?.putBoolean(KEY_IS_DARK, theme.isDarkTheme)
+            ?.putString(KEY_THEME_MODE, _themeMode.value.name)
             ?.apply()
+        if (context != null) {
+            runCatching { com.example.widgets.GlassWidgetFlowTicker.updateAllWidgets(context) }
+        }
     }
 
     fun saveCustomTheme(context: Context, theme: CustomThemeSpec, applyImmediately: Boolean = true) {
@@ -479,6 +564,7 @@ object ThemeManager {
             tintIndex = nearestTint,
             secondaryTintIndex = nearestSecondary,
             customAccentArgb = theme.primaryAccentArgb,
+            paletteId = _paletteChoice.value.paletteId,
             fontStyle = theme.displayFont,
             iconStyle = theme.iconStyle,
             cornerRadiusDp = theme.cornerRadiusDp,

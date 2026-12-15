@@ -15,6 +15,7 @@ import com.example.repository.WidgetCatalogRepository
 import com.example.ui.theme.CrystalPalette
 import com.example.utils.RealSystemDataProvider
 import com.example.widgets.GlassWidgetBitmapRenderer
+import com.example.widgets.toArgbInt
 import com.example.widgets.shared.SharedRenderMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -259,6 +260,9 @@ class MakeoverHomeScreenProofTest {
 
     @Test
     fun `preview and home sizes are truly monochrome in light and dark`() {
+        // Monochrome is now one user theme among five. This proof keeps its
+        // strict grey claim for the Monochrome palette only (explicit below).
+
         val sys = RealSystemDataProvider.snapshotAll(context)
         val failures = mutableListOf<String>()
         val picks = listOf(
@@ -276,7 +280,8 @@ class MakeoverHomeScreenProofTest {
                         val custom = widget.defaultCustomization.copy(
                             isDarkGlass = dark,
                             tintIndex = 0,
-                            customAccentArgb = null
+                            customAccentArgb = null,
+                            paletteId = "monochrome"
                         )
                         val wDp = size.targetCols * 80
                         val hDp = size.targetRows * 85
@@ -308,20 +313,25 @@ class MakeoverHomeScreenProofTest {
     }
 
     @Test
-    fun `stored old colour accents snap to grey and stay grey on the home screen draw`() {
+    fun `stored old colour accents are verbatim in custom glass and grey under monochrome`() {
         val sys = RealSystemDataProvider.snapshotAll(context)
         val widget = WidgetCatalogRepository.allWidgets.first()
-        // An old saved accent (bright cyan) must come back as pure grey.
-        val custom = WidgetCustomization(customAccentArgb = 0xFF22D3EE)
-        val tint = custom.resolveTint()
-        val c = tint.primaryColor
-        assertTrue("custom accent must be grey, was r=${c.red} g=${c.green} b=${c.blue}",
-            maxOf(c.red, c.green, c.blue) - minOf(c.red, c.green, c.blue) < 0.02f)
+        // No palette: a stored custom accent wins verbatim (custom glass styles).
+        val customVerbatim = WidgetCustomization(customAccentArgb = 0xFF22D3EE)
+        val tintVerbatim = customVerbatim.resolveTint()
+        val cv = tintVerbatim.primaryColor
+        assertEquals(0xFF22D3EE.toLong(), (cv.toArgbInt().toLong() and 0xFFFFFFFFL))
+        // Under the Monochrome user palette the same stored accent is grey.
+        val customMono = WidgetCustomization(customAccentArgb = 0xFF22D3EE, paletteId = "monochrome")
+        val tintMono = customMono.resolveTint()
+        val cm = tintMono.primaryColor
+        assertTrue("monochrome palette accent must be grey, was r=${cm.red} g=${cm.green} b=${cm.blue}",
+            maxOf(cm.red, cm.green, cm.blue) - minOf(cm.red, cm.green, cm.blue) < 0.02f)
         val bmp = GlassWidgetBitmapRenderer.renderStaticBackgroundLayer(
-            context, 9102, widget, custom, 320, 170, bypassCache = true
+            context, 9102, widget, customMono, 320, 170, bypassCache = true
         )
         val spread = maxChannelSpread(bmp)
-        assertTrue("home background with old accent has colour spread $spread", spread <= 24)
+        assertTrue("home background under monochrome has colour spread $spread", spread <= 24)
     }
 
     @Test

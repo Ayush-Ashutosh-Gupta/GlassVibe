@@ -8,7 +8,7 @@ import com.example.model.WidgetCategory
 
 class GlassGamesWidgetProvider : BaseGlassWidgetProvider(
     category = WidgetCategory.GAMES,
-    defaultLayoutResId = R.layout.widget_games
+    defaultLayoutResId = R.layout.widget_hybrid_games
 ) {
     companion object {
         fun refreshAll(context: Context) {
@@ -23,7 +23,7 @@ class GlassGamesWidgetProvider : BaseGlassWidgetProvider(
                         appWidgetId = id,
                         providerSimpleName = GlassGamesWidgetProvider::class.java.simpleName,
                         fallbackCategory = WidgetCategory.GAMES,
-                        layoutResOverride = R.layout.widget_games,
+                        layoutResOverride = R.layout.widget_hybrid_games,
                         bypassCache = true
                     )
                 }

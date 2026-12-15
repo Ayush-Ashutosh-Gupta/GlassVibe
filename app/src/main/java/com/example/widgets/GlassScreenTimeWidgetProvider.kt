@@ -5,5 +5,5 @@ import com.example.model.WidgetCategory
 
 class GlassScreenTimeWidgetProvider : BaseGlassWidgetProvider(
     category = WidgetCategory.LIQUID,
-    defaultLayoutResId = R.layout.widget_screentime
+    defaultLayoutResId = R.layout.widget_hybrid_liquid
 )

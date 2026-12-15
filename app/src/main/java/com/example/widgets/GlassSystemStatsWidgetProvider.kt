@@ -5,5 +5,5 @@ import com.example.model.WidgetCategory
 
 class GlassSystemStatsWidgetProvider : BaseGlassWidgetProvider(
     category = WidgetCategory.SYSTEM,
-    defaultLayoutResId = R.layout.widget_system
+    defaultLayoutResId = R.layout.widget_hybrid_system
 )

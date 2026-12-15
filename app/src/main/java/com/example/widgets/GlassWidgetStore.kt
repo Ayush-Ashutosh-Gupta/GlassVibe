@@ -820,6 +820,7 @@ object GlassWidgetStore {
         put("isDarkGlass", c.isDarkGlass)
         put("glassAlpha", c.glassAlpha.toDouble())
         put("tintIndex", c.tintIndex)
+        put("paletteId", c.paletteId)
         put("secondaryTintIndex", c.secondaryTintIndex)
         if (c.customAccentArgb != null) put("customAccentArgb", c.customAccentArgb)
         put("gradientAngleDeg", c.gradientAngleDeg.toDouble())
@@ -876,6 +877,7 @@ object GlassWidgetStore {
             tintIndex = obj.optInt("tintIndex", 0),
             secondaryTintIndex = obj.optInt("secondaryTintIndex", 4),
             customAccentArgb = customAccent,
+            paletteId = obj.optString("paletteId", ""),
             gradientAngleDeg = obj.optDouble("gradientAngleDeg", 135.0).toFloat(),
             borderOpacity = obj.optDouble("borderOpacity", 0.55).toFloat(),
             borderWidthDp = obj.optDouble("borderWidthDp", 1.5).toFloat(),

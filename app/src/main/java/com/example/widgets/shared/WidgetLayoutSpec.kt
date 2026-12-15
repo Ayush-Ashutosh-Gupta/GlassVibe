@@ -160,9 +160,15 @@ data class WidgetVisualTokens(
                 .let { s -> blendColors(tint.liquidSecondaryColor.toArgbInt(), s, 0.35f) }
 
             val isDark = customization.isDarkGlass
-            val fgPrimary = if (isDark) Color.rgb(250, 250, 250) else Color.rgb(23, 23, 23)
-            val fgSecondary = if (isDark) Color.argb(215, 231, 231, 231) else Color.argb(215, 40, 40, 40)
-            val fgMuted = if (isDark) Color.argb(165, 211, 211, 211) else Color.argb(165, 83, 83, 83)
+            val paletteRoles = if (customization.paletteId.isNotEmpty()) {
+                com.example.ui.theme.ColourPalettes.forId(customization.paletteId, isDark)
+            } else null
+            val fgPrimary = paletteRoles?.textPrimary?.toArgbInt()
+                ?: if (isDark) Color.rgb(250, 250, 250) else Color.rgb(23, 23, 23)
+            val fgSecondary = paletteRoles?.textPrimary?.copy(alpha = 0.84f)?.toArgbInt()
+                ?: if (isDark) Color.argb(215, 231, 231, 231) else Color.argb(215, 40, 40, 40)
+            val fgMuted = paletteRoles?.textSecondary?.copy(alpha = 0.65f)?.toArgbInt()
+                ?: if (isDark) Color.argb(165, 211, 211, 211) else Color.argb(165, 83, 83, 83)
             val pillSurface = if (isDark) Color.argb(48, 255, 255, 255) else Color.argb(42, 23, 23, 23)
             val pillBorder = if (isDark) Color.argb(72, 255, 255, 255) else Color.argb(65, 23, 23, 23)
             val cardInner = if (isDark) Color.argb(38, 23, 23, 23) else Color.argb(46, 255, 255, 255)

@@ -70,6 +70,7 @@ import com.example.ui.components.WidgetRenderer
 import com.example.ui.components.appleGlassSurface
 import com.example.ui.components.renderers.WidgetRenderActions
 import com.example.ui.components.tabular
+import com.example.ui.theme.ColourPalettes
 import com.example.ui.theme.ThemeManager
 import com.example.utils.HapticHelper
 import com.example.utils.RealSystemDataState
@@ -91,16 +92,21 @@ data class GlassUiPalette(
 fun rememberGlassUiPalette(): GlassUiPalette {
     val activeTheme by ThemeManager.activeTheme.collectAsStateWithLifecycle()
     val isDark by ThemeManager.isDarkMode.collectAsStateWithLifecycle()
-    return remember(activeTheme, isDark) {
+    val roles by ThemeManager.activeRoles.collectAsStateWithLifecycle()
+    // The mode-resolved dark flag drives the ladder; roles carry the values.
+    // In every palette roles.isDark matches the resolved ladder, so the
+    // surfaces below equal the pre-theme greys under Monochrome.
+    val ladderRoles = ColourPalettes.forId(roles.paletteId, isDark)
+    return remember(activeTheme, isDark, ladderRoles) {
         GlassUiPalette(
-            isDark = isDark,
-            textPrimary = if (isDark) Color(0xFFFAFAFB) else Color(0xFF111113),
-            textSecondary = if (isDark) Color(0xFFADADAD) else Color(0xFF545454),
-            cardSurface = if (isDark) GlassTokens.ObsidianElevated.copy(alpha = 0.84f) else GlassTokens.AlabasterElevated.copy(alpha = 0.92f),
-            chipSurface = if (isDark) GlassTokens.ObsidianTile.copy(alpha = 0.86f) else GlassTokens.AlabasterTile.copy(alpha = 0.92f),
-            cardBorder = if (isDark) Color.White.copy(alpha = 0.15f) else Color(0xFF171717).copy(alpha = 0.12f),
-            primaryAccent = Color(activeTheme.primaryAccentArgb),
-            secondaryAccent = Color(activeTheme.secondaryAccentArgb)
+            isDark = ladderRoles.isDark,
+            textPrimary = ladderRoles.textPrimary,
+            textSecondary = ladderRoles.textSecondary,
+            cardSurface = ladderRoles.surface.copy(alpha = if (ladderRoles.isDark) 0.84f else 0.92f),
+            chipSurface = ladderRoles.surfaceVariant.copy(alpha = if (ladderRoles.isDark) 0.86f else 0.92f),
+            cardBorder = ladderRoles.outline.copy(alpha = if (ladderRoles.isDark) 0.60f else 0.55f),
+            primaryAccent = ladderRoles.accent,
+            secondaryAccent = ladderRoles.accentBright
         )
     }
 }

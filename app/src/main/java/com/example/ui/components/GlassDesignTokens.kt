@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material3.CircularProgressIndicator
 import com.example.ui.screens.rememberGlassUiPalette
 import com.example.ui.theme.CrystalPalette
+import com.example.ui.theme.ThemeManager
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
  * Unified Apple-inspired × Liquid Glass design tokens.
@@ -104,22 +106,23 @@ fun Modifier.appleGlassSurface(
     surfaceAlpha: Float = if (isDark) 0.78f else 0.88f,
     borderAlpha: Float = if (isDark) 0.24f else 0.82f,
     elevation: Dp = 8.dp,
-    shape: Shape = RoundedCornerShape(cornerRadius)
+    shape: Shape = RoundedCornerShape(cornerRadius),
+    roles: com.example.ui.theme.ThemePaletteRoles? = null
 ): Modifier {
     val topBase = if (isDark) {
-        CrystalPalette.Ink500.copy(alpha = surfaceAlpha)
+        (roles?.surfaceGlow ?: CrystalPalette.Ink500).copy(alpha = surfaceAlpha)
     } else {
-        CrystalPalette.White.copy(alpha = surfaceAlpha.coerceAtLeast(0.86f))
+        (roles?.surface ?: CrystalPalette.White).copy(alpha = surfaceAlpha.coerceAtLeast(0.86f))
     }
     val midBase = if (isDark) {
-        CrystalPalette.Ink600.copy(alpha = (surfaceAlpha + 0.06f).coerceAtMost(0.94f))
+        (roles?.surfaceVariant ?: CrystalPalette.Ink600).copy(alpha = (surfaceAlpha + 0.06f).coerceAtMost(0.94f))
     } else {
-        CrystalPalette.Paper50.copy(alpha = surfaceAlpha)
+        (roles?.surface ?: CrystalPalette.Paper50).copy(alpha = surfaceAlpha)
     }
     val bottomBase = if (isDark) {
-        CrystalPalette.Ink800.copy(alpha = (surfaceAlpha + 0.14f).coerceAtMost(0.96f))
+        (roles?.surface ?: CrystalPalette.Ink800).copy(alpha = (surfaceAlpha + 0.14f).coerceAtMost(0.96f))
     } else {
-        CrystalPalette.Grey150.copy(alpha = surfaceAlpha)
+        (roles?.surfaceVariant ?: CrystalPalette.Grey150).copy(alpha = surfaceAlpha)
     }
 
     val specularTop = if (isDark) {
@@ -231,6 +234,12 @@ fun crystalGlassSurface(
     elevation: Dp = 8.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val activeRoles by ThemeManager.activeRoles.collectAsStateWithLifecycle()
+    val blurTint = if (isDark) {
+        activeRoles.accent.copy(alpha = 0.10f)
+    } else {
+        CrystalPalette.White.copy(alpha = 0.10f)
+    }
     Box(modifier = modifier) {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
             Box(
@@ -238,16 +247,18 @@ fun crystalGlassSurface(
                     .matchParentSize()
                     .clip(RoundedCornerShape(cornerRadius))
                     .blur(GlassTokens.GlassBlur)
-                    .background(
-                        if (isDark) CrystalPalette.Grey400.copy(alpha = 0.10f)
-                        else CrystalPalette.White.copy(alpha = 0.10f)
-                    )
+                    .background(blurTint)
             )
         }
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .appleGlassSurface(cornerRadius = cornerRadius, isDark = isDark, elevation = elevation)
+                .appleGlassSurface(
+                    cornerRadius = cornerRadius,
+                    isDark = isDark,
+                    elevation = elevation,
+                    roles = activeRoles
+                )
         )
         Box(modifier = Modifier.fillMaxSize(), content = content)
     }

@@ -5,5 +5,5 @@ import com.example.model.WidgetCategory
 
 class GlassLiquidBatteryWidgetProvider : BaseGlassWidgetProvider(
     category = WidgetCategory.BATTERY,
-    defaultLayoutResId = R.layout.widget_liquid_battery
+    defaultLayoutResId = R.layout.widget_hybrid_battery
 )

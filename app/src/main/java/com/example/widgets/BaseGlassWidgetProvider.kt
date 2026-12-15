@@ -194,11 +194,18 @@ abstract class BaseGlassWidgetProvider(
                     }
                 }
 
-                val (widget, instanceConfig) = GlassWidgetStore.resolveOrBindInstance(
+                val (widget, rawInstanceConfig) = GlassWidgetStore.resolveOrBindInstance(
                     context = context,
                     appWidgetId = appWidgetId,
                     providerSimpleName = providerSimpleName,
                     fallbackCategory = fallbackCategory
+                )
+                // Widgets follow the user's chosen palette: stamp it on every
+                // build so launcher output matches the in-app choice.
+                val instanceConfig = rawInstanceConfig.copy(
+                    customization = rawInstanceConfig.customization.copy(
+                        paletteId = com.example.ui.theme.ThemeManager.paletteChoice.value.paletteId
+                    )
                 )
                 val sysData = RealSystemDataProvider.snapshotAll(context)
 
