@@ -45,6 +45,8 @@ object ThemeManager {
     private const val KEY_CUSTOM_THEMES = "custom_themes_json"
     private const val KEY_PALETTE_ID = "palette_id"
     private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_CUSTOM_ACCENT = "custom_accent_argb"
+    private const val KEY_CUSTOM_SECONDARY = "custom_secondary_argb"
 
     val presets = listOf(
         GlassmorphicThemePreset(
@@ -339,7 +341,7 @@ object ThemeManager {
     private val _performanceMode = MutableStateFlow(PerformanceMode.BALANCED)
     val performanceMode: StateFlow<PerformanceMode> = _performanceMode.asStateFlow()
 
-    private val _paletteChoice = MutableStateFlow(AppThemeChoice.MONOCHROME)
+    private val _paletteChoice = MutableStateFlow(AppThemeChoice.VIOLET)
     val paletteChoice: StateFlow<AppThemeChoice> = _paletteChoice.asStateFlow()
 
     private val _themeMode = MutableStateFlow(ThemeModeChoice.SYSTEM)
@@ -351,9 +353,17 @@ object ThemeManager {
      * so collectors never chase a side collection.
      */
     private val _activeRoles = MutableStateFlow(
-        ColourPalettes.forId(AppThemeChoice.MONOCHROME.paletteId, true)
+        ColourPalettes.forId(AppThemeChoice.VIOLET.paletteId, true)
     )
     val activeRoles: StateFlow<ThemePaletteRoles> = _activeRoles.asStateFlow()
+
+    private val _customAccentArgb = MutableStateFlow<Long?>(null)
+    val customAccentArgb: StateFlow<Long?> = _customAccentArgb.asStateFlow()
+    private val _customSecondaryArgb = MutableStateFlow<Long?>(null)
+    val customSecondaryArgb: StateFlow<Long?> = _customSecondaryArgb.asStateFlow()
+
+    /** Accent colour palette exposed for UI pickers (24 colours). */
+    val accentPalette: List<androidx.compose.ui.graphics.Color> = AccentColourPalette.colours
 
     /**
      * Pure resolution: SYSTEM follows the phone setting, LIGHT and DARK
@@ -376,6 +386,26 @@ object ThemeManager {
             _isDarkMode.value
         }
         _activeRoles.value = ColourPalettes.forId(_paletteChoice.value.paletteId, dark)
+    }
+
+    fun setCustomAccent(context: Context?, argb: Long?) {
+        _customAccentArgb.value = argb
+        context?.applicationContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit()
+            ?.putString(KEY_CUSTOM_ACCENT, argb?.toString())
+            ?.apply()
+        if (context != null) {
+            runCatching { com.example.widgets.GlassWidgetFlowTicker.updateAllWidgets(context) }
+        }
+    }
+
+    fun setCustomSecondary(context: Context?, argb: Long?) {
+        _customSecondaryArgb.value = argb
+        context?.applicationContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit()
+            ?.putString(KEY_CUSTOM_SECONDARY, argb?.toString())
+            ?.apply()
+        if (context != null) {
+            runCatching { com.example.widgets.GlassWidgetFlowTicker.updateAllWidgets(context) }
+        }
     }
 
     /** Persist choice and mode, refresh roles, and notify widgets via the ticker. */
@@ -415,8 +445,12 @@ object ThemeManager {
         _isDarkMode.value = savedDark
         _performanceMode.value = UserPreferencesRepository.getPerformanceMode(context)
         _paletteChoice.value = AppThemeChoice.entries.firstOrNull {
-            it.paletteId == p.getString(KEY_PALETTE_ID, AppThemeChoice.MONOCHROME.paletteId)
-        } ?: AppThemeChoice.MONOCHROME
+            it.paletteId == p.getString(KEY_PALETTE_ID, AppThemeChoice.VIOLET.paletteId)
+        } ?: AppThemeChoice.VIOLET
+        val savedAccent = p.getString(KEY_CUSTOM_ACCENT, null)
+        _customAccentArgb.value = savedAccent?.toLongOrNull()
+        val savedSecondary = p.getString(KEY_CUSTOM_SECONDARY, null)
+        _customSecondaryArgb.value = savedSecondary?.toLongOrNull()
         _themeMode.value = ThemeModeChoice.entries.firstOrNull {
             it.name == p.getString(KEY_THEME_MODE, ThemeModeChoice.SYSTEM.name)
         } ?: ThemeModeChoice.SYSTEM

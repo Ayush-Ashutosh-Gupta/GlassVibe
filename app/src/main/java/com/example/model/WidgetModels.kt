@@ -3,6 +3,7 @@ package com.example.model
 import androidx.compose.ui.graphics.Color
 import com.example.R
 import com.example.ui.theme.FontStyleOption
+import com.example.ui.theme.ColourPalettes
 
 enum class WidgetCategory(
     val title: String,
@@ -148,27 +149,21 @@ data class WidgetCustomization(
      */
     fun resolveTint(paletteId: String = this.paletteId, isDark: Boolean = isDarkGlass): GlassTint {
         val base = GlassTintPalettes.tints.getOrElse(tintIndex) { GlassTintPalettes.tints[0] }
-        val paletteAccent: Color? = when (paletteId) {
-            "ocean" -> if (isDark) Color(0xFF3FA9D8) else Color(0xFF14618F)
-            "sunset" -> if (isDark) Color(0xFFE8975A) else Color(0xFF9E5518)
-            "forest" -> if (isDark) Color(0xFF3FA97C) else Color(0xFF14764C)
-            "violet" -> if (isDark) Color(0xFFA06FE0) else Color(0xFF653AAB)
-            "" -> null
-            else -> if (isDark) Color(0xFFACACAC) else Color(0xFF535353)
-        }
         return when {
-            paletteAccent != null -> base.copy(
-                primaryColor = paletteAccent,
-                glowColor = paletteAccent,
-                liquidSecondaryColor = paletteAccent
-            )
             customAccentArgb != null -> {
-                // A saved custom accent wins verbatim in custom glass styles.
                 val raw = Color(customAccentArgb)
                 base.copy(
                     primaryColor = raw,
                     glowColor = raw,
                     liquidSecondaryColor = raw
+                )
+            }
+            paletteId.isNotBlank() -> {
+                val paletteAccent = ColourPalettes.forId(paletteId, isDark).accent
+                base.copy(
+                    primaryColor = paletteAccent,
+                    glowColor = paletteAccent,
+                    liquidSecondaryColor = paletteAccent
                 )
             }
             else -> base

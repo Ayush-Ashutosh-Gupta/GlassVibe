@@ -45,6 +45,7 @@ import com.example.ui.theme.icons.Speed
 import com.example.ui.theme.icons.Tune
 import com.example.ui.theme.icons.Vibration
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -88,6 +89,7 @@ import com.example.repository.AchievementsRepository
 import com.example.repository.GameProgressRepository
 import com.example.repository.UserPreferencesRepository
 import com.example.repository.WidgetCatalogRepository
+import com.example.widgets.toArgbInt
 import com.example.ui.components.AppleGlassCard
 import com.example.ui.components.GlassActionChip
 import com.example.ui.components.GlassSectionHeader
@@ -486,6 +488,79 @@ fun ProfileScreen(
                             color = palette.textSecondary,
                             fontSize = 11.sp
                         )
+                        Text(
+                            "Accent colour",
+                            color = palette.textPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("accent_colour_picker"),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ThemeManager.accentPalette.forEach { colour ->
+                                val selected = ThemeManager.customAccentArgb.value == colour.toArgbInt().toLong()
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(colour)
+                                        .border(if (selected) 2.5.dp else 1.dp, if (selected) palette.textPrimary else palette.cardBorder, CircleShape)
+                                        .clickable {
+                                            ThemeManager.setCustomAccent(context, colour.toArgbInt().toLong())
+                                            HapticHelper.click(context)
+                                        }
+                                        .testTag("accent_swatch")
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("accent_secondary_picker"),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ThemeManager.accentPalette.forEach { colour ->
+                                val selected = ThemeManager.customSecondaryArgb.value == colour.toArgbInt().toLong()
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(colour)
+                                        .border(if (selected) 2.dp else 1.dp, if (selected) palette.textPrimary else palette.cardBorder, CircleShape)
+                                        .clickable {
+                                            ThemeManager.setCustomSecondary(context, colour.toArgbInt().toLong())
+                                            HapticHelper.click(context)
+                                        }
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            var hexInput by remember { mutableStateOf("") }
+                            OutlinedTextField(
+                                value = hexInput,
+                                onValueChange = { hexInput = it },
+                                label = { Text("Custom hex") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f).testTag("custom_hex_input")
+                            )
+                            Button(onClick = {
+                                val cleaned = hexInput.trim().removePrefix("#").removePrefix("0x")
+                                val parsed = cleaned.toLongOrNull(16)
+                                if (parsed != null) {
+                                    val argb = if (cleaned.length <= 6) 0xFF000000L or parsed else parsed
+                                    ThemeManager.setCustomAccent(context, argb)
+                                    HapticHelper.click(context)
+                                }
+                            }) { Text("Apply") }
+                            TextButton(onClick = {
+                                ThemeManager.setCustomAccent(context, null)
+                                ThemeManager.setCustomSecondary(context, null)
+                                HapticHelper.click(context)
+                            }) { Text("Reset") }
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))

@@ -215,6 +215,8 @@ class MainActivity : ComponentActivity() {
             val isDarkMode by ThemeManager.isDarkMode.collectAsStateWithLifecycle()
             val currentPreset by ThemeManager.currentPreset.collectAsStateWithLifecycle()
             val paletteRoles by ThemeManager.activeRoles.collectAsStateWithLifecycle()
+            val customAccent by ThemeManager.customAccentArgb.collectAsStateWithLifecycle()
+            val customSecondary by ThemeManager.customSecondaryArgb.collectAsStateWithLifecycle()
             // Keep the stored roles in step with the phone setting in System mode.
             LaunchedEffect(systemDark, paletteRoles.paletteId) {
                 ThemeManager.refreshRoles(systemDark)
@@ -224,8 +226,8 @@ class MainActivity : ComponentActivity() {
 
             MyApplicationTheme(
                 darkTheme = effectiveDark,
-                primaryAccent = Color(activeTheme.primaryAccentArgb),
-                secondaryAccent = Color(activeTheme.secondaryAccentArgb),
+                primaryAccent = customAccent?.let { Color(it) } ?: Color(activeTheme.primaryAccentArgb),
+                secondaryAccent = customSecondary?.let { Color(it) } ?: Color(activeTheme.secondaryAccentArgb),
                 displayFont = activeTheme.displayFont,
                 bodyFont = activeTheme.bodyFont,
                 paletteRoles = effectiveRoles
