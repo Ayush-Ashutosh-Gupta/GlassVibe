@@ -9,7 +9,8 @@ import com.aagstudios.glassvibe.widgets.shared.SharedRenderMode
 import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
 
 /**
- * Entry point for every widget drawn by the iOS-style kit (clock, date and weather).
+ * Entry point for every widget drawn by the iOS-style kit (clock, date, weather, battery,
+ * system, storage, network and vitals).
  * Resolves the theme tokens once, dispatches to the per-widget layout and always stamps
  * the studio credit on top.
  */
@@ -34,6 +35,9 @@ object IosWidgetDrawer {
             IosWidgetRouting.isClock(id) -> IosClockWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isDate(id) -> IosDateWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isWeather(id) -> IosWeatherWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isBattery(id) -> IosBatteryWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isSystem(id) -> IosSystemWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isVitals(id) -> IosVitalsWidgets.draw(canvas, frame, id, customization, sysData)
             else -> Unit
         }
         IosKit.drawCredit(canvas, width.toFloat(), height.toFloat(), tokens)
