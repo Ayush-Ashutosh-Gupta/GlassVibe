@@ -95,10 +95,12 @@ class GlassWidgetActionReceiver : BroadcastReceiver() {
                 refreshSharedStateTargets(context, appWidgetId)
             }
             ACTION_TODO_NEXT -> {
-                val todos = UserPreferencesRepository.getTodos(context)
-                val next = todos.firstOrNull { !it.isDone } ?: todos.firstOrNull()
-                if (next != null) {
-                    UserPreferencesRepository.toggleTodo(context, next.id)
+                if (UserPreferencesRepository.hasSavedTodos(context)) {
+                    val todos = UserPreferencesRepository.getTodos(context)
+                    val next = todos.firstOrNull { !it.isDone } ?: todos.firstOrNull()
+                    if (next != null) {
+                        UserPreferencesRepository.toggleTodo(context, next.id)
+                    }
                 }
                 refreshSharedStateTargets(context, appWidgetId)
             }
@@ -119,7 +121,9 @@ class GlassWidgetActionReceiver : BroadcastReceiver() {
                 refreshSharedStateTargets(context, appWidgetId)
             }
             ACTION_TOGGLE_REMINDER -> {
-                UserPreferencesRepository.toggleReminder(context)
+                if (UserPreferencesRepository.getReminders(context).isNotEmpty()) {
+                    UserPreferencesRepository.toggleReminder(context)
+                }
                 refreshSharedStateTargets(context, appWidgetId)
             }
             ACTION_MEDIA_PREV, ACTION_MEDIA_PLAY_PAUSE, ACTION_MEDIA_NEXT -> {

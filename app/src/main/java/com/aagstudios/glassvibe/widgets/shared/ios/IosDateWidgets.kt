@@ -8,7 +8,7 @@ import com.aagstudios.glassvibe.utils.RealSystemDataState
 import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
 import kotlin.math.min
 
-/** Four independent iOS-style date / calendar / countdown layouts. */
+/** iOS-style countdown layout; calendar layouts live in IosCalendarWidgets. */
 object IosDateWidgets {
 
     fun draw(
@@ -19,9 +19,6 @@ object IosDateWidgets {
         sysData: RealSystemDataState
     ) {
         when (widgetId) {
-            "cal_month_grid" -> drawMonthGrid(canvas, frame, customization, sysData)
-            "cal_daily_agenda" -> drawDailyAgenda(canvas, frame, customization, sysData)
-            "cal_upcoming_events" -> drawUpcomingEvents(canvas, frame, customization, sysData)
             "prod_countdown_event" -> drawCountdownEvent(canvas, frame, customization, sysData)
         }
     }

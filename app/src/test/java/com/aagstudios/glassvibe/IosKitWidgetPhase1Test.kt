@@ -62,7 +62,7 @@ class IosKitWidgetPhase1Test {
         "clock_countdown", "clock_editorial", "clock_minimal_calendar"
     )
     private val expectedDates = listOf(
-        "cal_month_grid", "cal_daily_agenda", "cal_upcoming_events", "prod_countdown_event"
+        "prod_countdown_event"
     )
     private val expectedWeather = listOf(
         "weather_minimal", "weather_detailed", "weather_hourly", "weather_weekly",
@@ -76,10 +76,13 @@ class IosKitWidgetPhase1Test {
         assertEquals(expectedDates.toSet(), IosWidgetRouting.DATE_IDS)
         assertEquals(expectedWeather.toSet(), IosWidgetRouting.WEATHER_IDS)
         val all = expectedClocks + expectedDates + expectedWeather
-        assertEquals(27, all.toSet().size)
+        assertEquals(24, all.toSet().size)
         val phase2 = IosWidgetRouting.BATTERY_IDS + IosWidgetRouting.SYSTEM_IDS + IosWidgetRouting.VITALS_IDS
         assertEquals(16, phase2.size)
-        assertEquals(all.toSet() + phase2, IosWidgetRouting.ALL_IDS)
+        val phase3 = IosWidgetRouting.CALENDAR_IDS + IosWidgetRouting.PRODUCTIVITY_IDS
+        assertEquals(12, phase3.size)
+        assertEquals(all.toSet() + phase2 + phase3, IosWidgetRouting.ALL_IDS)
+        assertEquals(52, IosWidgetRouting.ALL_IDS.size)
         for (id in all) {
             assertTrue("$id missing from catalog", WidgetCatalogRepository.allWidgets.any { it.id == id })
             assertTrue("$id must force full canvas", IosWidgetRouting.forceFullCanvas(id))
@@ -201,7 +204,7 @@ class IosKitWidgetPhase1Test {
             assertEquals("$w weather cadence", IosWidgetUpdateScheduler.Cadence.HALF_HOUR, IosWidgetUpdateScheduler.cadenceFor(w))
         }
         for (id in expectedClocks + expectedDates) {
-            if (id in setOf("clock_analog_glass", "clock_countdown", "prod_countdown_event", "cal_month_grid")) continue
+            if (id in setOf("clock_analog_glass", "clock_countdown", "prod_countdown_event")) continue
             assertEquals("$id cadence", IosWidgetUpdateScheduler.Cadence.MINUTE, IosWidgetUpdateScheduler.cadenceFor(id))
         }
         assertNull(IosWidgetUpdateScheduler.cadenceFor("prod_pomodoro"))

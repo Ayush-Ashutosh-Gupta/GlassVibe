@@ -90,6 +90,13 @@ data class TodoItem(
     val title: String get() = text
 }
 
+data class ReminderEntry(
+    val id: String,
+    val title: String,
+    val dueAtMs: Long = 0L,
+    val isDone: Boolean = false
+)
+
 data class HabitEntry(
     val id: String,
     val title: String,
@@ -146,6 +153,11 @@ data class ProductivitySnapshot(
     val hasActivityPermission: Boolean = false,
     val reminderTitle: String = "Evening design review at 6:00 PM",
     val reminderDone: Boolean = false,
+    val hasNote: Boolean = false,
+    val hasTodos: Boolean = false,
+    val hasReminder: Boolean = false,
+    val isNotePinned: Boolean = false,
+    val reminders: List<ReminderEntry> = emptyList(),
     val personalCard: PersonalCardInfo = PersonalCardInfo()
 ) {
     val waterMl: Int get() = waterMlToday

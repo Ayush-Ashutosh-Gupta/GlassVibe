@@ -58,6 +58,9 @@ import com.aagstudios.glassvibe.ui.components.GlassActionChip
 import com.aagstudios.glassvibe.ui.components.GlassTokens
 import com.aagstudios.glassvibe.ui.components.appleGlassSurface
 import com.aagstudios.glassvibe.ui.components.tabular
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import com.aagstudios.glassvibe.ui.screens.GlassUiPalette
 import com.aagstudios.glassvibe.ui.screens.rememberGlassUiPalette
 import com.aagstudios.glassvibe.utils.RealSystemDataProvider
@@ -208,8 +211,9 @@ fun WidgetContextualDataEditor(widget: WidgetItem) {
                 }
             }
 
-            widget.id == "prod_quick_notes" -> {
+            widget.id == "prod_quick_notes" || widget.id == "prod_note_card" || widget.id == "prod_pinned_note" -> {
                 var noteText by remember { mutableStateOf(UserPreferencesRepository.getQuickNote(context)) }
+                var notePinned by remember { mutableStateOf(UserPreferencesRepository.getNotePinned(context)) }
                 OutlinedTextField(
                     value = noteText,
                     onValueChange = {
@@ -221,9 +225,28 @@ fun WidgetContextualDataEditor(widget: WidgetItem) {
                     modifier = Modifier.fillMaxWidth(),
                     colors = studioFieldColors(palette)
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Pin note", color = palette.textPrimary, fontSize = 12.sp)
+                    Switch(
+                        checked = notePinned,
+                        onCheckedChange = {
+                            notePinned = it
+                            UserPreferencesRepository.saveNotePinned(context, it)
+                            GlassWidgetFlowTicker.updateAllWidgets(context)
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = palette.primaryAccent
+                        )
+                    )
+                }
             }
 
-            widget.id == "prod_todo" -> {
+            widget.id == "prod_todo" || widget.id == "prod_next_task" -> {
                 var newTask by remember { mutableStateOf("") }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -391,40 +414,95 @@ fun WidgetContextualDataEditor(widget: WidgetItem) {
                 }
             }
 
-            widget.id == "prod_reminder_card" -> {
-                val cur = remember { UserPreferencesRepository.getReminder(context) }
-                var reminderTitle by remember { mutableStateOf(cur.first) }
-                var reminderDone by remember { mutableStateOf(cur.second) }
-                OutlinedTextField(
-                    value = reminderTitle,
-                    onValueChange = {
-                        reminderTitle = it
-                        UserPreferencesRepository.saveReminder(context, it, reminderDone)
-                        GlassWidgetFlowTicker.updateAllWidgets(context)
-                    },
-                    label = { Text("Reminder Title", fontSize = 11.sp) },
-                    singleLine = true,
+            widget.id == "prod_reminder_card" || widget.id == "prod_reminder_list" -> {
+                var reminders by remember { mutableStateOf(UserPreferencesRepository.getReminders(context)) }
+                var reminderTitle by remember { mutableStateOf("") }
+                var reminderTime by remember { mutableStateOf("18:00") }
+                val dueFormat = remember { SimpleDateFormat("EEE h:mm a", Locale.getDefault()) }
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = studioFieldColors(palette)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Mark reminder completed", color = palette.textPrimary, fontSize = 12.sp)
-                    Switch(
-                        checked = reminderDone,
-                        onCheckedChange = {
-                            reminderDone = it
-                            UserPreferencesRepository.saveReminder(context, reminderTitle, it)
-                            GlassWidgetFlowTicker.updateAllWidgets(context)
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = palette.primaryAccent
+                    reminders.take(6).forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.title,
+                                    color = palette.textPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = if (item.dueAtMs > 0L) dueFormat.format(java.util.Date(item.dueAtMs)) else "No time set",
+                                    color = palette.textSecondary,
+                                    fontSize = 10.sp
+                                )
+                            }
+                            Switch(
+                                checked = item.isDone,
+                                onCheckedChange = {
+                                    UserPreferencesRepository.toggleReminder(context, item.id)
+                                    reminders = UserPreferencesRepository.getReminders(context)
+                                    GlassWidgetFlowTicker.updateAllWidgets(context)
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = palette.primaryAccent
+                                )
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    val remaining = UserPreferencesRepository.getReminders(context)
+                                        .filterNot { it.id == item.id || (item.id == "legacy" && it.id == "legacy") }
+                                    UserPreferencesRepository.saveReminders(context, remaining)
+                                    reminders = UserPreferencesRepository.getReminders(context)
+                                    GlassWidgetFlowTicker.updateAllWidgets(context)
+                                },
+                                shape = RoundedCornerShape(GlassTokens.RadiusControl),
+                                border = BorderStroke(GlassTokens.ThinStroke, palette.cardBorder)
+                            ) { Text("Remove", color = palette.textSecondary, fontSize = 10.sp) }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = reminderTitle,
+                            onValueChange = { reminderTitle = it },
+                            label = { Text("Reminder Title", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                            colors = studioFieldColors(palette)
                         )
-                    )
+                        OutlinedTextField(
+                            value = reminderTime,
+                            onValueChange = { reminderTime = it },
+                            label = { Text("HH:mm", fontSize = 11.sp) },
+                            singleLine = true,
+                            modifier = Modifier.width(88.dp),
+                            colors = studioFieldColors(palette)
+                        )
+                        IconButton(
+                            modifier = Modifier.size(48.dp),
+                            onClick = {
+                                if (reminderTitle.isNotBlank()) {
+                                    val due = parseReminderTime(reminderTime)
+                                    UserPreferencesRepository.addReminder(context, reminderTitle, due)
+                                    reminderTitle = ""
+                                    reminders = UserPreferencesRepository.getReminders(context)
+                                    GlassWidgetFlowTicker.updateAllWidgets(context)
+                                }
+                            }
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = "Add reminder", tint = palette.primaryAccent)
+                        }
+                    }
                 }
             }
 
@@ -449,3 +527,20 @@ private fun studioFieldColors(palette: GlassUiPalette) = OutlinedTextFieldDefaul
     unfocusedLabelColor = palette.textSecondary,
     cursorColor = palette.primaryAccent
 )
+
+private fun parseReminderTime(raw: String): Long {
+    val match = Regex("^(\\d{1,2}):(\\d{2})$").find(raw.trim()) ?: return 0L
+    val hour = match.groupValues[1].toIntOrNull() ?: return 0L
+    val minute = match.groupValues[2].toIntOrNull() ?: return 0L
+    if (hour !in 0..23 || minute !in 0..59) return 0L
+    val nowMs = System.currentTimeMillis()
+    val cal = Calendar.getInstance().apply {
+        timeInMillis = nowMs
+        set(Calendar.HOUR_OF_DAY, hour)
+        set(Calendar.MINUTE, minute)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    if (cal.timeInMillis <= nowMs) cal.add(Calendar.DAY_OF_YEAR, 1)
+    return cal.timeInMillis
+}

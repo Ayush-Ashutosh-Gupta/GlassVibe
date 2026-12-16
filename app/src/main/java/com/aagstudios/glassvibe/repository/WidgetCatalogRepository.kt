@@ -614,7 +614,7 @@ object WidgetCatalogRepository {
         )
 
         // ============================================================
-        // E. CALENDAR & PRODUCTIVITY (10 distinct designs)
+        // E. CALENDAR & PRODUCTIVITY (19 distinct designs)
         // ============================================================
         add(
             WidgetItem(
@@ -814,6 +814,102 @@ object WidgetCatalogRepository {
                     tintIndex = 4,
                     secondaryTintIndex = 2,
                     fontStyle = FontStyleOption.MONO_TECH
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "cal_today_card",
+                title = "Today Date Card",
+                category = WidgetCategory.CALENDAR,
+                description = "Large frosted today card with weekday, day number and event count.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("calendar", "today", "date", "day"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.FROSTED,
+                    tintIndex = 1,
+                    secondaryTintIndex = 3
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "cal_week_strip",
+                title = "Week Strip",
+                category = WidgetCategory.CALENDAR,
+                description = "Seven-day strip with today highlighted and event dots.",
+                sizeType = WidgetSizeType.WIDE_4x1,
+                isNewRelease = true,
+                tags = listOf("calendar", "week", "strip", "days"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.CRYSTAL,
+                    tintIndex = 3,
+                    secondaryTintIndex = 1
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "prod_next_task",
+                title = "Next Task Tile",
+                category = WidgetCategory.CALENDAR,
+                description = "Compact next-task tile with progress count and one-tap complete.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("todo", "task", "next", "checklist"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.FROSTED,
+                    tintIndex = 2,
+                    secondaryTintIndex = 1
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "prod_note_card",
+                title = "Glass Note Card",
+                category = WidgetCategory.CALENDAR,
+                description = "Single paper-like glass note card with clean typography and empty state.",
+                sizeType = WidgetSizeType.MEDIUM_4x2,
+                isNewRelease = true,
+                tags = listOf("note", "memo", "paper", "glass"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.FROSTED,
+                    tintIndex = 0,
+                    secondaryTintIndex = 4
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "prod_pinned_note",
+                title = "Pinned Note",
+                category = WidgetCategory.CALENDAR,
+                description = "Wide pinned note with pin marker and the latest saved note text.",
+                sizeType = WidgetSizeType.WIDE_4x1,
+                isNewRelease = true,
+                tags = listOf("note", "pinned", "memo", "latest"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.CRYSTAL,
+                    tintIndex = 4,
+                    secondaryTintIndex = 2
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "prod_reminder_list",
+                title = "Reminders List",
+                category = WidgetCategory.CALENDAR,
+                description = "Upcoming reminders with relative time and a clear overdue accent.",
+                sizeType = WidgetSizeType.MEDIUM_4x2,
+                isNewRelease = true,
+                tags = listOf("reminder", "list", "upcoming", "overdue"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.FROSTED,
+                    tintIndex = 3,
+                    secondaryTintIndex = 2
                 )
             )
         )

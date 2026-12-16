@@ -188,7 +188,7 @@ class MakeoverHomeScreenProofTest {
     @Test
     fun `every widget has a real home-screen provider for its category`() {
         val widgets = WidgetCatalogRepository.allWidgets
-        assertEquals(105, widgets.size)
+        assertEquals(111, widgets.size)
         val categoriesWithWidgets = widgets.map { it.category }.toSet()
         val failures = mutableListOf<String>()
         fun intAttr(text: String, key: String): Int =
