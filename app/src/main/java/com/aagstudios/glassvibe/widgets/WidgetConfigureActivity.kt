@@ -58,6 +58,7 @@ import com.aagstudios.glassvibe.model.WidgetItem
 import com.aagstudios.glassvibe.physics.LiquidPhysicsState
 import com.aagstudios.glassvibe.repository.WidgetCatalogRepository
 import com.aagstudios.glassvibe.ui.components.WidgetRenderer
+import com.aagstudios.glassvibe.ui.screens.rememberGlassUiPalette
 import com.aagstudios.glassvibe.ui.theme.MyApplicationTheme
 import com.aagstudios.glassvibe.ui.theme.ThemeManager
 import com.aagstudios.glassvibe.utils.rememberLiveSystemData
@@ -124,6 +125,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                 displayFont = activeTheme.displayFont,
                 bodyFont = activeTheme.bodyFont
             ) {
+                val palette = rememberGlassUiPalette()
                 var selectedCategory by remember { mutableStateOf(initialWidget.category) }
                 var selectedWidget by remember { mutableStateOf(initialWidget) }
                 var customization by remember { mutableStateOf(initialCustom) }
@@ -139,7 +141,11 @@ class WidgetConfigureActivity : ComponentActivity() {
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color(0xFF070707), Color(0xFF171717), Color(0xFF212121))
+                                listOf(
+                                    Color(activeTheme.backgroundTopArgb),
+                                    Color(activeTheme.backgroundMidArgb),
+                                    Color(activeTheme.backgroundBottomArgb)
+                                )
                             )
                         ),
                     color = Color.Transparent
@@ -167,7 +173,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 )
                                 Text(
                                     text = "Each widget saves independently",
-                                    color = Color(0xFF9C9C9C),
+                                    color = palette.textSecondary,
                                     fontSize = 12.sp
                                 )
                             }
@@ -182,8 +188,8 @@ class WidgetConfigureActivity : ComponentActivity() {
                                     .fillMaxWidth()
                                     .padding(bottom = 8.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFF3A3A3A))
-                                    .border(1.dp, Color(0xFF777777), RoundedCornerShape(12.dp))
+                                    .background(palette.chipSurface)
+                                    .border(1.dp, palette.secondaryAccent, RoundedCornerShape(12.dp))
                                     .padding(10.dp)
                             ) {
                                 Text(
@@ -217,7 +223,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                         Spacer(modifier = Modifier.height(12.dp))
 
                         // Style Presets Strip
-                        Text("QUICK GLASS PRESET", color = Color(0xFFA1A1A1), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("QUICK GLASS PRESET", color = palette.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(
                             modifier = Modifier
@@ -230,8 +236,8 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isSel) Color(0xFF656565).copy(alpha = 0.4f) else Color(0xFF282828))
-                                        .border(1.dp, if (isSel) Color(0xFF9C9C9C) else Color(0xFF3F3F3F), RoundedCornerShape(12.dp))
+                                        .background(if (isSel) palette.primaryAccent.copy(alpha = 0.4f) else palette.chipSurface)
+                                        .border(1.dp, if (isSel) palette.primaryAccent else palette.cardBorder, RoundedCornerShape(12.dp))
                                         .clickable {
                                             customization = preset.customization.copy(
                                                 sizeOverride = customization.sizeOverride,
@@ -283,7 +289,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(if (active) Color(0xFF656565) else Color(0xFF282828))
+                                        .background(if (active) palette.primaryAccent else palette.chipSurface)
                                         .clickable { selectedCategory = cat }
                                         .padding(horizontal = 10.dp, vertical = 6.dp)
                                 ) {
@@ -306,8 +312,8 @@ class WidgetConfigureActivity : ComponentActivity() {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(14.dp))
-                                        .background(if (active) Color(0xFF656565).copy(alpha = 0.25f) else Color(0xFF181818))
-                                        .border(1.dp, if (active) Color(0xFF9C9C9C) else Color(0xFF282828), RoundedCornerShape(14.dp))
+                                        .background(if (active) palette.primaryAccent.copy(alpha = 0.25f) else palette.cardSurface)
+                                        .border(1.dp, if (active) palette.primaryAccent else palette.cardBorder, RoundedCornerShape(14.dp))
                                         .clickable {
                                             selectedWidget = item
                                             customization = item.defaultCustomization.copy(
@@ -323,10 +329,10 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(item.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                        Text(item.description, color = Color(0xFFA1A1A1), fontSize = 11.sp, maxLines = 1)
+                                        Text(item.description, color = palette.textSecondary, fontSize = 11.sp, maxLines = 1)
                                     }
                                     if (active) {
-                                        Icon(Icons.Default.Check, contentDescription = "Selected", tint = Color(0xFF9C9C9C))
+                                        Icon(Icons.Default.Check, contentDescription = "Selected", tint = palette.primaryAccent)
                                     }
                                 }
                             }
@@ -343,7 +349,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 .fillMaxWidth()
                                 .padding(vertical = 12.dp)
                                 .height(50.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF656565)),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent),
                             shape = RoundedCornerShape(16.dp)
                         ) {
                             Text("Save & Place Widget", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)

@@ -370,7 +370,7 @@ fun WidgetContextualDataEditor(widget: WidgetItem) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(savedNote, color = Color(0xFF808080), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text(savedNote, color = palette.secondaryAccent, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     Button(
                         onClick = {
                             UserPreferencesRepository.savePersonalCard(

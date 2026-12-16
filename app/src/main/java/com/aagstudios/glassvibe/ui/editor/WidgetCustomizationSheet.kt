@@ -100,8 +100,8 @@ import com.aagstudios.glassvibe.widgets.shared.WidgetCapabilitySpec
 import java.util.Locale
 
 private val CustomAccentSwatches = listOf(
-    0xFF9C9C9CL, 0xFFA1A1A1L, 0xFF9D9D9DL, 0xFFA0A0A0L,
-    0xFFA1A1A1L, 0xFF9D9D9DL, 0xFFBFBFBFL, 0xFFFFFFFFL
+    0xFF8B5CF6L, 0xFF38BDF8L, 0xFFF472B6L, 0xFFFBBF24L,
+    0xFF34D399L, 0xFF60A5FAL, 0xFFFB7185L, 0xFFFFFFFFL
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -201,7 +201,7 @@ fun WidgetCustomizationSheet(
                     GlassIconButton(
                         icon = if (isFavorite) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                         contentDescription = "Save Favorite",
-                        accent = if (isFavorite) Color(0xFFA7A7A7) else palette.textSecondary,
+                        accent = if (isFavorite) palette.primaryAccent else palette.textSecondary,
                         onClick = {
                             onToggleFavorite()
                             HapticHelper.click(context)
@@ -336,7 +336,7 @@ fun WidgetCustomizationSheet(
             }
 
             saveFeedback?.let { (isOk, msg) ->
-                val bannerAccent = if (isOk) Color(0xFF808080) else Color(0xFF777777)
+                val bannerAccent = if (isOk) palette.secondaryAccent else palette.primaryAccent
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -420,14 +420,14 @@ fun WidgetCustomizationSheet(
                             .weight(1f)
                             .height(48.dp)
                             .testTag("save_instance_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF666666)),
+                        colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent),
                         shape = RoundedCornerShape(GlassTokens.RadiusControl)
                     ) {
-                        Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Check, contentDescription = null, tint = if (palette.isDark) Color.Black else Color.White, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Update Widget #$editingAppWidgetId",
-                            color = Color.White,
+                            color = if (palette.isDark) Color.Black else Color.White,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             style = LocalTextStyle.current.tabular()
@@ -602,7 +602,7 @@ private fun GlassStyleAndPresetsTab(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Delete preset ${preset.name}",
-                            tint = Color(0xFF777777),
+                            tint = palette.textSecondary,
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -658,8 +658,8 @@ private fun GlassStyleAndPresetsTab(
                             HapticHelper.splash(context)
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF656565))
-                ) { Text("Save", color = Color.White, fontWeight = FontWeight.Bold) }
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent)
+                ) { Text("Save", color = if (palette.isDark) Color.Black else Color.White, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { showSaveDialog = false }) {
@@ -700,7 +700,7 @@ private fun GlassStyleAndPresetsTab(
                         )
                     )
                     renameError?.let { err ->
-                        Text(err, color = Color(0xFF777777), fontSize = 11.sp)
+                        Text(err, color = palette.primaryAccent, fontSize = 11.sp)
                     }
                 }
             },
@@ -719,8 +719,8 @@ private fun GlassStyleAndPresetsTab(
                             renameError = "Enter a unique preset name."
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF656565))
-                ) { Text("Rename", color = Color.White, fontWeight = FontWeight.Bold) }
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent)
+                ) { Text("Rename", color = if (palette.isDark) Color.Black else Color.White, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { renameSourceName = null }) {

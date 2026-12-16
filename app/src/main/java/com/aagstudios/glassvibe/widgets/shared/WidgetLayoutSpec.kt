@@ -160,18 +160,34 @@ data class WidgetVisualTokens(
                 .let { s -> blendColors(tint.liquidSecondaryColor.toArgbInt(), s, 0.35f) }
 
             val isDark = customization.isDarkGlass
-            val paletteRoles = if (customization.paletteId.isNotEmpty()) {
-                com.aagstudios.glassvibe.ui.theme.ColourPalettes.forId(customization.paletteId, isDark)
+            val effectivePaletteId = customization.paletteId.ifBlank {
+                com.aagstudios.glassvibe.ui.theme.ThemeManager.paletteChoice.value.paletteId
+            }
+            val paletteRoles = if (effectivePaletteId.isNotBlank()) {
+                com.aagstudios.glassvibe.ui.theme.ColourPalettes.forId(effectivePaletteId, isDark)
             } else null
             val fgPrimary = paletteRoles?.textPrimary?.toArgbInt()
-                ?: if (isDark) Color.rgb(250, 250, 250) else Color.rgb(23, 23, 23)
+                ?: if (isDark) Color.rgb(244, 239, 252) else Color.rgb(34, 23, 52)
             val fgSecondary = paletteRoles?.textPrimary?.copy(alpha = 0.84f)?.toArgbInt()
-                ?: if (isDark) Color.argb(215, 231, 231, 231) else Color.argb(215, 40, 40, 40)
+                ?: if (isDark) Color.argb(215, 228, 220, 242) else Color.argb(215, 56, 44, 78)
             val fgMuted = paletteRoles?.textSecondary?.copy(alpha = 0.65f)?.toArgbInt()
-                ?: if (isDark) Color.argb(165, 211, 211, 211) else Color.argb(165, 83, 83, 83)
-            val pillSurface = if (isDark) Color.argb(48, 255, 255, 255) else Color.argb(42, 23, 23, 23)
-            val pillBorder = if (isDark) Color.argb(72, 255, 255, 255) else Color.argb(65, 23, 23, 23)
-            val cardInner = if (isDark) Color.argb(38, 23, 23, 23) else Color.argb(46, 255, 255, 255)
+                ?: if (isDark) Color.argb(165, 190, 178, 210) else Color.argb(165, 100, 86, 126)
+            val accentInt = paletteRoles?.accent?.toArgbInt() ?: primary
+            val pillSurface = paletteRoles?.let {
+                blendColors(accentInt, it.surfaceVariant.toArgbInt(), if (isDark) 0.78f else 0.82f)
+                    .let { c -> Color.argb(if (isDark) 58 else 46, Color.red(c), Color.green(c), Color.blue(c)) }
+            } ?: if (isDark) Color.argb(48, 210, 190, 255) else Color.argb(42, 90, 60, 150)
+            val pillBorder = paletteRoles?.let {
+                Color.argb(if (isDark) 96 else 84, Color.red(accentInt), Color.green(accentInt), Color.blue(accentInt))
+            } ?: if (isDark) Color.argb(72, 180, 150, 255) else Color.argb(65, 110, 80, 180)
+            val cardInner = paletteRoles?.let {
+                Color.argb(
+                    if (isDark) 30 else 44,
+                    Color.red(accentInt),
+                    Color.green(accentInt),
+                    Color.blue(accentInt)
+                )
+            } ?: if (isDark) Color.argb(38, 23, 23, 23) else Color.argb(46, 255, 255, 255)
 
             return WidgetVisualTokens(
                 fgPrimary = fgPrimary,

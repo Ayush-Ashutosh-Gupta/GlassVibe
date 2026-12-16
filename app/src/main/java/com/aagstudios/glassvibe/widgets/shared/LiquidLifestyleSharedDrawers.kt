@@ -344,7 +344,7 @@ object LiquidLifestyleSharedDrawers {
                     SharedIconDrawer.drawGlassSubCard(canvas, rect, unit * 0.06f, tokens, if (idx == 0) tokens.glowTint else null, idx == 0)
                     val sp = Paint(subPaint).apply { textAlign = Paint.Align.LEFT; textSize = (unit * 0.068f).coerceIn(8f, 14f) }
                     val pp = Paint(titlePaint).apply { textAlign = Paint.Align.LEFT; textSize = (unit * (if (coins.size == 1) 0.18f else 0.092f) * tokens.textScale).coerceIn(9.5f, 32f) }
-                    val trendColor = if (chg >= 0) Color.rgb(157, 157, 157) else Color.rgb(153, 153, 153)
+                    val trendColor = if (chg >= 0) Color.rgb(52, 211, 153) else Color.rgb(251, 113, 133)
                     val cp = Paint(accentPaint).apply {
                         textAlign = Paint.Align.LEFT
                         textSize = (unit * 0.068f).coerceIn(8f, 14f)

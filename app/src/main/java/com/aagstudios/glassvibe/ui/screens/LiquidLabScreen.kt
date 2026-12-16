@@ -163,7 +163,7 @@ fun LiquidLabScreen(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text("Liquid Physics Lab", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                        Text("60 FPS Fixed-Timestep Sensor Fusion", color = Color(0xFF9D9D9D), fontSize = 11.sp)
+                        Text("60 FPS Fixed-Timestep Sensor Fusion", color = palette.textSecondary, fontSize = 11.sp)
                     }
                 }
 
@@ -249,7 +249,7 @@ fun LiquidLabScreen(
                                 )
                                 Text(
                                     text = if (livePhysics.isUpsideDown) "Gravity: INVERTED" else "Gravity: NORMAL",
-                                    color = if (livePhysics.isUpsideDown) Color(0xFF999999) else currentTint.glowColor,
+                                    color = if (livePhysics.isUpsideDown) palette.textSecondary else currentTint.glowColor,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -269,7 +269,7 @@ fun LiquidLabScreen(
                         HapticHelper.splash(context)
                         liquidViewModel.injectSplash(18f, 0.5f)
                     })
-                    GlassActionChip("Invert 180°", accent = Color(0xFF9C9C9C), onClick = {
+                    GlassActionChip("Invert 180°", accent = palette.secondaryAccent, onClick = {
                         HapticHelper.splash(context)
                         liquidViewModel.setSensorPhysicsEnabled(false)
                         liquidViewModel.setManualTilt(if (kotlin.math.abs(manualTilt) > 90f) 0f else 180f)
@@ -294,7 +294,7 @@ fun LiquidLabScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Fluid Viscosity Selector
-                Text("FLUID VISCOSITY", color = Color(0xFFA1A1A1), fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
+                Text("FLUID VISCOSITY", color = palette.textSecondary, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FluidViscosity.entries.forEach { v ->
@@ -313,7 +313,7 @@ fun LiquidLabScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Theme Presets Row
-                Text("THEME PRESET", color = Color(0xFFA1A1A1), fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
+                Text("THEME PRESET", color = palette.textSecondary, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemeManager.presets.forEach { preset ->
@@ -333,7 +333,7 @@ fun LiquidLabScreen(
                 Spacer(modifier = Modifier.height(14.dp))
 
                 // Vessel & Palette Selectors
-                Text("VESSEL SHAPE", color = Color(0xFFA1A1A1), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text("VESSEL SHAPE", color = palette.textSecondary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     vessels.forEachIndexed { idx, (title, _) ->
@@ -372,13 +372,13 @@ fun LiquidLabScreen(
                 AppleGlassCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = GlassTokens.RadiusCard,
-                    accentTint = Color(0xFF9C9C9C),
+                    accentTint = palette.secondaryAccent,
                     elevation = 4.dp
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Sensors, contentDescription = null, tint = Color(0xFF9C9C9C))
+                                Icon(Icons.Default.Sensors, contentDescription = null, tint = palette.secondaryAccent)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column {
                                     Text("Hardware Sensor Fusion", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -391,7 +391,7 @@ fun LiquidLabScreen(
                                     liquidViewModel.setSensorPhysicsEnabled(it)
                                     HapticHelper.click(context)
                                 },
-                                colors = SwitchDefaults.colors(checkedThumbColor = Color(0xFF9C9C9C), checkedTrackColor = Color(0xFF656565))
+                                colors = SwitchDefaults.colors(checkedThumbColor = palette.secondaryAccent, checkedTrackColor = palette.primaryAccent.copy(alpha = 0.5f))
                             )
                         }
 
@@ -431,8 +431,9 @@ fun LiquidLabScreen(
 
 @Composable
 private fun LiquidLabTiltBadge(physicsState: androidx.compose.runtime.State<LiquidPhysicsState>) {
+    val palette = rememberGlassUiPalette()
     val live = physicsState.value
-    val tiltBadgeColor = if (live.isUpsideDown) Color(0xFF999999) else Color(0xFF9D9D9D)
+    val tiltBadgeColor = if (live.isUpsideDown) palette.secondaryAccent else palette.primaryAccent
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(GlassTokens.RadiusPill))

@@ -193,7 +193,7 @@ fun ColorMixingLabGame(controller: GameController) {
                 text = "Target Match ≥ $requiredMatchPct% • Current: $matchPct%",
                 style = MaterialTheme.typography.titleMedium.tabular(),
                 fontWeight = FontWeight.Bold,
-                color = if (matchPct >= requiredMatchPct) Color(0xFF808080) else palette.textPrimary
+                color = if (matchPct >= requiredMatchPct) Color(0xFF34D399) else palette.textPrimary
             )
             Text(
                 text = feedbackBanner,
@@ -244,10 +244,10 @@ fun ColorMixingLabGame(controller: GameController) {
                     val onDec: () -> Unit
                 )
                 val controls = listOf(
-                    DyeControl("Cyan", dropsC, Color(0xFF858585), Color.White, { dropsC++ }, { if (dropsC > 0) dropsC-- }),
-                    DyeControl("Mag", dropsM, Color(0xFF828282), Color.White, { dropsM++ }, { if (dropsM > 0) dropsM-- }),
-                    DyeControl("Yel", dropsY, Color(0xFFB0B0B0), Color.Black, { dropsY++ }, { if (dropsY > 0) dropsY-- }),
-                    DyeControl("Clr", dropsW, Color(0xFF727272), Color.White, { dropsW++ }, { if (dropsW > 0) dropsW-- })
+                    DyeControl("Cyan", dropsC, Color(0xFF06B6D4), Color.White, { dropsC++ }, { if (dropsC > 0) dropsC-- }),
+                    DyeControl("Mag", dropsM, Color(0xFFEC4899), Color.White, { dropsM++ }, { if (dropsM > 0) dropsM-- }),
+                    DyeControl("Yel", dropsY, Color(0xFFFACC15), Color.Black, { dropsY++ }, { if (dropsY > 0) dropsY-- }),
+                    DyeControl("Clr", dropsW, Color(0xFFA855F7), Color.White, { dropsW++ }, { if (dropsW > 0) dropsW-- })
                 )
                 controls.forEach { d ->
                     Surface(
@@ -417,7 +417,7 @@ fun WaterRippleGame(controller: GameController) {
                 .background(if (palette.isDark) Color(0xFF222222).copy(alpha = 0.65f) else Color(0xFF2F2F2F))
                 .border(
                     1.dp,
-                    Color(0xFFA1A1A1).copy(alpha = if (palette.isDark) 0.28f else 0.36f),
+                    Color(0xFF38BDF8).copy(alpha = if (palette.isDark) 0.28f else 0.36f),
                     RoundedCornerShape(24.dp)
                 )
                 .onSizeChanged { canvasSize = it }
@@ -440,14 +440,14 @@ fun WaterRippleGame(controller: GameController) {
             val scale = size.minDimension
             targets.forEach { t ->
                 val center = Offset(t.x * size.width, t.y * size.height)
-                val clr = if (t.hit) Color(0xFF9D9D9D) else Color(0xFFA1A1A1)
+                val clr = if (t.hit) Color(0xFF34D399) else Color(0xFF38BDF8)
                 drawCircle(clr.copy(alpha = 0.35f), radius = 16.dp.toPx(), center = center)
                 drawCircle(clr, radius = 16.dp.toPx(), center = center, style = Stroke(3.dp.toPx()))
                 drawCircle(Color.White.copy(alpha = 0.7f), radius = 4.dp.toPx(), center = center)
             }
             ripples.forEach { rp ->
                 val center = Offset(rp.x * size.width, rp.y * size.height)
-                drawCircle(Color(0xFFC3C3C3).copy(alpha = rp.alpha), radius = rp.radius * scale, center = center, style = Stroke(3.5.dp.toPx()))
+                drawCircle(Color(0xFFE0F2FE).copy(alpha = rp.alpha), radius = rp.radius * scale, center = center, style = Stroke(3.5.dp.toPx()))
                 drawCircle(Color.White.copy(alpha = rp.alpha * 0.5f), radius = (rp.radius * scale - 10f).coerceAtLeast(1f), center = center, style = Stroke(1.5.dp.toPx()))
             }
         }
@@ -499,14 +499,14 @@ fun LiquidBalanceGame(controller: GameController) {
                         text = "$pct%",
                         style = MaterialTheme.typography.titleSmall.tabular(),
                         fontWeight = FontWeight.Bold,
-                        color = if (inBand) Color(0xFF808080) else palette.textPrimary
+                        color = if (inBand) Color(0xFF34D399) else palette.textPrimary
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Surface(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         shape = RoundedCornerShape(16.dp),
                         color = palette.boardBg,
-                        border = BorderStroke(1.2.dp, if (inBand) Color(0xFF808080) else palette.cellBorder)
+                        border = BorderStroke(1.2.dp, if (inBand) Color(0xFF34D399) else palette.cellBorder)
                     ) {
                         Box(modifier = Modifier.fillMaxSize()) {
                             Box(
@@ -514,7 +514,7 @@ fun LiquidBalanceGame(controller: GameController) {
                                     .fillMaxWidth()
                                     .fillMaxHeight(animatedFraction)
                                     .align(Alignment.BottomCenter)
-                                    .background(if (inBand) Color(0xFF808080).copy(alpha = 0.82f) else Color(0xFF808080).copy(alpha = 0.82f))
+                                    .background(if (inBand) Color(0xFF34D399).copy(alpha = 0.82f) else Color(0xFF34D399).copy(alpha = 0.82f))
                             )
                             Box(
                                 modifier = Modifier

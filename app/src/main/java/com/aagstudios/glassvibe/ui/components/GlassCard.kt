@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -31,14 +33,15 @@ import androidx.compose.ui.unit.dp
 import com.aagstudios.glassvibe.model.GlassStyle
 import com.aagstudios.glassvibe.model.WallpaperPresets
 import com.aagstudios.glassvibe.model.WidgetCustomization
+import com.aagstudios.glassvibe.ui.theme.ThemeManager
 import kotlin.math.cos
 import kotlin.math.sin
 
 fun Modifier.glassmorphic(
     cornerRadius: Dp = 24.dp,
-    tintPrimary: Color = Color(0xFF656565),
-    tintSecondary: Color = Color(0xFF858585),
-    tintGlow: Color = Color(0xFF9C9C9C),
+    tintPrimary: Color = Color.Unspecified,
+    tintSecondary: Color = Color.Unspecified,
+    tintGlow: Color = Color.Unspecified,
     glassStyle: GlassStyle = GlassStyle.FROSTED,
     isDarkGlass: Boolean = true,
     gradientAngleDeg: Float = 135f,
@@ -49,6 +52,10 @@ fun Modifier.glassmorphic(
     elevation: Dp = 8.dp,
     shape: Shape = RoundedCornerShape(cornerRadius)
 ): Modifier {
+    val activeRoles = ThemeManager.activeRoles.value
+    val primaryTint = if (tintPrimary.isSpecified) tintPrimary else activeRoles.accent
+    val secondaryTint = if (tintSecondary.isSpecified) tintSecondary else activeRoles.accentBright
+    val glowTint = if (tintGlow.isSpecified) tintGlow else activeRoles.accentBright
     val baseAlpha = glassAlpha.coerceIn(0.08f, 0.85f)
     val bAlpha = borderAlpha.coerceIn(0.10f, 0.95f)
     val glowAlpha = (glowIntensity * 0.34f).coerceIn(0f, 0.65f)
@@ -57,7 +64,7 @@ fun Modifier.glassmorphic(
     val dirX = cos(rad).toFloat()
     val dirY = sin(rad).toFloat()
 
-    val baseDark = if (isDarkGlass) Color(0xFF0A0A0A) else Color(0xFFEEEEEE)
+    val baseDark = activeRoles.background
     val endBackdropAlpha = when (glassStyle) {
         GlassStyle.CRYSTAL -> (baseAlpha * 0.36f).coerceIn(0.06f, 0.28f)
         GlassStyle.MATTE_DARK -> (baseAlpha * 0.92f + 0.42f).coerceIn(0.62f, 0.95f)
@@ -72,32 +79,32 @@ fun Modifier.glassmorphic(
     }
 
     val midColor = when (glassStyle) {
-        GlassStyle.PRISM -> tintSecondary.copy(alpha = (baseAlpha + 0.10f).coerceAtMost(0.74f))
+        GlassStyle.PRISM -> secondaryTint.copy(alpha = (baseAlpha + 0.10f).coerceAtMost(0.74f))
         GlassStyle.CRYSTAL -> Color.White.copy(alpha = baseAlpha * 0.34f)
-        GlassStyle.LIQUID -> tintGlow.copy(alpha = baseAlpha * 0.46f)
-        GlassStyle.MATTE_DARK -> Color(0xFF181818).copy(alpha = (baseAlpha + 0.32f).coerceAtMost(0.88f))
+        GlassStyle.LIQUID -> glowTint.copy(alpha = baseAlpha * 0.46f)
+        GlassStyle.MATTE_DARK -> activeRoles.surfaceVariant.copy(alpha = (baseAlpha + 0.32f).coerceAtMost(0.88f))
         else -> Color.White.copy(alpha = if (isDarkGlass) baseAlpha * 0.36f else baseAlpha * 0.64f)
     }
 
     val edgeHighlightBrush = Brush.linearGradient(
         colors = when (glassStyle) {
             GlassStyle.NEON_EDGE -> listOf(
-                tintGlow.copy(alpha = (bAlpha * 1.05f).coerceAtMost(0.98f)),
-                tintPrimary.copy(alpha = bAlpha * 0.82f),
-                tintSecondary.copy(alpha = bAlpha * 0.68f),
-                tintGlow.copy(alpha = bAlpha * 0.90f)
+                glowTint.copy(alpha = (bAlpha * 1.05f).coerceAtMost(0.98f)),
+                primaryTint.copy(alpha = bAlpha * 0.82f),
+                secondaryTint.copy(alpha = bAlpha * 0.68f),
+                glowTint.copy(alpha = bAlpha * 0.90f)
             )
             GlassStyle.PRISM -> listOf(
                 Color.White.copy(alpha = (bAlpha * 0.92f).coerceAtMost(0.96f)),
-                tintGlow.copy(alpha = bAlpha * 0.72f),
-                tintSecondary.copy(alpha = bAlpha * 0.56f),
-                tintPrimary.copy(alpha = bAlpha * 0.52f)
+                glowTint.copy(alpha = bAlpha * 0.72f),
+                secondaryTint.copy(alpha = bAlpha * 0.56f),
+                primaryTint.copy(alpha = bAlpha * 0.52f)
             )
             else -> listOf(
                 Color.White.copy(alpha = (bAlpha * 0.94f).coerceAtMost(0.96f)),
-                tintGlow.copy(alpha = bAlpha * 0.62f),
+                glowTint.copy(alpha = bAlpha * 0.62f),
                 Color.White.copy(alpha = if (isDarkGlass) bAlpha * 0.18f else bAlpha * 0.40f),
-                tintPrimary.copy(alpha = bAlpha * 0.46f)
+                primaryTint.copy(alpha = bAlpha * 0.46f)
             )
         },
         start = Offset(0f, 0f),
@@ -108,19 +115,19 @@ fun Modifier.glassmorphic(
         .shadow(
             elevation = elevation,
             shape = shape,
-            ambientColor = tintGlow.copy(alpha = glowAlpha),
-            spotColor = tintPrimary.copy(alpha = (glowAlpha * 1.1f).coerceAtMost(0.70f))
+            ambientColor = glowTint.copy(alpha = glowAlpha),
+            spotColor = primaryTint.copy(alpha = (glowAlpha * 1.1f).coerceAtMost(0.70f))
         )
         .clip(shape)
         .drawWithCache {
             // Brushes are built once per size/style, not on every draw frame.
             val causticBrush = if (glowAlpha > 0.04f) Brush.radialGradient(
-                colors = listOf(tintGlow.copy(alpha = glowAlpha * 0.90f), Color.Transparent),
+                colors = listOf(glowTint.copy(alpha = glowAlpha * 0.90f), Color.Transparent),
                 center = Offset(size.width * 0.25f, size.height * 0.18f),
                 radius = size.maxDimension * 0.78f
             ) else null
             val prismBrush = if (glowAlpha > 0.04f && (glassStyle == GlassStyle.PRISM || glassStyle == GlassStyle.LIQUID)) Brush.radialGradient(
-                colors = listOf(tintSecondary.copy(alpha = glowAlpha * 0.55f), Color.Transparent),
+                colors = listOf(secondaryTint.copy(alpha = glowAlpha * 0.55f), Color.Transparent),
                 center = Offset(size.width * 0.82f, size.height * 0.84f),
                 radius = size.maxDimension * 0.65f
             ) else null
@@ -129,7 +136,7 @@ fun Modifier.glassmorphic(
             val span = maxOf(w, h) * 0.68f
             val volumeBrush = Brush.linearGradient(
                 colors = listOf(
-                    tintPrimary.copy(alpha = startTintAlpha),
+                    primaryTint.copy(alpha = startTintAlpha),
                     midColor,
                     baseDark.copy(alpha = endBackdropAlpha)
                 ),
@@ -158,7 +165,7 @@ fun Modifier.glassmorphic(
             val bottomBrush = Brush.verticalGradient(
                 colors = listOf(
                     Color.Transparent,
-                    tintGlow.copy(alpha = if (glassStyle == GlassStyle.NEON_EDGE) 0.14f else 0.06f)
+                    glowTint.copy(alpha = if (glassStyle == GlassStyle.NEON_EDGE) 0.14f else 0.06f)
                 ),
                 startY = h * 0.78f, endY = h
             )
@@ -191,8 +198,8 @@ fun Modifier.glassmorphic(
 fun GlassmorphicBox(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 24.dp,
-    tintPrimary: Color = Color(0xFF656565),
-    tintGlow: Color = Color(0xFF9C9C9C),
+    tintPrimary: Color = Color.Unspecified,
+    tintGlow: Color = Color.Unspecified,
     glassAlpha: Float = 0.22f,
     borderAlpha: Float = 0.60f,
     borderWidth: Dp = 1.5.dp,
@@ -203,6 +210,9 @@ fun GlassmorphicBox(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val activeRoles by ThemeManager.activeRoles.collectAsState()
+    val resolvedPrimary = if (tintPrimary.isSpecified) tintPrimary else activeRoles.accent
+    val resolvedGlow = if (tintGlow.isSpecified) tintGlow else activeRoles.accentBright
     val scaleAnim by animateFloatAsState(
         targetValue = if (isPressed) 0.97f else 1f,
         label = "glassmorphic_press_scale"
@@ -213,8 +223,8 @@ fun GlassmorphicBox(
             .scale(scaleAnim)
             .glassmorphic(
                 cornerRadius = cornerRadius,
-                tintPrimary = tintPrimary,
-                tintGlow = tintGlow,
+                tintPrimary = resolvedPrimary,
+                tintGlow = resolvedGlow,
                 glassAlpha = glassAlpha,
                 borderAlpha = borderAlpha,
                 borderWidth = borderWidth,
@@ -225,7 +235,7 @@ fun GlassmorphicBox(
                 if (onClick != null) {
                     Modifier.clickable(
                         interactionSource = interactionSource,
-                        indication = ripple(color = tintGlow),
+                        indication = ripple(color = resolvedGlow),
                         onClick = onClick
                     )
                 } else Modifier
@@ -243,11 +253,12 @@ fun GlassCard(
     showWallpaperInside: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val tint = remember(customization.tintIndex, customization.customAccentArgb) {
-        customization.resolveTint()
+    val activeRoles by ThemeManager.activeRoles.collectAsState()
+    val tint = remember(customization.tintIndex, customization.customAccentArgb, customization.paletteId, customization.isDarkGlass, activeRoles) {
+        customization.resolveTint(activeRoles.paletteId, customization.isDarkGlass)
     }
-    val secTint = remember(customization.secondaryTintIndex) {
-        customization.resolveSecondaryTint()
+    val secTint = remember(customization.secondaryTintIndex, customization.customAccentArgb, customization.paletteId, customization.isDarkGlass, activeRoles) {
+        customization.resolveSecondaryTint(activeRoles.paletteId, customization.isDarkGlass)
     }
     val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
     val elevation = remember(customization.shadowIntensity) {

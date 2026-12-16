@@ -684,7 +684,7 @@ fun GlassVibeApp(
     val accent = Color(activeTheme.primaryAccentArgb)
     val secondaryAccent = Color(activeTheme.secondaryAccentArgb)
     val navSelectedText = if (isDarkMode) Color.White else accent
-    val navUnselectedText = if (isDarkMode) Color(0xFFA1A1A1) else Color(0xFF727272)
+    val navUnselectedText = secondaryAccent.copy(alpha = if (isDarkMode) 0.74f else 0.80f)
 
     when (val overlay = overlayDestination) {
         AppOverlayDestination.LiquidLab -> {

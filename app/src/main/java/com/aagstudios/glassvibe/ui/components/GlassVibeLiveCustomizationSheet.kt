@@ -87,12 +87,12 @@ import com.aagstudios.glassvibe.ui.screens.rememberGlassUiPalette
 import com.aagstudios.glassvibe.utils.HapticHelper
 
 private val liveAccentSwatches = listOf(
-    0xFF9C9C9CL,
-    0xFFA1A1A1L,
-    0xFFA0A0A0L,
-    0xFF9D9D9DL,
-    0xFFA7A7A7L,
-    0xFFA1A1A1L
+    0xFF8B5CF6L,
+    0xFF38BDF8L,
+    0xFFF472B6L,
+    0xFFFBBF24L,
+    0xFF34D399L,
+    0xFFFB7185L
 )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -328,7 +328,7 @@ fun GlassVibeLiveCustomizationSheet(
                     }
                     Text(
                         if (mediaListenerGranted) "Active" else "Enable",
-                        color = if (mediaListenerGranted) Color(0xFF808080) else palette.primaryAccent,
+                        color = if (mediaListenerGranted) palette.secondaryAccent else palette.primaryAccent,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.5.sp
                     )
@@ -344,8 +344,8 @@ fun GlassVibeLiveCustomizationSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(GlassTokens.RadiusControl))
-                            .background(Color(0xFFA7A7A7).copy(alpha = 0.14f))
-                            .border(GlassTokens.Hairline, Color(0xFFA7A7A7).copy(alpha = 0.4f), RoundedCornerShape(GlassTokens.RadiusControl))
+                            .background(palette.primaryAccent.copy(alpha = 0.14f))
+                            .border(GlassTokens.Hairline, palette.primaryAccent.copy(alpha = 0.4f), RoundedCornerShape(GlassTokens.RadiusControl))
                             .padding(horizontal = 11.dp, vertical = 8.dp)
                             .testTag("live_diagnostic_banner"),
                         horizontalArrangement = Arrangement.SpaceBetween,

@@ -16,6 +16,8 @@ import com.aagstudios.glassvibe.model.WidgetCategory
 import com.aagstudios.glassvibe.model.WidgetCustomization
 import com.aagstudios.glassvibe.model.WidgetItem
 import com.aagstudios.glassvibe.repository.UserPreferencesRepository
+import com.aagstudios.glassvibe.ui.theme.ColourPalettes
+import com.aagstudios.glassvibe.ui.theme.ThemeManager
 import com.aagstudios.glassvibe.utils.RealSystemDataState
 import java.io.File
 import java.util.Calendar
@@ -56,9 +58,13 @@ object GlassWidgetContentDrawers {
         val scale = customization.textScale.coerceIn(0.8f, 1.35f)
         val pad = unit * 0.085f
 
-        val fg = if (customization.isDarkGlass) Color.WHITE else Color.rgb(23, 23, 23)
-        val fgMuted = if (customization.isDarkGlass) Color.argb(190, 231, 231, 231) else Color.argb(190, 63, 63, 63)
-        val surfacePill = if (customization.isDarkGlass) Color.argb(58, 255, 255, 255) else Color.argb(50, 23, 23, 23)
+        val palette = ColourPalettes.forId(
+            customization.paletteId.ifBlank { ThemeManager.paletteChoice.value.paletteId },
+            customization.isDarkGlass
+        )
+        val fg = palette.textPrimary.toArgbInt()
+        val fgMuted = palette.textSecondary.copy(alpha = 0.78f).toArgbInt()
+        val surfacePill = palette.accent.copy(alpha = if (customization.isDarkGlass) 0.16f else 0.14f).toArgbInt()
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = fg
@@ -146,9 +152,13 @@ object GlassWidgetContentDrawers {
         val unit = minOf(w, h)
         val scale = customization.textScale.coerceIn(0.8f, 1.35f)
         val pad = unit * 0.085f
-        val fg = if (customization.isDarkGlass) Color.WHITE else Color.rgb(23, 23, 23)
-        val fgMuted = if (customization.isDarkGlass) Color.argb(190, 231, 231, 231) else Color.argb(190, 63, 63, 63)
-        val surfacePill = if (customization.isDarkGlass) Color.argb(58, 255, 255, 255) else Color.argb(50, 23, 23, 23)
+        val palette = ColourPalettes.forId(
+            customization.paletteId.ifBlank { ThemeManager.paletteChoice.value.paletteId },
+            customization.isDarkGlass
+        )
+        val fg = palette.textPrimary.toArgbInt()
+        val fgMuted = palette.textSecondary.copy(alpha = 0.78f).toArgbInt()
+        val surfacePill = palette.accent.copy(alpha = if (customization.isDarkGlass) 0.16f else 0.14f).toArgbInt()
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = fg

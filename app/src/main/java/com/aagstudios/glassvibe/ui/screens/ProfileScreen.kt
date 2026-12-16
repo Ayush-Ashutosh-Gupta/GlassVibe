@@ -290,11 +290,11 @@ fun ProfileScreen(
                                     modifier = Modifier
                                         .size(44.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFFA7A7A7).copy(alpha = 0.18f))
-                                        .border(GlassTokens.Hairline, Color(0xFFA7A7A7).copy(alpha = 0.45f), CircleShape),
+                                        .background(palette.primaryAccent.copy(alpha = 0.18f))
+                                        .border(GlassTokens.Hairline, palette.primaryAccent.copy(alpha = 0.45f), CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = Color(0xFFA7A7A7), modifier = Modifier.size(23.dp))
+                                    Icon(Icons.Default.LocalFireDepartment, contentDescription = null, tint = palette.primaryAccent, modifier = Modifier.size(23.dp))
                                 }
                                 Column {
                                     Text("Daily Play Streak", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -309,13 +309,13 @@ fun ProfileScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(GlassTokens.RadiusPill))
-                                    .background(Color(0xFFA7A7A7).copy(alpha = 0.16f))
-                                    .border(GlassTokens.Hairline, Color(0xFFA7A7A7).copy(alpha = 0.40f), RoundedCornerShape(GlassTokens.RadiusPill))
+                                    .background(palette.primaryAccent.copy(alpha = 0.16f))
+                                    .border(GlassTokens.Hairline, palette.primaryAccent.copy(alpha = 0.40f), RoundedCornerShape(GlassTokens.RadiusPill))
                                     .padding(horizontal = 13.dp, vertical = 6.dp)
                             ) {
                                 Text(
                                     "${streak.currentStreak}d",
-                                    color = Color(0xFFA7A7A7),
+                                    color = palette.primaryAccent,
                                     style = LocalTextStyle.current.tabular(),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 20.sp
@@ -325,9 +325,9 @@ fun ProfileScreen(
 
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ProfileStatTile("Games", "$totalPlayed", palette.primaryAccent, Modifier.weight(1f))
-                            ProfileStatTile("Wins", "$totalWins", Color(0xFF808080), Modifier.weight(1f))
-                            ProfileStatTile("Widgets", "$installedCount", Color(0xFF9C9C9C), Modifier.weight(1f))
-                            ProfileStatTile("Badges", "$unlockedCount/${achievements.size}", Color(0xFFA7A7A7), Modifier.weight(1f))
+                            ProfileStatTile("Wins", "$totalWins", palette.primaryAccent, Modifier.weight(1f))
+                            ProfileStatTile("Widgets", "$installedCount", palette.secondaryAccent, Modifier.weight(1f))
+                            ProfileStatTile("Badges", "$unlockedCount/${achievements.size}", palette.primaryAccent, Modifier.weight(1f))
                         }
                     }
                 }
@@ -342,11 +342,11 @@ fun ProfileScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     achievements.forEach { ach ->
-                        val badgeAccent = if (ach.unlocked) Color(0xFF808080) else palette.textSecondary
+                        val badgeAccent = if (ach.unlocked) palette.primaryAccent else palette.textSecondary
                         AppleGlassCard(
                             modifier = Modifier.width(190.dp),
                             cornerRadius = GlassTokens.RadiusCard,
-                            accentTint = if (ach.unlocked) Color(0xFF808080) else Color.Transparent,
+                            accentTint = if (ach.unlocked) palette.primaryAccent else Color.Transparent,
                             elevation = 4.dp
                         ) {
                             Column(
@@ -365,7 +365,7 @@ fun ProfileScreen(
                                     Icon(
                                         if (ach.unlocked) Icons.Default.EmojiEvents else Icons.Default.Check,
                                         contentDescription = null,
-                                        tint = if (ach.unlocked) Color(0xFFBFBFBF) else palette.cardBorder,
+                                        tint = if (ach.unlocked) palette.secondaryAccent else palette.cardBorder,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -374,7 +374,7 @@ fun ProfileScreen(
                                 LinearProgressIndicator(
                                     progress = { (ach.progress.toFloat() / ach.target.coerceAtLeast(1)).coerceIn(0f, 1f) },
                                     modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                                    color = if (ach.unlocked) Color(0xFF808080) else palette.primaryAccent,
+                                    color = if (ach.unlocked) palette.primaryAccent else palette.primaryAccent,
                                     trackColor = palette.cardBorder
                                 )
                                 Text(
@@ -412,7 +412,7 @@ fun ProfileScreen(
                             GlassActionChip(
                                 label = w.title,
                                 icon = Icons.Default.Bookmark,
-                                accent = Color(0xFFA7A7A7),
+                                accent = palette.primaryAccent,
                                 onClick = { onOpenWidgetEditor(w) }
                             )
                         }
@@ -710,8 +710,8 @@ fun ProfileScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(GlassTokens.RadiusControl))
-                                    .background(Color(0xFFA7A7A7).copy(alpha = 0.14f))
-                                    .border(GlassTokens.Hairline, Color(0xFFA7A7A7).copy(alpha = 0.4f), RoundedCornerShape(GlassTokens.RadiusControl))
+                                    .background(palette.primaryAccent.copy(alpha = 0.14f))
+                                    .border(GlassTokens.Hairline, palette.primaryAccent.copy(alpha = 0.4f), RoundedCornerShape(GlassTokens.RadiusControl))
                                     .padding(horizontal = 11.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
@@ -959,19 +959,19 @@ private fun PermissionStatusRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-            Icon(Icons.Default.Security, contentDescription = null, tint = if (granted) Color(0xFF808080) else Color(0xFFA7A7A7), modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.Security, contentDescription = null, tint = if (granted) palette.secondaryAccent else palette.primaryAccent, modifier = Modifier.size(16.dp))
             Text(label, color = palette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp)
         }
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(GlassTokens.RadiusPill))
-                .background(if (granted) Color(0xFF808080).copy(alpha = 0.18f) else palette.primaryAccent.copy(alpha = 0.20f))
+                .background(if (granted) palette.secondaryAccent.copy(alpha = 0.18f) else palette.primaryAccent.copy(alpha = 0.20f))
                 .clickable(enabled = !granted, onClick = onAction)
                 .padding(horizontal = 11.dp, vertical = 5.dp)
         ) {
             Text(
                 text = if (granted) "Granted" else "Enable",
-                color = if (granted) Color(0xFF808080) else palette.primaryAccent,
+                color = if (granted) palette.secondaryAccent else palette.primaryAccent,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp
             )

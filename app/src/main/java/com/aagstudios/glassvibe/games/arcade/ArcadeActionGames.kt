@@ -222,11 +222,11 @@ fun ReactionTestGame(controller: GameController) {
 
     val panelColor by animateColorAsState(
         targetValue = when (phase) {
-            ReactionPhase.IDLE -> Color(0xFF656565).copy(alpha = if (palette.isDark) 0.28f else 0.86f)
-            ReactionPhase.WAITING -> Color(0xFF5D5D5D).copy(alpha = if (palette.isDark) 0.42f else 0.88f)
-            ReactionPhase.READY -> Color(0xFF808080).copy(alpha = if (palette.isDark) 0.62f else 0.92f)
-            ReactionPhase.TOO_SOON -> Color(0xFFA7A7A7).copy(alpha = if (palette.isDark) 0.46f else 0.90f)
-            ReactionPhase.ROUND_DONE -> Color(0xFF808080).copy(alpha = if (palette.isDark) 0.34f else 0.86f)
+            ReactionPhase.IDLE -> Color(0xFF8B5CF6).copy(alpha = if (palette.isDark) 0.28f else 0.86f)
+            ReactionPhase.WAITING -> Color(0xFFFBBF24).copy(alpha = if (palette.isDark) 0.42f else 0.88f)
+            ReactionPhase.READY -> Color(0xFF34D399).copy(alpha = if (palette.isDark) 0.62f else 0.92f)
+            ReactionPhase.TOO_SOON -> Color(0xFFFB7185).copy(alpha = if (palette.isDark) 0.46f else 0.90f)
+            ReactionPhase.ROUND_DONE -> Color(0xFF60A5FA).copy(alpha = if (palette.isDark) 0.34f else 0.86f)
         },
         label = "reaction_panel_color"
     )
@@ -340,8 +340,8 @@ fun ReactionTestGame(controller: GameController) {
                 val ms = resultsMs.getOrNull(i)
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = if (ms != null) Color(0xFF808080).copy(alpha = 0.20f) else palette.cellBg,
-                    border = BorderStroke(1.dp, if (ms != null) Color(0xFF808080) else palette.cellBorder)
+                    color = if (ms != null) Color(0xFF38BDF8).copy(alpha = 0.20f) else palette.cellBg,
+                    border = BorderStroke(1.dp, if (ms != null) Color(0xFF38BDF8) else palette.cellBorder)
                 ) {
                     Text(
                         text = if (ms != null) "R${i + 1}: ${ms}ms" else "R${i + 1}: --",
@@ -366,12 +366,12 @@ fun ColorMatchGame(controller: GameController) {
     val themePalette = rememberGameThemePalette()
     val colorPool = remember(controller.difficulty) {
         val base = listOf(
-            StroopColor("CYAN", Color(0xFFA1A1A1), Color(0xFF656565)),
-            StroopColor("ROSE", Color(0xFF797979), Color(0xFF5D5D5D)),
-            StroopColor("AMBER", Color(0xFFBFBFBF), Color(0xFF878787)),
-            StroopColor("MINT", Color(0xFF9D9D9D), Color(0xFF666666)),
-            StroopColor("VIOLET", Color(0xFFA0A0A0), Color(0xFF626262)),
-            StroopColor("ORANGE", Color(0xFFA8A8A8), Color(0xFF7B7B7B))
+            StroopColor("CYAN", Color(0xFF38BDF8), Color(0xFF0EA5E9)),
+            StroopColor("ROSE", Color(0xFFFB7185), Color(0xFFE11D48)),
+            StroopColor("AMBER", Color(0xFFFBBF24), Color(0xFFD97706)),
+            StroopColor("MINT", Color(0xFF34D399), Color(0xFF10B981)),
+            StroopColor("VIOLET", Color(0xFFA78BFA), Color(0xFF7C3AED)),
+            StroopColor("ORANGE", Color(0xFFFB923C), Color(0xFFEA580C))
         )
         when (controller.difficulty) {
             GameDifficulty.EASY -> base.take(4)
@@ -459,16 +459,16 @@ fun ColorMatchGame(controller: GameController) {
 
     val cardBorderColor by animateColorAsState(
         targetValue = when (feedbackState) {
-            1 -> Color(0xFF808080)
-            -1 -> Color(0xFF797979)
+            1 -> Color(0xFF34D399)
+            -1 -> Color(0xFFFB7185)
             else -> themePalette.cellBorder
         },
         label = "colormatch_border"
     )
     val cardBgColor by animateColorAsState(
         targetValue = when (feedbackState) {
-            1 -> Color(0xFF808080).copy(alpha = if (themePalette.isDark) 0.16f else 0.14f)
-            -1 -> Color(0xFF797979).copy(alpha = if (themePalette.isDark) 0.18f else 0.14f)
+            1 -> Color(0xFF34D399).copy(alpha = if (themePalette.isDark) 0.16f else 0.14f)
+            -1 -> Color(0xFFFB7185).copy(alpha = if (themePalette.isDark) 0.18f else 0.14f)
             else -> themePalette.boardBg
         },
         label = "colormatch_bg"
@@ -488,7 +488,7 @@ fun ColorMatchGame(controller: GameController) {
                 text = "Time: ${timeLeft}s",
                 style = MaterialTheme.typography.titleMedium.tabular(),
                 fontWeight = FontWeight.Bold,
-                color = if (timeLeft <= 6) Color(0xFF797979) else themePalette.textPrimary
+                color = if (timeLeft <= 6) Color(0xFFFB7185) else themePalette.textPrimary
             )
             Surface(
                 shape = RoundedCornerShape(12.dp),
@@ -539,8 +539,8 @@ fun ColorMatchGame(controller: GameController) {
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = when (feedbackState) {
-                        1 -> Color(0xFF808080)
-                        -1 -> Color(0xFF797979)
+                        1 -> Color(0xFF34D399)
+                        -1 -> Color(0xFFFB7185)
                         else -> themePalette.textSecondary
                     }
                 )
@@ -557,7 +557,7 @@ fun ColorMatchGame(controller: GameController) {
                 shape = RoundedCornerShape(18.dp),
                 contentPadding = PaddingValues(horizontal = 8.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF5D5D5D),
+                    containerColor = Color(0xFF8B5CF6),
                     contentColor = Color.White
                 )
             ) {
@@ -569,7 +569,7 @@ fun ColorMatchGame(controller: GameController) {
                 shape = RoundedCornerShape(18.dp),
                 contentPadding = PaddingValues(horizontal = 8.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF666666),
+                    containerColor = Color(0xFFC084FC),
                     contentColor = Color.White
                 )
             ) {
@@ -660,7 +660,7 @@ fun BubblePopGame(controller: GameController) {
                         roll < 0.25f -> BubbleKind.GOLDEN
                         else -> BubbleKind.NORMAL
                     }
-                    val colors = listOf(Color(0xFF858585), Color(0xFF9C9C9C), Color(0xFFA0A0A0), Color(0xFFA1A1A1))
+                    val colors = listOf(Color(0xFF34D399), Color(0xFF38BDF8), Color(0xFFFBBF24), Color(0xFFFB7185))
                     val rad = when (kind) {
                         BubbleKind.GOLDEN -> 0.068f
                         BubbleKind.CLOCK -> 0.072f
@@ -674,8 +674,8 @@ fun BubblePopGame(controller: GameController) {
                             radius = rad,
                             speed = Random.nextFloat() * 0.16f + 0.20f,
                             color = when (kind) {
-                                BubbleKind.GOLDEN -> Color(0xFFBFBFBF)
-                                BubbleKind.CLOCK -> Color(0xFF808080)
+                                BubbleKind.GOLDEN -> Color(0xFFFBBF24)
+                                BubbleKind.CLOCK -> Color(0xFF38BDF8)
                                 BubbleKind.NORMAL -> colors.random()
                             },
                             kind = kind
@@ -702,13 +702,13 @@ fun BubblePopGame(controller: GameController) {
                 text = "Time: ${timeLeft}s",
                 style = MaterialTheme.typography.titleMedium.tabular(),
                 fontWeight = FontWeight.Bold,
-                color = if (timeLeft <= 6) Color(0xFF797979) else palette.textPrimary
+                color = if (timeLeft <= 6) Color(0xFFFB7185) else palette.textPrimary
             )
             Text(
                 text = "Combo: ×$combo",
                 style = MaterialTheme.typography.titleSmall.tabular(),
                 fontWeight = FontWeight.Bold,
-                color = if (combo >= 3) Color(0xFFBFBFBF) else palette.textSecondary
+                color = if (combo >= 3) Color(0xFFFBBF24) else palette.textSecondary
             )
         }
         Spacer(modifier = Modifier.height(4.dp))
@@ -723,10 +723,10 @@ fun BubblePopGame(controller: GameController) {
             modifier = Modifier
                 .fillMaxSize()
                 .clip(RoundedCornerShape(22.dp))
-                .background(if (palette.isDark) Color(0xFF1B1B1B).copy(alpha = 0.78f) else Color(0xFFEEEEEE))
+                .background(if (palette.isDark) Color(0xFF171126).copy(alpha = 0.78f) else Color(0xFFF1ECFA))
                 .border(
                     1.dp,
-                    if (palette.isDark) Color.White.copy(alpha = 0.20f) else Color(0xFF656565).copy(alpha = 0.24f),
+                    if (palette.isDark) Color.White.copy(alpha = 0.20f) else Color(0xFF8B5CF6).copy(alpha = 0.24f),
                     RoundedCornerShape(22.dp)
                 )
                 .pointerInput(controller.restartToken) {
@@ -770,7 +770,7 @@ fun BubblePopGame(controller: GameController) {
                                 controller.onScoreUpdate(score)
                             } else {
                                 // Only break combo on clear empty-water tap
-                                bursts = (bursts + PopBurst(-Random.nextInt(1, 99999), tap.x / size.width, tap.y / size.height, Color(0xFF797979), 0.7f)).takeLast(16)
+                                bursts = (bursts + PopBurst(-Random.nextInt(1, 99999), tap.x / size.width, tap.y / size.height, Color(0xFFA78BFA), 0.7f)).takeLast(16)
                                 if (combo > 0) {
                                     combo = 0
                                     lastEventBanner = "Missed! Combo reset"
@@ -856,9 +856,9 @@ fun PipeConnectGame(controller: GameController) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("IN ➔ Top-Left", color = Color(0xFF656565), fontWeight = FontWeight.Bold)
+            Text("IN ➔ Top-Left", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold)
             Text("Moves: $moves", fontWeight = FontWeight.SemiBold, color = palette.textPrimary, style = MaterialTheme.typography.bodyMedium.tabular())
-            Text("Bottom-Right ➔ OUT", color = Color(0xFF666666), fontWeight = FontWeight.Bold)
+            Text("Bottom-Right ➔ OUT", color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold)
         }
 
         Box(
@@ -887,8 +887,8 @@ fun PipeConnectGame(controller: GameController) {
                             )
                             val hasWater = connected.contains(idx)
                             val pipeColor = when {
-                                solved && hasWater -> Color(0xFF808080)
-                                hasWater -> Color(0xFF808080)
+                                solved && hasWater -> Color(0xFF34D399)
+                                hasWater -> Color(0xFF34D399)
                                 else -> if (palette.isDark) Color.White.copy(alpha = 0.56f) else Color(0xFF535353)
                             }
                             Surface(
@@ -914,13 +914,13 @@ fun PipeConnectGame(controller: GameController) {
                                         }
                                     },
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (hasWater) Color(0xFF858585).copy(alpha = if (palette.isDark) 0.18f else 0.16f) else palette.cellBg,
+                                color = if (hasWater) Color(0xFF34D399).copy(alpha = if (palette.isDark) 0.18f else 0.16f) else palette.cellBg,
                                 border = BorderStroke(
                                     width = if (r == 0 && c == 0 || r == size - 1 && c == size - 1) 1.8.dp else 1.dp,
                                     color = when {
-                                        r == 0 && c == 0 -> Color(0xFF808080)
-                                        r == size - 1 && c == size - 1 -> Color(0xFF808080)
-                                        hasWater -> Color(0xFFA1A1A1).copy(alpha = 0.65f)
+                                        r == 0 && c == 0 -> Color(0xFF38BDF8)
+                                        r == size - 1 && c == size - 1 -> Color(0xFF38BDF8)
+                                        hasWater -> Color(0xFF34D399).copy(alpha = 0.65f)
                                         else -> palette.cellBorder
                                     }
                                 )
@@ -930,10 +930,10 @@ fun PipeConnectGame(controller: GameController) {
                                     val strokeW = this.size.minDimension * 0.24f
                                     // Edge IN/OUT marker stubs on source and drain cells
                                     if (r == 0 && c == 0) {
-                                        drawLine(Color(0xFF808080), Offset(0f, mid.y), Offset(strokeW * 0.65f, mid.y), strokeW * 0.85f, cap = StrokeCap.Round)
+                                        drawLine(Color(0xFF38BDF8), Offset(0f, mid.y), Offset(strokeW * 0.65f, mid.y), strokeW * 0.85f, cap = StrokeCap.Round)
                                     }
                                     if (r == size - 1 && c == size - 1) {
-                                        drawLine(Color(0xFF808080), Offset(this.size.width - strokeW * 0.65f, mid.y), Offset(this.size.width, mid.y), strokeW * 0.85f, cap = StrokeCap.Round)
+                                        drawLine(Color(0xFF38BDF8), Offset(this.size.width - strokeW * 0.65f, mid.y), Offset(this.size.width, mid.y), strokeW * 0.85f, cap = StrokeCap.Round)
                                     }
                                     rotate(degrees = animatedDeg, pivot = mid) {
                                         val baseMask = cell.shape.baseMask

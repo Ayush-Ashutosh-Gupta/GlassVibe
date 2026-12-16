@@ -174,7 +174,7 @@ private class OverlayVisualizerView(context: Context) : View(context) {
     private var kind: LiveActivityKind = LiveActivityKind.IDLE
     private var progress: Float? = null
     private var active: Boolean = false
-    private var accentColor: Int = 0xFF9C9C9C.toInt()
+    private var accentColor: Int = 0xFF8B5CF6.toInt()
     private var phase: Float = 0f
 
     fun bind(kind: LiveActivityKind, progress: Float?, active: Boolean, accentColor: Int, phase: Float) {
@@ -378,15 +378,15 @@ object GlassVibeOverlayController {
     ): Pair<Int, Int> {
         val isDarkTheme = ThemeManager.isDarkMode.value
         val bg = when (prefs.glassAppearance) {
-            LiveGlassAppearance.OBSIDIAN -> Color.argb(242, 10, 10, 10)
-            LiveGlassAppearance.FROSTED -> if (isDarkTheme) Color.argb(226, 28, 28, 28) else Color.argb(236, 248, 248, 248)
-            LiveGlassAppearance.CRYSTAL -> if (isDarkTheme) Color.argb(198, 18, 18, 18) else Color.argb(208, 255, 255, 255)
-            LiveGlassAppearance.ADAPTIVE -> if (isDarkTheme) Color.argb(235, 18, 18, 18) else Color.argb(240, 251, 251, 251)
+            LiveGlassAppearance.OBSIDIAN -> Color.argb(242, 14, 10, 26)
+            LiveGlassAppearance.FROSTED -> if (isDarkTheme) Color.argb(226, 30, 24, 48) else Color.argb(236, 248, 244, 255)
+            LiveGlassAppearance.CRYSTAL -> if (isDarkTheme) Color.argb(198, 20, 16, 36) else Color.argb(208, 255, 255, 255)
+            LiveGlassAppearance.ADAPTIVE -> if (isDarkTheme) Color.argb(235, 18, 14, 32) else Color.argb(240, 251, 246, 255)
         }
         val textPrimary = if (prefs.glassAppearance == LiveGlassAppearance.OBSIDIAN || isDarkTheme) {
             Color.WHITE
         } else {
-            Color.rgb(23, 23, 23)
+            Color.rgb(24, 18, 40)
         }
         return bg to textPrimary
     }
@@ -661,7 +661,7 @@ object GlassVibeOverlayController {
 
         val accent = resolveAccentArgb(context, prefs)
         val (bgColor, textPrimary) = resolveSurfaceColors(context, prefs, accent)
-        val textSecondary = if (textPrimary == Color.WHITE) Color.rgb(161, 161, 161) else Color.rgb(83, 83, 83)
+        val textSecondary = if (textPrimary == Color.WHITE) Color.rgb(190, 178, 210) else Color.rgb(92, 78, 120)
         val mode = state.presentationMode
 
         val metrics = readScreenMetrics(context, wm, root)
@@ -801,7 +801,7 @@ object GlassVibeOverlayController {
                     cornerRadius = 12f * density
                     setColor(
                         if (selected) Color.argb(46, Color.red(accent), Color.green(accent), Color.blue(accent))
-                        else Color.argb(26, 161, 161, 161)
+                        else Color.argb(26, 190, 178, 210)
                     )
                 }
                 layoutParams = LinearLayout.LayoutParams(
@@ -841,7 +841,7 @@ object GlassVibeOverlayController {
                     cornerRadius = 14f * density
                     setColor(
                         if (highlight) Color.argb(48, Color.red(accent), Color.green(accent), Color.blue(accent))
-                        else Color.argb(32, 161, 161, 161)
+                        else Color.argb(32, 190, 178, 210)
                     )
                     if (highlight) {
                         setStroke((0.9f * density).toInt().coerceAtLeast(1), Color.argb(115, Color.red(accent), Color.green(accent), Color.blue(accent)))

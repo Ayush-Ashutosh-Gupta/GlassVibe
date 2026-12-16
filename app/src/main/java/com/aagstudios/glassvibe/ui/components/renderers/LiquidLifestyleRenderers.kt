@@ -272,7 +272,7 @@ fun RenderLifestyleWidget(p: WidgetRenderParams) {
                         style = TabularStyle
                     )
                 }
-                val changeCol = if (c.btcChange24h >= 0) Color(0xFF9D9D9D) else Color(0xFF999999)
+                val changeCol = if (c.btcChange24h >= 0) Color(0xFF34D399) else Color(0xFFFB7185)
                 Text(
                     text = String.format(Locale.US, "%+.2f%%", c.btcChange24h),
                     color = changeCol,
@@ -468,7 +468,7 @@ private fun CryptoMiniTile(symbol: String, price: Double, change: Double, pal: R
         )
         Text(
             text = String.format(Locale.US, "%+.1f%%", change),
-            color = if (change >= 0) Color(0xFF9D9D9D) else Color(0xFF999999),
+            color = if (change >= 0) Color(0xFF34D399) else Color(0xFFFB7185),
             fontSize = 9.5.sp,
             fontWeight = FontWeight.Bold,
             style = TabularStyle

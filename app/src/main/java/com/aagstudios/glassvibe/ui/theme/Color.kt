@@ -2,7 +2,11 @@ package com.aagstudios.glassvibe.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-/** Shared grey scale used for glass surfaces and tokens. */
+/**
+ * Neutral ramp used for shadows, contrast checks and plain surfaces.
+ * It stays grey on purpose: it is the neutral end of every palette, not
+ * the colour of the app. Theme colour comes from [ColourPalettes].
+ */
 object CrystalPalette {
     val Ink900 = Color(0xFF050505)
     val Ink800 = Color(0xFF0B0B0B)
@@ -21,14 +25,30 @@ object CrystalPalette {
     val White = Color(0xFFFFFFFF)
 }
 
-val CyberCyan = CrystalPalette.Grey250
-val NeonSky = CrystalPalette.Grey300
-val DeepSky = CrystalPalette.Grey400
-val CyberIndigo = CrystalPalette.Grey350
-val AmethystViolet = CrystalPalette.Grey400
-val EmeraldMint = CrystalPalette.Grey350
-val CoralSunset = CrystalPalette.Grey300
-val AmberGlow = CrystalPalette.Grey250
+/**
+ * Calm tinted glass tints used where a screen needs a real hue but must not
+ * fight the active theme: soft lilac, sea foam, dawn coral and warm brass.
+ * Every value is a desaturated, low-glare tint of a real hue.
+ */
+object GlassHue {
+    val Lilac = Color(0xFFB9A6FF)
+    val SoftBlue = Color(0xFFA8C2F5)
+    val SeaFoam = Color(0xFF9FE0CE)
+    val DawnCoral = Color(0xFFF3B2C8)
+    val WarmBrass = Color(0xFFE8C89A)
+    val Jade = Color(0xFF9ED9BC)
+    val Mist = Color(0xFFC9C9DC)
+    val Ink = Color(0xFF7C7C93)
+}
+
+val CyberCyan = GlassHue.SeaFoam
+val NeonSky = GlassHue.SoftBlue
+val DeepSky = Color(0xFF6E8CC9)
+val CyberIndigo = GlassHue.Lilac
+val AmethystViolet = GlassHue.Lilac
+val EmeraldMint = GlassHue.Jade
+val CoralSunset = GlassHue.DawnCoral
+val AmberGlow = GlassHue.WarmBrass
 
 val DarkBackground = CrystalPalette.Ink900
 val DarkSurface = CrystalPalette.Ink800
@@ -73,22 +93,22 @@ object ColourPalettes {
     // Violet (default): deep violet ground, violet glass, violet-to-blue accent.
     val VioletDark = ThemePaletteRoles(
         paletteId = "violet", isDark = true,
-        background = Color(0xFF0F0820),
+        background = Color(0xFF0B0718),
         surface = Color(0xFF1A1033),
-        surfaceVariant = Color(0xFF26184A),
-        surfaceGlow = Color(0xFF342060),
-        textPrimary = Color(0xFFF5F0FF),
-        textSecondary = Color(0xFFC9B8E8),
-        accent = Color(0xFF7B61FF),
-        accentBright = Color(0xFFA08BFF),
+        surfaceVariant = Color(0xFF241546),
+        surfaceGlow = Color(0xFF33225F),
+        textPrimary = Color(0xFFF4F0FF),
+        textSecondary = Color(0xFFC6B6E6),
+        accent = Color(0xFF8B6BFF),
+        accentBright = Color(0xFFA78BFF),
         outline = Color(0x406B5AA0),
         shadow = Color(0xFF060312)
     )
     val VioletLight = ThemePaletteRoles(
         paletteId = "violet", isDark = false,
-        background = Color(0xFFEDE6F9),
+        background = Color(0xFFEFE8FB),
         surface = Color(0xFFFBF8FF),
-        surfaceVariant = Color(0xFFE2D8F5),
+        surfaceVariant = Color(0xFFE3D8F6),
         surfaceGlow = Color(0xFFD4C6EE),
         textPrimary = Color(0xFF1E0F3A),
         textSecondary = Color(0xFF4A3A6B),
@@ -101,20 +121,20 @@ object ColourPalettes {
     // Midnight Blue: deep navy ground, blue glass, cyan-blue accent.
     val MidnightBlueDark = ThemePaletteRoles(
         paletteId = "midnight_blue", isDark = true,
-        background = Color(0xFF060E1F),
+        background = Color(0xFF05101F),
         surface = Color(0xFF0B1A33),
         surfaceVariant = Color(0xFF10284A),
         surfaceGlow = Color(0xFF173A60),
         textPrimary = Color(0xFFF0F6FF),
         textSecondary = Color(0xFFA8C4E8),
-        accent = Color(0xFF3B82F6),
-        accentBright = Color(0xFF60A5FA),
+        accent = Color(0xFF4C8DF6),
+        accentBright = Color(0xFF74A8FA),
         outline = Color(0x3D4A8FB8),
         shadow = Color(0xFF020814)
     )
     val MidnightBlueLight = ThemePaletteRoles(
         paletteId = "midnight_blue", isDark = false,
-        background = Color(0xFFDCE8F8),
+        background = Color(0xFFDEE9F9),
         surface = Color(0xFFF5FAFF),
         surfaceVariant = Color(0xFFC8DCF5),
         surfaceGlow = Color(0xFFA8C8EE),
@@ -135,14 +155,14 @@ object ColourPalettes {
         surfaceGlow = Color(0xFF174532),
         textPrimary = Color(0xFFF0FBF4),
         textSecondary = Color(0xFFA9D3BC),
-        accent = Color(0xFF10B981),
-        accentBright = Color(0xFF34D399),
+        accent = Color(0xFF14B981),
+        accentBright = Color(0xFF3DDCA0),
         outline = Color(0x3D63B88F),
         shadow = Color(0xFF01100A)
     )
     val EmeraldLight = ThemePaletteRoles(
         paletteId = "emerald", isDark = false,
-        background = Color(0xFFDDEEE2),
+        background = Color(0xFFDEEFE3),
         surface = Color(0xFFF5FCF7),
         surfaceVariant = Color(0xFFC6E5D0),
         surfaceGlow = Color(0xFFA5D6B5),
@@ -163,8 +183,8 @@ object ColourPalettes {
         surfaceGlow = Color(0xFF543D20),
         textPrimary = Color(0xFFFFF6E8),
         textSecondary = Color(0xFFE8C99A),
-        accent = Color(0xFFF59E0B),
-        accentBright = Color(0xFFFBBF24),
+        accent = Color(0xFFF0A31B),
+        accentBright = Color(0xFFFBC24A),
         outline = Color(0x40D8A470),
         shadow = Color(0xFF120A04)
     )
@@ -210,28 +230,29 @@ object ColourPalettes {
         shadow = Color(0xFFE8B0C8)
     )
 
-    // Graphite: grey ground with a violet accent.
+    // Graphite: cool slate ground with a violet accent. It reads as a
+    // coloured slate glass, not as a grey wash.
     val GraphiteDark = ThemePaletteRoles(
         paletteId = "graphite", isDark = true,
-        background = Color(0xFF0A0A0C),
-        surface = Color(0xFF141416),
-        surfaceVariant = Color(0xFF1E1E22),
-        surfaceGlow = Color(0xFF2A2A2F),
+        background = Color(0xFF0C0C11),
+        surface = Color(0xFF17171F),
+        surfaceVariant = Color(0xFF21212C),
+        surfaceGlow = Color(0xFF2E2E3D),
         textPrimary = Color(0xFFFAFAFB),
-        textSecondary = Color(0xFFB0B0B8),
-        accent = Color(0xFF8B5CF6),
-        accentBright = Color(0xFFA78BFA),
+        textSecondary = Color(0xFFB4B4C4),
+        accent = Color(0xFF9B7BFA),
+        accentBright = Color(0xFFB79CFB),
         outline = Color(0x28FFFFFF),
         shadow = Color(0xFF000000)
     )
     val GraphiteLight = ThemePaletteRoles(
         paletteId = "graphite", isDark = false,
-        background = Color(0xFFEFEFF1),
+        background = Color(0xFFEFEFF4),
         surface = Color(0xFFFFFFFF),
-        surfaceVariant = Color(0xFFE4E4E8),
-        surfaceGlow = Color(0xFFD8D8DD),
-        textPrimary = Color(0xFF1A1A1E),
-        textSecondary = Color(0xFF54545C),
+        surfaceVariant = Color(0xFFE4E4EC),
+        surfaceGlow = Color(0xFFD8D8E2),
+        textPrimary = Color(0xFF1A1A22),
+        textSecondary = Color(0xFF54545F),
         accent = Color(0xFF6D28D9),
         accentBright = Color(0xFF7C3AED),
         outline = Color(0x24111113),

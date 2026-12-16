@@ -47,13 +47,16 @@ data class RendererPalette(
 
 fun buildRendererPalette(customization: WidgetCustomization, tint: GlassTint): RendererPalette {
     val dark = customization.isDarkGlass
-    val paletteRoles = if (customization.paletteId.isNotEmpty()) {
-        com.aagstudios.glassvibe.ui.theme.ColourPalettes.forId(customization.paletteId, dark)
+    val effectivePaletteId = customization.paletteId.ifBlank {
+        com.aagstudios.glassvibe.ui.theme.ThemeManager.paletteChoice.value.paletteId
+    }
+    val paletteRoles = if (effectivePaletteId.isNotEmpty()) {
+        com.aagstudios.glassvibe.ui.theme.ColourPalettes.forId(effectivePaletteId, dark)
     } else null
     return RendererPalette(
-        fg = paletteRoles?.textPrimary ?: (if (dark) Color.White else Color(0xFF171717)),
+        fg = paletteRoles?.textPrimary ?: (if (dark) Color.White else Color(0xFF2A1C46)),
         fgMuted = paletteRoles?.textSecondary?.copy(alpha = 0.82f)
-            ?: (if (dark) Color.White.copy(alpha = 0.74f) else Color(0xFF3F3F3F).copy(alpha = 0.86f)),
+            ?: (if (dark) Color.White.copy(alpha = 0.74f) else Color(0xFF5B4A7A).copy(alpha = 0.86f)),
         surfacePill = if (dark) Color.White.copy(alpha = 0.12f) else Color(0xFF171717).copy(alpha = 0.08f),
         accent = tint.glowColor,
         primary = tint.primaryColor,
