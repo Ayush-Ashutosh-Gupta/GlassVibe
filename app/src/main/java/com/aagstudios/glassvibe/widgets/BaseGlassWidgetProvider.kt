@@ -2,7 +2,9 @@ package com.aagstudios.glassvibe.widgets
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import com.aagstudios.glassvibe.model.WidgetCategory
 import com.aagstudios.glassvibe.utils.RealSystemDataProvider
@@ -62,6 +64,26 @@ abstract class BaseGlassWidgetProvider(
             layoutResOverride = defaultLayoutResId,
             bypassCache = true
         )
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == Intent.ACTION_CONFIGURATION_CHANGED) {
+            val simpleName = this::class.java.simpleName
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, this::class.java))
+            for (appWidgetId in ids) {
+                updateInstance(
+                    context = context,
+                    appWidgetManager = manager,
+                    appWidgetId = appWidgetId,
+                    providerSimpleName = simpleName,
+                    fallbackCategory = category,
+                    layoutResOverride = defaultLayoutResId,
+                    bypassCache = true
+                )
+            }
+        }
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -200,14 +222,10 @@ abstract class BaseGlassWidgetProvider(
                     providerSimpleName = providerSimpleName,
                     fallbackCategory = fallbackCategory
                 )
-                // Widgets follow the user's chosen palette: stamp it on every
-                // build so launcher output matches the in-app choice.
+                // Widgets follow the active theme palette and dark/light mode:
+                // stamp it on every build so launcher output matches the in-app choice.
                 val instanceConfig = rawInstanceConfig.copy(
-                    customization = rawInstanceConfig.customization.copy(
-                        paletteId = com.aagstudios.glassvibe.ui.theme.ThemeManager.paletteChoice.value.paletteId,
-                        customAccentArgb = com.aagstudios.glassvibe.ui.theme.ThemeManager.customAccentArgb.value
-                            ?: rawInstanceConfig.customization.customAccentArgb
-                    )
+                    customization = WidgetThemeResolver.stamp(context, rawInstanceConfig.customization)
                 )
                 val sysData = RealSystemDataProvider.snapshotAll(context)
 

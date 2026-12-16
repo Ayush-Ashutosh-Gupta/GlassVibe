@@ -22,6 +22,7 @@ import com.aagstudios.glassvibe.utils.RealSystemDataProvider
 import com.aagstudios.glassvibe.utils.RealSystemDataState
 import com.aagstudios.glassvibe.widgets.shared.SharedRenderMode
 import com.aagstudios.glassvibe.widgets.shared.WidgetCapabilitySpec
+import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -33,6 +34,8 @@ import kotlin.math.roundToInt
  * - Layer 3: Optional custom canvas graphic overlay (`@id/widget_glass_image`, hidden for pure native widgets)
  * - Layer 4: Native Android RemoteViews components (`TextClock`, `Chronometer`, `ProgressBar`, `Button`, `TextView`, clickable rows)
  */
+private val GLASS_PALETTES = setOf("violet", "midnight_blue", "emerald", "amber_sand", "rose", "graphite")
+
 object HybridWidgetRemoteViewsBinder {
 
     fun layoutForCategory(category: WidgetCategory): Int = when (category) {
@@ -62,42 +65,7 @@ object HybridWidgetRemoteViewsBinder {
         val views = RemoteViews(context.packageName, layoutId)
         views.setViewVisibility(R.id.widget_placeholder_container, View.GONE)
 
-        // Layer 1: Static Glass Background (cached per config/photo/size)
-        val bgBitmap = GlassWidgetBitmapRenderer.renderStaticBackgroundLayer(
-            context = context,
-            appWidgetId = appWidgetId,
-            widget = widget,
-            customization = custom,
-            widthDp = instanceConfig.widthDp,
-            heightDp = instanceConfig.heightDp,
-            scaleMultiplier = scaleMultiplier,
-            bypassCache = bypassCache || scaleMultiplier < 1.0f
-        )
-        views.setImageViewBitmap(R.id.widget_glass_bg_image, bgBitmap)
-        views.setContentDescription(R.id.widget_glass_bg_image, "${widget.title} glass background")
-
-        // Layer 2: Animated Liquid Layer (transparent canvas; independently updated during bursts)
         val isLiquidWidget = widget.isLiquid || widget.category == WidgetCategory.LIQUID
-        if (isLiquidWidget) {
-            val liqBitmap = GlassWidgetBitmapRenderer.renderLiquidLayer(
-                context = context,
-                appWidgetId = appWidgetId,
-                widget = widget,
-                customization = custom,
-                widthDp = instanceConfig.widthDp,
-                heightDp = instanceConfig.heightDp,
-                sysData = sysData,
-                wavePhase = null,
-                bypassCache = bypassCache || scaleMultiplier < 1.0f,
-                scaleMultiplier = scaleMultiplier
-            )
-            views.setViewVisibility(R.id.widget_liquid_image, View.VISIBLE)
-            views.setImageViewBitmap(R.id.widget_liquid_image, liqBitmap)
-        } else {
-            views.setViewVisibility(R.id.widget_liquid_image, View.GONE)
-        }
-
-        // Layer 3: Unified Shared Canvas Content Layer (matched to Compose WidgetRenderer)
         val cap = WidgetCapabilitySpec.forWidget(widget)
         val sharedMode = when {
             cap.usesNativeTextClock -> SharedRenderMode.REMOTE_WITH_NATIVE_CLOCK
@@ -105,30 +73,33 @@ object HybridWidgetRemoteViewsBinder {
             cap.hasInteractiveRemoteControls -> SharedRenderMode.REMOTE_WITH_NATIVE_INTERACTIVE
             else -> SharedRenderMode.REMOTE_FULL_CANVAS
         }
-        val contentBitmap = GlassWidgetBitmapRenderer.renderSharedContentLayer(
+
+        // One composite bitmap: shell -> liquid -> shared content -> foreground, in the
+        // same order and at the same bounds as the in-app WidgetRenderer. The legacy
+        // liquid and glass image views stay hidden so only one bitmap crosses Binder.
+        val composite = GlassWidgetBitmapRenderer.renderCompositeLayer(
             context = context,
             appWidgetId = appWidgetId,
             widget = widget,
             customization = custom,
             widthDp = instanceConfig.widthDp,
             heightDp = instanceConfig.heightDp,
-            sysData = sysData,
             mode = sharedMode,
+            sysData = sysData,
             bypassCache = bypassCache || scaleMultiplier < 1.0f,
             scaleMultiplier = scaleMultiplier
         )
-        views.setViewVisibility(R.id.widget_glass_image, View.VISIBLE)
-        views.setImageViewBitmap(R.id.widget_glass_image, contentBitmap)
+        views.setImageViewBitmap(R.id.widget_glass_bg_image, composite)
+        views.setContentDescription(R.id.widget_glass_bg_image, "${widget.title} widget")
+        views.setViewVisibility(R.id.widget_liquid_image, View.GONE)
+        views.setViewVisibility(R.id.widget_glass_image, View.GONE)
 
-        // Common Header + Colors + Root Click. Palette roles drive the
-        // foreground so every text layer matches the in-app palette exactly.
-        val paletteRoles = com.aagstudios.glassvibe.ui.theme.ColourPalettes.forId(
-            custom.paletteId.ifBlank { com.aagstudios.glassvibe.ui.theme.ThemeManager.paletteChoice.value.paletteId },
-            custom.isDarkGlass
-        )
-        val fg = paletteRoles.textPrimary.toArgbInt()
-        val fgMuted = paletteRoles.textSecondary.copy(alpha = 0.82f).toArgbInt()
-        val accent = custom.resolveTint().glowColor.toArgbInt()
+        // Common Header + Colors + Root Click. Visual tokens drive the foreground
+        // so every text layer matches the in-app palette exactly.
+        val tokens = com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens.resolve(context, custom)
+        val fg = tokens.fgPrimary
+        val fgMuted = tokens.fgMuted
+        val accent = tokens.glowTint
         val scale = custom.textScale.coerceIn(0.8f, 1.35f)
 
         val openPending = buildOpenPendingIntent(context, appWidgetId, widget)
@@ -170,7 +141,137 @@ object HybridWidgetRemoteViewsBinder {
             WidgetCategory.GAMES -> bindGames(context, views, appWidgetId, widget, instanceConfig, fg, fgMuted, accent, scale)
         }
 
+        applyNativeStyling(context, views, instanceConfig, tokens, fg, fgMuted, accent, scale)
         return views
+    }
+
+    /**
+     * Fits every native RemoteViews layer to the real launcher slot and to the
+     * active palette: padded content box, scaled type, tinted pills and buttons,
+     * and a header that folds away when the cell is too short for it.
+     */
+    private val themedDrawableCache = HashMap<String, Int>()
+
+    private fun themedDrawableRes(context: Context, kind: String, palette: String, mode: String): Int {
+        val key = "${context.packageName}:$kind:$palette:$mode"
+        return themedDrawableCache.getOrPut(key) {
+            backgroundResId(context, "bg_glass_${kind}_${palette}_${mode}")
+        }
+    }
+
+    private fun applyNativeStyling(
+        context: Context,
+        views: RemoteViews,
+        cfg: WidgetInstanceConfig,
+        tokens: WidgetVisualTokens,
+        fg: Int,
+        fgMuted: Int,
+        accent: Int,
+        scale: Float
+    ) {
+        val custom = cfg.customization
+        val wDp = cfg.widthDp.coerceAtLeast(40).toFloat()
+        val hDp = cfg.heightDp.coerceAtLeast(40).toFloat()
+        val unit = minOf(wDp, hDp)
+        val density = context.resources.displayMetrics.density
+
+        val padDp = (unit * 0.058f).coerceIn(5f, 14f)
+        val padPx = (padDp * density).roundToInt()
+        views.setViewPadding(R.id.widget_content_column, padPx, padPx, padPx, padPx)
+
+        val showHeader = custom.showHeader && hDp >= 76f
+        val showBadge = custom.showBadge && hDp >= 62f
+        views.setViewVisibility(R.id.widget_header_title, if (showHeader) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.widget_badge_pill, if (showBadge) View.VISIBLE else View.GONE)
+        views.setViewVisibility(
+            R.id.widget_header_row,
+            if (showHeader || showBadge) View.VISIBLE else View.GONE
+        )
+        views.setTextColor(R.id.widget_header_title, fgMuted)
+        views.setTextColor(R.id.widget_badge_pill, accent)
+        views.setTextViewTextSize(
+            R.id.widget_header_title,
+            TypedValue.COMPLEX_UNIT_SP,
+            (unit * 0.05f).coerceIn(7.5f, 11f) * scale
+        )
+        views.setTextViewTextSize(
+            R.id.widget_badge_pill,
+            TypedValue.COMPLEX_UNIT_SP,
+            (unit * 0.048f).coerceIn(7f, 10.5f) * scale
+        )
+        val chipPadH = ((unit * 0.03f).coerceIn(4f, 7f) * density).roundToInt()
+        val chipPadV = ((unit * 0.01f).coerceIn(1.5f, 3f) * density).roundToInt()
+        views.setViewPadding(R.id.widget_badge_pill, chipPadH, chipPadV, chipPadH, chipPadV)
+
+        val theme = WidgetThemeResolver.resolve(context)
+        val modeName = if (theme.isDark) "dark" else "light"
+        val palette = theme.paletteId.takeIf { it in GLASS_PALETTES } ?: "violet"
+        views.setInt(
+            R.id.widget_badge_pill,
+            "setBackgroundResource",
+            themedDrawableRes(context, "chip", palette, modeName)
+        )
+        val buttonRes = themedDrawableRes(context, "button", palette, modeName)
+        val buttonIds = intArrayOf(
+            R.id.widget_action_pill, R.id.widget_btn_left, R.id.widget_btn_right,
+            R.id.widget_btn_vol_down, R.id.widget_btn_vol_up, R.id.widget_btn_refresh,
+            R.id.widget_btn_game_reset, R.id.widget_btn_open_full, R.id.widget_btn_play,
+            R.id.shortcut_btn_1, R.id.shortcut_btn_2, R.id.shortcut_btn_3,
+            R.id.reaction_tap_btn, R.id.ttt_mode_btn
+        )
+        for (id in buttonIds) {
+            if (id != 0) views.setInt(id, "setBackgroundResource", buttonRes)
+        }
+        val fgButtonIds = intArrayOf(
+            R.id.widget_action_pill, R.id.widget_btn_left, R.id.widget_btn_right,
+            R.id.widget_btn_vol_down, R.id.widget_btn_vol_up, R.id.widget_btn_refresh,
+            R.id.widget_btn_game_reset, R.id.widget_btn_open_full, R.id.widget_btn_play,
+            R.id.shortcut_btn_1, R.id.shortcut_btn_2, R.id.shortcut_btn_3
+        )
+        for (id in fgButtonIds) views.setTextColor(id, fg)
+
+        val secondarySp = (unit * 0.068f).coerceIn(8f, 11.5f) * scale
+        val labelSp = (unit * 0.06f).coerceIn(7f, 10f) * scale
+        val valueSp = (unit * 0.078f).coerceIn(8.5f, 12.5f) * scale
+        val rowSp = (unit * 0.07f).coerceIn(8f, 11.5f) * scale
+        for (id in intArrayOf(R.id.widget_subtitle_text, R.id.widget_secondary_text, R.id.widget_secondary_label)) {
+            views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, secondarySp)
+        }
+        for (id in intArrayOf(R.id.world_label_1, R.id.world_label_2, R.id.world_label_3, R.id.world_label_4,
+            R.id.wx_lbl_1, R.id.wx_lbl_2, R.id.wx_lbl_3, R.id.wx_lbl_4, R.id.wx_lbl_5,
+            R.id.habit_streak_1, R.id.habit_streak_2, R.id.habit_streak_3,
+            R.id.goal_label_1, R.id.goal_label_2, R.id.goal_label_3)) {
+            views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, labelSp)
+        }
+        for (id in intArrayOf(R.id.world_clock_1, R.id.world_clock_2, R.id.world_clock_3, R.id.world_clock_4,
+            R.id.wx_val_1, R.id.wx_val_2, R.id.wx_val_3, R.id.wx_val_4, R.id.wx_val_5)) {
+            views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, valueSp)
+            views.setTextColor(id, fg)
+        }
+        for (id in intArrayOf(R.id.todo_text_1, R.id.todo_text_2, R.id.todo_text_3,
+            R.id.habit_name_1, R.id.habit_name_2, R.id.habit_name_3,
+            R.id.goal_label_1, R.id.goal_label_2, R.id.goal_label_3)) {
+            views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, rowSp)
+        }
+        views.setTextViewTextSize(
+            R.id.widget_pomodoro_chronometer,
+            TypedValue.COMPLEX_UNIT_SP,
+            (unit * 0.2f).coerceIn(16f, 34f) * scale
+        )
+        views.setTextColor(R.id.reaction_best_text, fgMuted)
+        views.setTextColor(R.id.life_photo_caption_text, fg)
+        views.setTextViewTextSize(R.id.life_photo_caption_text, TypedValue.COMPLEX_UNIT_SP, rowSp)
+        views.setTextViewTextSize(R.id.reaction_best_text, TypedValue.COMPLEX_UNIT_SP, labelSp)
+
+        // Prevent long user strings from wrapping into a second clipped line.
+        for (id in intArrayOf(R.id.widget_header_title, R.id.widget_primary_value,
+            R.id.widget_subtitle_text, R.id.widget_secondary_text)) {
+            views.setInt(id, "setMaxLines", 1)
+        }
+    }
+
+    private fun backgroundResId(context: Context, name: String): Int {
+        return context.resources.getIdentifier(name, "drawable", context.packageName)
     }
 
     private fun bindClock(

@@ -120,6 +120,7 @@ data class WidgetCustomization(
     val tintIndex: Int = 0,
     val secondaryTintIndex: Int = 4,
     val customAccentArgb: Long? = null,
+    val customSecondaryArgb: Long? = null,
     val paletteId: String = "",
     val gradientAngleDeg: Float = 135f,
     val borderOpacity: Float = 0.55f,
@@ -175,6 +176,15 @@ data class WidgetCustomization(
     fun resolveSecondaryTint(paletteId: String = this.paletteId, isDark: Boolean = isDarkGlass): GlassTint {
         val base = GlassTintPalettes.tints.getOrElse(secondaryTintIndex) { GlassTintPalettes.tints[4] }
         val effectivePaletteId = paletteId.ifBlank { ThemeManager.paletteChoice.value.paletteId }
+        val rawSecondary = customSecondaryArgb
+        if (rawSecondary != null) {
+            val raw = Color(rawSecondary)
+            return base.copy(
+                primaryColor = raw,
+                glowColor = raw,
+                liquidSecondaryColor = raw
+            )
+        }
         val tint = resolveTint(paletteId, isDark)
         return if (effectivePaletteId.isNotBlank() || customAccentArgb != null) base.copy(
             primaryColor = tint.primaryColor,

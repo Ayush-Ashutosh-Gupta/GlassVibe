@@ -11,6 +11,8 @@ import com.aagstudios.glassvibe.model.FluidViscosity
 import com.aagstudios.glassvibe.model.WidgetCategory
 import com.aagstudios.glassvibe.repository.WidgetCatalogRepository
 import com.aagstudios.glassvibe.utils.RealSystemDataProvider
+import com.aagstudios.glassvibe.widgets.shared.SharedRenderMode
+import com.aagstudios.glassvibe.widgets.shared.WidgetCapabilitySpec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -237,18 +239,27 @@ object GlassWidgetFlowTicker {
                 val widget = WidgetCatalogRepository.findById(cfg.widgetId) ?: return@launch
                 val layoutId = HybridWidgetRemoteViewsBinder.layoutForCategory(widget.category)
                 val sysData = RealSystemDataProvider.snapshotAll(appContext)
-                val frames = computeSloshBurstFrames(cfg.customization.viscosity, frameCount = 10)
+                val custom = WidgetThemeResolver.stamp(appContext, cfg.customization)
+                val frames = computeSloshBurstFrames(custom.viscosity, frameCount = 10)
+                val cap = WidgetCapabilitySpec.forWidget(widget)
+                val sharedMode = when {
+                    cap.usesNativeTextClock -> SharedRenderMode.REMOTE_WITH_NATIVE_CLOCK
+                    cap.usesNativeChronometer -> SharedRenderMode.REMOTE_WITH_NATIVE_CHRONO
+                    cap.hasInteractiveRemoteControls -> SharedRenderMode.REMOTE_WITH_NATIVE_INTERACTIVE
+                    else -> SharedRenderMode.REMOTE_FULL_CANVAS
+                }
 
                 for (frame in frames) {
                     if (genCounter.get() != myGeneration) return@launch
 
-                    val liqBitmap = GlassWidgetBitmapRenderer.renderLiquidLayer(
+                    val composite = GlassWidgetBitmapRenderer.renderCompositeLayer(
                         context = appContext,
                         appWidgetId = appWidgetId,
                         widget = widget,
-                        customization = cfg.customization,
+                        customization = custom,
                         widthDp = cfg.widthDp,
                         heightDp = cfg.heightDp,
+                        mode = sharedMode,
                         sysData = sysData,
                         wavePhase = if (frame.isSettlingFrame) null else frame.wavePhaseRad,
                         amplitudeScale = frame.amplitudeScale,
@@ -257,23 +268,9 @@ object GlassWidgetFlowTicker {
                     )
 
                     val partialViews = RemoteViews(appContext.packageName, layoutId)
-                    partialViews.setImageViewBitmap(com.aagstudios.glassvibe.R.id.widget_liquid_image, liqBitmap)
-
-                    if (widget.id == "music_visualizer") {
-                        GlassWidgetBitmapRenderer.renderGraphicOverlayLayer(
-                            context = appContext,
-                            appWidgetId = appWidgetId,
-                            widget = widget,
-                            customization = cfg.customization,
-                            widthDp = cfg.widthDp,
-                            heightDp = cfg.heightDp,
-                            sysData = sysData,
-                            wavePhase = if (frame.isSettlingFrame) null else frame.wavePhaseRad,
-                            bypassCache = !frame.isSettlingFrame
-                        )?.let { eqBmp ->
-                            partialViews.setImageViewBitmap(com.aagstudios.glassvibe.R.id.widget_glass_image, eqBmp)
-                        }
-                    }
+                    partialViews.setImageViewBitmap(com.aagstudios.glassvibe.R.id.widget_glass_bg_image, composite)
+                    partialViews.setViewVisibility(com.aagstudios.glassvibe.R.id.widget_liquid_image, android.view.View.GONE)
+                    partialViews.setViewVisibility(com.aagstudios.glassvibe.R.id.widget_glass_image, android.view.View.GONE)
 
                     try {
                         appWidgetManager.partiallyUpdateAppWidget(appWidgetId, partialViews)

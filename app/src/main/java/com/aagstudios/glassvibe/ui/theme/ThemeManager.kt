@@ -599,6 +599,7 @@ object ThemeManager {
             tintIndex = nearestTint,
             secondaryTintIndex = nearestSecondary,
             customAccentArgb = theme.primaryAccentArgb,
+            customSecondaryArgb = theme.secondaryAccentArgb,
             paletteId = _paletteChoice.value.paletteId,
             fontStyle = theme.displayFont,
             iconStyle = theme.iconStyle,
