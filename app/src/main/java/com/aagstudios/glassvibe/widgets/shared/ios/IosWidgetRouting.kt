@@ -38,7 +38,32 @@ object IosWidgetRouting {
         "weather_conditions"
     )
 
-    val ALL_IDS: Set<String> = CLOCK_IDS + DATE_IDS + WEATHER_IDS
+    val BATTERY_IDS: Set<String> = setOf(
+        "battery_liquid",
+        "battery_circular",
+        "battery_minimal",
+        "battery_health",
+        "battery_charging_anim",
+        "battery_stats"
+    )
+
+    val SYSTEM_IDS: Set<String> = setOf(
+        "sys_ram",
+        "sys_storage",
+        "sys_cpu",
+        "sys_network",
+        "sys_wifi",
+        "sys_mobile_data",
+        "sys_device_info",
+        "sys_dashboard"
+    )
+
+    val VITALS_IDS: Set<String> = setOf(
+        "life_fitness_rings",
+        "life_step_counter"
+    )
+
+    val ALL_IDS: Set<String> = CLOCK_IDS + DATE_IDS + WEATHER_IDS + BATTERY_IDS + SYSTEM_IDS + VITALS_IDS
 
     fun isKitWidget(widgetId: String?): Boolean = widgetId != null && widgetId in ALL_IDS
 
@@ -47,6 +72,12 @@ object IosWidgetRouting {
     fun isDate(widgetId: String?): Boolean = widgetId != null && widgetId in DATE_IDS
 
     fun isWeather(widgetId: String?): Boolean = widgetId != null && widgetId in WEATHER_IDS
+
+    fun isBattery(widgetId: String?): Boolean = widgetId != null && widgetId in BATTERY_IDS
+
+    fun isSystem(widgetId: String?): Boolean = widgetId != null && widgetId in SYSTEM_IDS
+
+    fun isVitals(widgetId: String?): Boolean = widgetId != null && widgetId in VITALS_IDS
 
     /**
      * Kit widgets always render as one full composite bitmap on the home screen, so the

@@ -16,7 +16,10 @@ import android.hardware.SensorManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.TrafficStats
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
@@ -25,6 +28,7 @@ import android.os.Looper
 import android.os.StatFs
 import android.os.SystemClock
 import android.provider.CalendarContract
+import android.provider.Settings
 import android.view.KeyEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,6 +45,7 @@ import com.aagstudios.glassvibe.model.ProductivitySnapshot
 import com.aagstudios.glassvibe.model.RealCryptoInfo
 import com.aagstudios.glassvibe.model.RealWeatherInfo
 import com.aagstudios.glassvibe.repository.UserPreferencesRepository
+import java.io.File
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -107,7 +112,15 @@ data class SystemHardwareInfo(
     val networkType: String = "Offline",
     val transportKind: String = "None",
     val linkDownKbps: Int = 0,
-    val isOnline: Boolean = false
+    val isOnline: Boolean = false,
+    val ipAddress: String? = null,
+    val signalBars: Int? = null,
+    val externalStorageUsedGb: Float? = null,
+    val externalStorageTotalGb: Float? = null,
+    val cpuUsagePercent: Int? = null,
+    val brightnessPercent: Int? = null,
+    val dataUsedMb: Long? = null,
+    val appSizeMb: Float? = null
 )
 
 data class LiveClockInfo(
@@ -143,6 +156,10 @@ data class RealSystemDataState(
 )
 
 object RealSystemDataProvider {
+
+    private const val PREFS_CPU_SAMPLE = "ios_cpu_sample"
+    private const val KEY_CPU_LAST_TOTAL = "last_total"
+    private const val KEY_CPU_LAST_IDLE = "last_idle"
 
     fun getBatteryInfo(context: Context): BatteryInfo {
         return try {
@@ -413,6 +430,7 @@ object RealSystemDataProvider {
                 else -> "Offline"
             }
 
+            val external = readExternalStorageInfo()
             SystemHardwareInfo(
                 ramUsedGb = (usedRamGb * 10f).roundToInt() / 10.0f,
                 ramTotalGb = (totalRamGb * 10f).roundToInt() / 10.0f,
@@ -428,10 +446,122 @@ object RealSystemDataProvider {
                 networkType = networkType,
                 transportKind = transportKind,
                 linkDownKbps = downKbps,
-                isOnline = isOnline
+                isOnline = isOnline,
+                ipAddress = readIpAddress(connManager, activeNetwork),
+                signalBars = readSignalBars(caps),
+                externalStorageUsedGb = external?.first,
+                externalStorageTotalGb = external?.second,
+                cpuUsagePercent = readCpuUsagePercent(context),
+                brightnessPercent = readBrightnessPercent(context),
+                dataUsedMb = readDataUsedMb(),
+                appSizeMb = readAppSizeMb(context)
             )
         } catch (_: Exception) {
             SystemHardwareInfo()
+        }
+    }
+
+    private fun readIpAddress(cm: ConnectivityManager?, network: Network?): String? {
+        if (cm == null || network == null) return null
+        return try {
+            val props: LinkProperties = cm.getLinkProperties(network) ?: return null
+            val addresses = props.linkAddresses.map { it.address }.filter { !it.isLoopbackAddress && !it.isLinkLocalAddress }
+            val v4 = addresses.firstOrNull { it is java.net.Inet4Address }
+            val chosen = v4 ?: addresses.firstOrNull()
+            chosen?.hostAddress?.substringBefore('%')?.takeIf { it.isNotBlank() }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun readSignalBars(caps: NetworkCapabilities?): Int? {
+        if (caps == null) return null
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val strength = caps.signalStrength
+                if (strength in 0..4) strength else null
+            } else null
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun readExternalStorageInfo(): Pair<Float, Float>? {
+        return try {
+            if (Environment.getExternalStorageState() != Environment.MEDIA_MOUNTED) return null
+            val dir = Environment.getExternalStorageDirectory() ?: return null
+            val stat = StatFs(dir.path)
+            val blockSize = stat.blockSizeLong
+            val totalBlocks = stat.blockCountLong
+            val freeBlocks = stat.availableBlocksLong
+            if (blockSize <= 0L || totalBlocks <= 0L) return null
+            val totalGb = (totalBlocks * blockSize) / (1024f * 1024f * 1024f)
+            val freeGb = (freeBlocks * blockSize) / (1024f * 1024f * 1024f)
+            if (totalGb <= 0f) return null
+            val usedGb = (totalGb - freeGb).coerceAtLeast(0f)
+            val roundedUsed = (usedGb * 10f).roundToInt() / 10.0f
+            val roundedTotal = (totalGb * 10f).roundToInt() / 10.0f
+            roundedUsed to roundedTotal
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** CPU load from two /proc/stat samples. Returns null on the first sample or when unreadable. */
+    private fun readCpuUsagePercent(context: Context): Int? {
+        return try {
+            val line = File("/proc/stat").bufferedReader().use { it.readLine() } ?: return null
+            if (!line.startsWith("cpu")) return null
+            val parts = line.trim().split(Regex("\\s+")).drop(1).mapNotNull { it.toLongOrNull() }
+            if (parts.size < 5) return null
+            val idle = parts[3] + (parts.getOrNull(4) ?: 0L)
+            val total = parts.take(8).sum()
+            if (total <= 0L) return null
+            val prefs = context.applicationContext.getSharedPreferences(PREFS_CPU_SAMPLE, Context.MODE_PRIVATE)
+            val lastTotal = prefs.getLong(KEY_CPU_LAST_TOTAL, 0L)
+            val lastIdle = prefs.getLong(KEY_CPU_LAST_IDLE, 0L)
+            prefs.edit().putLong(KEY_CPU_LAST_TOTAL, total).putLong(KEY_CPU_LAST_IDLE, idle).apply()
+            if (lastTotal <= 0L || total <= lastTotal) return null
+            val totalDelta = total - lastTotal
+            val idleDelta = (idle - lastIdle).coerceIn(0L, totalDelta)
+            (((totalDelta - idleDelta) * 100L) / totalDelta).toInt().coerceIn(0, 100)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun readBrightnessPercent(context: Context): Int? {
+        return try {
+            val mode = Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, -1)
+            if (mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) return null
+            val raw = Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, -1)
+            if (raw < 0) null else ((raw.coerceAtMost(255) * 100f) / 255f).roundToInt().coerceIn(0, 100)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** Total bytes moved since boot across all interfaces, in MB. Null when the platform reports no usage. */
+    private fun readDataUsedMb(): Long? {
+        return try {
+            val rx = TrafficStats.getTotalRxBytes()
+            val tx = TrafficStats.getTotalTxBytes()
+            if (rx == TrafficStats.UNSUPPORTED.toLong() || tx == TrafficStats.UNSUPPORTED.toLong()) return null
+            if (rx < 0L || tx < 0L) return null
+            (rx + tx) / (1024L * 1024L)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun readAppSizeMb(context: Context): Float? {
+        return try {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            val path = info.applicationInfo?.sourceDir ?: return null
+            val bytes = File(path).length()
+            if (bytes <= 0L) null else (bytes / (1024f * 1024f))
+        } catch (_: Throwable) {
+            null
         }
     }
 

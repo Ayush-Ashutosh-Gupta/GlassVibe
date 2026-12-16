@@ -21,6 +21,9 @@ import kotlin.math.max
  *  - countdown / month calendar: next local midnight (allow-while-idle)
  *  - agenda / upcoming events / other clocks: next minute boundary (non-wakeup)
  *  - weather: next 30 minute boundary (allow-while-idle)
+ *  - battery, network and vitals: next 15 minute boundary (allow-while-idle)
+ *  - RAM, storage, CPU, device info and system dashboard: next 30 minute boundary (allow-while-idle)
+ *  - slow data never uses the 1 second cadence
  */
 object IosWidgetUpdateScheduler {
 
@@ -34,7 +37,8 @@ object IosWidgetUpdateScheduler {
         SECONDS_1,
         MINUTE,
         MIDNIGHT,
-        HALF_HOUR
+        HALF_HOUR,
+        QUARTER_HOUR
     }
 
     fun cadenceFor(widgetId: String): Cadence? {
@@ -44,6 +48,12 @@ object IosWidgetUpdateScheduler {
         if (widgetId == "clock_countdown" || widgetId == "prod_countdown_event" || widgetId == "cal_month_grid") {
             return Cadence.MIDNIGHT
         }
+        if (IosWidgetRouting.isBattery(widgetId) || IosWidgetRouting.isVitals(widgetId) ||
+            widgetId == "sys_network" || widgetId == "sys_wifi" || widgetId == "sys_mobile_data"
+        ) {
+            return Cadence.QUARTER_HOUR
+        }
+        if (IosWidgetRouting.isSystem(widgetId)) return Cadence.HALF_HOUR
         return Cadence.MINUTE
     }
 
@@ -57,6 +67,10 @@ object IosWidgetUpdateScheduler {
             Cadence.HALF_HOUR -> {
                 val halfMs = 30L * 60_000L
                 ((nowMs / halfMs) + 1L) * halfMs + 1_500L
+            }
+            Cadence.QUARTER_HOUR -> {
+                val quarterMs = 15L * 60_000L
+                ((nowMs / quarterMs) + 1L) * quarterMs + 1_500L
             }
             Cadence.MIDNIGHT -> {
                 val cal = Calendar.getInstance()
@@ -97,7 +111,7 @@ object IosWidgetUpdateScheduler {
                     }
                 }
                 Cadence.MINUTE -> alarmManager.set(AlarmManager.RTC, triggerAt, pendingIntent)
-                Cadence.MIDNIGHT, Cadence.HALF_HOUR ->
+                Cadence.MIDNIGHT, Cadence.HALF_HOUR, Cadence.QUARTER_HOUR ->
                     alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
             }
             true

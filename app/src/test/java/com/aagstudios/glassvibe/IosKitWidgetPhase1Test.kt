@@ -77,7 +77,9 @@ class IosKitWidgetPhase1Test {
         assertEquals(expectedWeather.toSet(), IosWidgetRouting.WEATHER_IDS)
         val all = expectedClocks + expectedDates + expectedWeather
         assertEquals(27, all.toSet().size)
-        assertEquals(all.toSet(), IosWidgetRouting.ALL_IDS)
+        val phase2 = IosWidgetRouting.BATTERY_IDS + IosWidgetRouting.SYSTEM_IDS + IosWidgetRouting.VITALS_IDS
+        assertEquals(16, phase2.size)
+        assertEquals(all.toSet() + phase2, IosWidgetRouting.ALL_IDS)
         for (id in all) {
             assertTrue("$id missing from catalog", WidgetCatalogRepository.allWidgets.any { it.id == id })
             assertTrue("$id must force full canvas", IosWidgetRouting.forceFullCanvas(id))
