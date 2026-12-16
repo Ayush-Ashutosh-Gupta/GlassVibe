@@ -65,6 +65,56 @@ object IosWidgetUpdateScheduler {
         return Cadence.MINUTE
     }
 
+    /**
+     * Dynamic cadence: live widgets (timer, stopwatch, focus, playing media) tick each second
+     * while their state is active, then fall back to their static boundary cadence.
+     */
+    fun cadenceFor(context: Context, widgetId: String): Cadence? {
+        val base = cadenceFor(widgetId) ?: return null
+        val appContext = context.applicationContext ?: context
+        val live = try {
+            when {
+                IosWidgetRouting.isTimer(widgetId) ->
+                    com.aagstudios.glassvibe.repository.UserPreferencesRepository
+                        .getTimerState(appContext).isRunning
+                IosWidgetRouting.isStopwatch(widgetId) ->
+                    com.aagstudios.glassvibe.repository.UserPreferencesRepository
+                        .getStopwatchState(appContext).isRunning
+                IosWidgetRouting.isFocus(widgetId) ->
+                    com.aagstudios.glassvibe.repository.UserPreferencesRepository
+                        .getPomodoroState(appContext).isRunning
+                widgetId == "music_now_playing" || widgetId == "music_controls" || widgetId == "music_large" -> {
+                    val media = com.aagstudios.glassvibe.utils.RealSystemDataProvider
+                        .getMediaStatusInfo(appContext)
+                    media.isPlaying && media.hasPlaybackProgress && media.durationMs > 0L
+                }
+                else -> false
+            }
+        } catch (_: Throwable) {
+            false
+        }
+        return if (live) Cadence.SECONDS_1 else base
+    }
+
+    fun rescheduleWidget(context: Context, appWidgetId: Int) {
+        val appContext = context.applicationContext ?: context
+        val instance = try {
+            GlassWidgetStore.getInstanceOrNull(appContext, appWidgetId)
+        } catch (_: Throwable) {
+            null
+        }
+        if (instance == null) {
+            cancel(appContext, appWidgetId)
+            return
+        }
+        val cadence = cadenceFor(appContext, instance.widgetId)
+        if (cadence == null) {
+            cancel(appContext, appWidgetId)
+            return
+        }
+        scheduleInternal(appContext, appWidgetId, cadence, System.currentTimeMillis())
+    }
+
     fun nextTriggerAt(cadence: Cadence, nowMs: Long): Long {
         return when (cadence) {
             Cadence.SECONDS_1 -> nowMs + 1_000L
@@ -96,7 +146,7 @@ object IosWidgetUpdateScheduler {
     fun schedule(context: Context, appWidgetId: Int): Boolean {
         val appContext = context.applicationContext ?: context
         val instance = GlassWidgetStore.getInstanceOrNull(appContext, appWidgetId) ?: return false
-        val cadence = cadenceFor(instance.widgetId) ?: return false
+        val cadence = cadenceFor(appContext, instance.widgetId) ?: return false
         return scheduleInternal(appContext, appWidgetId, cadence, System.currentTimeMillis())
     }
 
@@ -165,7 +215,7 @@ object IosWidgetUpdateScheduler {
                 scheduleInternal(
                     appContext,
                     instance.appWidgetId,
-                    cadenceFor(instance.widgetId) ?: continue,
+                    cadenceFor(appContext, instance.widgetId) ?: continue,
                     System.currentTimeMillis()
                 )
             } else {

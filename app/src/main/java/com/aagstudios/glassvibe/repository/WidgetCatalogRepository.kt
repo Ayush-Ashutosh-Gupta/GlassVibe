@@ -1055,6 +1055,87 @@ object WidgetCatalogRepository {
             )
         )
 
+        add(
+            WidgetItem(
+                id = "timer_ring",
+                title = "Timer Ring",
+                category = WidgetCategory.CLOCKS,
+                description = "Live countdown ring that ticks down to zero with Start, Pause and Reset controls.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("timer", "countdown", "ring", "clock"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.FROSTED,
+                    tintIndex = 2,
+                    secondaryTintIndex = 4
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "timer_digits",
+                title = "Timer Digits",
+                category = WidgetCategory.CLOCKS,
+                description = "Large countdown digits that tick live with Start, Pause and Reset controls.",
+                sizeType = WidgetSizeType.WIDE_4x1,
+                isNewRelease = true,
+                tags = listOf("timer", "countdown", "digits", "clock"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.PRISM,
+                    tintIndex = 2,
+                    secondaryTintIndex = 5
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "stopwatch_digits",
+                title = "Stopwatch Digits",
+                category = WidgetCategory.CLOCKS,
+                description = "Second-precise elapsed time with Start, Stop, Lap and Reset controls.",
+                sizeType = WidgetSizeType.WIDE_4x1,
+                isNewRelease = true,
+                tags = listOf("stopwatch", "elapsed", "lap", "clock"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.PRISM,
+                    tintIndex = 5,
+                    secondaryTintIndex = 2
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "focus_session",
+                title = "Focus Session",
+                category = WidgetCategory.CALENDAR,
+                description = "Focus timer ring with Start, Pause and Reset controls and a clean idle state.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("focus", "pomodoro", "timer", "session"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.FROSTED,
+                    tintIndex = 1,
+                    secondaryTintIndex = 4
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "music_app_launch",
+                title = "Music App Launcher",
+                category = WidgetCategory.MUSIC,
+                description = "Open the phone's music app in one tap with a glass music tile.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("music", "app", "launch", "shortcut"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.PRISM,
+                    tintIndex = 4,
+                    secondaryTintIndex = 2
+                )
+            )
+        )
+
         // ============================================================
         // G. LIQUID PHYSICS SHOWCASE (10 distinct designs)
         // ============================================================

@@ -69,13 +69,13 @@ object IosKit {
     fun creditSize(width: Float, height: Float): Float =
         (minOf(width, height) * 0.040f).coerceIn(8.5f, 13.5f)
 
-    fun frame(width: Float, height: Float, tokens: WidgetVisualTokens): IosFrame {
+    fun frame(width: Float, height: Float, tokens: WidgetVisualTokens, bottomInset: Float = 0f): IosFrame {
         val unit = minOf(width, height)
         val hPad = (unit * 0.085f).coerceIn(8f, 26f)
         val vPad = minOf(height * 0.125f, unit * 0.085f).coerceIn(6f, 24f)
         val creditH = creditSize(width, height) + 3f
         val top = vPad
-        val bottom = (height - vPad - creditH).coerceAtLeast(top + 6f)
+        val bottom = (height - vPad - creditH - bottomInset.coerceAtLeast(0f)).coerceAtLeast(top + 6f)
         val right = (width - hPad).coerceAtLeast(hPad + 6f)
         return IosFrame(width, height, tokens, RectF(hPad, top, right, bottom))
     }

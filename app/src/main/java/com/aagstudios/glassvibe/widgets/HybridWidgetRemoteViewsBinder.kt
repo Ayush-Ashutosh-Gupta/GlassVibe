@@ -23,6 +23,7 @@ import com.aagstudios.glassvibe.utils.RealSystemDataState
 import com.aagstudios.glassvibe.widgets.shared.SharedRenderMode
 import com.aagstudios.glassvibe.widgets.shared.WidgetCapabilitySpec
 import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
+import com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetDrawer
 import com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetRouting
 import java.util.Calendar
 import java.util.Locale
@@ -112,12 +113,22 @@ object HybridWidgetRemoteViewsBinder {
                 buildActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_TODO_NEXT, slot = 15)
             IosWidgetRouting.isKitWidget(widget.id) && (widget.id == "prod_reminder_card" || widget.id == "prod_reminder_list") ->
                 buildActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_TOGGLE_REMINDER, slot = 16)
+            IosWidgetRouting.isKitWidget(widget.id) && (widget.id == "music_album_art" || widget.id == "music_minimal" || widget.id == "music_visualizer" || widget.id == "music_cassette") ->
+                buildActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_MEDIA_PLAY_PAUSE, slot = 17)
+            IosWidgetRouting.isKitWidget(widget.id) && (widget.id == "music_playlist_shortcut" || widget.id == "music_app_launch") ->
+                buildMusicAppPendingIntent(context, appWidgetId, openPending)
             widget.category == WidgetCategory.GAMES && widget.gameId != null && !cap.hasInteractiveRemoteControls ->
                 buildLaunchGamePendingIntent(context, appWidgetId, widget.gameId)
             isLiquidWidget -> sloshPending
             else -> openPending
         }
         views.setOnClickPendingIntent(R.id.widget_root, rootPending)
+
+        if (widget.category == WidgetCategory.MUSIC || widget.category == WidgetCategory.CLOCKS ||
+            widget.category == WidgetCategory.CALENDAR
+        ) {
+            bindKitOverlayControls(context, views, appWidgetId, widget, sysData, tokens)
+        }
 
         if (sharedMode == SharedRenderMode.REMOTE_FULL_CANVAS) {
             views.setViewVisibility(R.id.widget_content_column, View.GONE)
@@ -1675,6 +1686,146 @@ object HybridWidgetRemoteViewsBinder {
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+    }
+
+    private fun buildMusicAppPendingIntent(
+        context: Context,
+        appWidgetId: Int,
+        fallback: PendingIntent
+    ): PendingIntent {
+        val musicIntent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_APP_MUSIC)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (musicIntent.resolveActivity(context.packageManager) == null) return fallback
+        return PendingIntent.getActivity(
+            context,
+            appWidgetId * 100 + 89,
+            musicIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    /**
+     * Real RemoteViews overlay buttons for kit widgets whose design needs per-button taps.
+     * Widgets without overlay controls keep the whole-widget tap action only.
+     */
+    private fun bindKitOverlayControls(
+        context: Context,
+        views: RemoteViews,
+        appWidgetId: Int,
+        widget: WidgetItem,
+        sysData: RealSystemDataState,
+        tokens: WidgetVisualTokens
+    ) {
+        if (!IosWidgetDrawer.hasOverlayControls(widget.id)) {
+            views.setViewVisibility(R.id.widget_kit_controls, View.GONE)
+            return
+        }
+        val density = context.resources.displayMetrics.density
+        val hPad = (10f * density).roundToInt()
+        val bottomInset = (32f * density).roundToInt()
+        views.setViewVisibility(R.id.widget_kit_controls, View.VISIBLE)
+        views.setViewPadding(R.id.widget_kit_controls, hPad, 0, hPad, bottomInset)
+
+        val theme = WidgetThemeResolver.resolve(context)
+        val modeName = if (theme.isDark) "dark" else "light"
+        val palette = theme.paletteId.takeIf { it in GLASS_PALETTES } ?: "violet"
+        val buttonRes = themedDrawableRes(context, "button", palette, modeName)
+
+        data class Btn(val label: String, val pending: PendingIntent?)
+
+        fun action(action: String, slot: Int) =
+            buildActionPendingIntent(context, appWidgetId, action, slot)
+
+        fun setButton(viewId: Int, btn: Btn?) {
+            if (btn == null) {
+                views.setViewVisibility(viewId, View.GONE)
+                return
+            }
+            views.setViewVisibility(viewId, View.VISIBLE)
+            views.setInt(viewId, "setBackgroundResource", buttonRes)
+            views.setTextViewText(viewId, btn.label)
+            views.setTextColor(viewId, tokens.fgPrimary)
+            views.setOnClickPendingIntent(viewId, btn.pending)
+        }
+
+        val playing = sysData.media.isPlaying
+        val playLabel = if (playing) "\u23F8" else "\u25B6"
+
+        when (widget.id) {
+            "music_now_playing" -> {
+                setButton(R.id.widget_kit_btn_left, null)
+                setButton(
+                    R.id.widget_kit_btn_center,
+                    Btn(playLabel, action(GlassWidgetActionReceiver.ACTION_MEDIA_PLAY_PAUSE, 41))
+                )
+                setButton(R.id.widget_kit_btn_right, null)
+            }
+            "music_controls", "music_large" -> {
+                setButton(
+                    R.id.widget_kit_btn_left,
+                    Btn("\u23EE", action(GlassWidgetActionReceiver.ACTION_MEDIA_PREV, 40))
+                )
+                setButton(
+                    R.id.widget_kit_btn_center,
+                    Btn(playLabel, action(GlassWidgetActionReceiver.ACTION_MEDIA_PLAY_PAUSE, 41))
+                )
+                setButton(
+                    R.id.widget_kit_btn_right,
+                    Btn("\u23ED", action(GlassWidgetActionReceiver.ACTION_MEDIA_NEXT, 42))
+                )
+            }
+            "timer_ring", "timer_digits" -> {
+                val running = sysData.timer.isRunning
+                setButton(
+                    R.id.widget_kit_btn_left,
+                    Btn(
+                        if (running) "Pause" else "Start",
+                        action(GlassWidgetActionReceiver.ACTION_TIMER_TOGGLE, 43)
+                    )
+                )
+                setButton(
+                    R.id.widget_kit_btn_center,
+                    Btn("Reset", action(GlassWidgetActionReceiver.ACTION_TIMER_RESET, 44))
+                )
+                setButton(R.id.widget_kit_btn_right, null)
+            }
+            "stopwatch_digits" -> {
+                val running = sysData.stopwatch.isRunning
+                setButton(
+                    R.id.widget_kit_btn_left,
+                    Btn("Reset", action(GlassWidgetActionReceiver.ACTION_STOPWATCH_RESET, 46))
+                )
+                setButton(
+                    R.id.widget_kit_btn_center,
+                    Btn(
+                        if (running) "Stop" else "Start",
+                        action(GlassWidgetActionReceiver.ACTION_STOPWATCH_TOGGLE, 45)
+                    )
+                )
+                setButton(
+                    R.id.widget_kit_btn_right,
+                    Btn("Lap", action(GlassWidgetActionReceiver.ACTION_STOPWATCH_LAP, 47))
+                )
+            }
+            "focus_session", "prod_focus_timer" -> {
+                val running = sysData.productivity.pomodoro.isRunning
+                setButton(
+                    R.id.widget_kit_btn_left,
+                    Btn(
+                        if (running) "Pause" else "Start",
+                        action(GlassWidgetActionReceiver.ACTION_POMODORO_TOGGLE, 48)
+                    )
+                )
+                setButton(
+                    R.id.widget_kit_btn_center,
+                    Btn("Reset", action(GlassWidgetActionReceiver.ACTION_POMODORO_RESET, 49))
+                )
+                setButton(R.id.widget_kit_btn_right, null)
+            }
+            else -> views.setViewVisibility(R.id.widget_kit_controls, View.GONE)
+        }
     }
 
     private fun buildCalendarOpenPendingIntent(

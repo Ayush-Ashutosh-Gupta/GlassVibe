@@ -31,7 +31,7 @@ class IosWidgetAlarmReceiver : BroadcastReceiver() {
                     IosWidgetUpdateScheduler.cancel(appContext, appWidgetId)
                     return@launch
                 }
-                val cadence = IosWidgetUpdateScheduler.cadenceFor(instance.widgetId)
+                val cadence = IosWidgetUpdateScheduler.cadenceFor(appContext, instance.widgetId)
                 if (cadence == null) {
                     IosWidgetUpdateScheduler.cancel(appContext, appWidgetId)
                     return@launch
@@ -48,7 +48,7 @@ class IosWidgetAlarmReceiver : BroadcastReceiver() {
                         context = appContext,
                         appWidgetManager = manager,
                         appWidgetId = appWidgetId,
-                        bypassCache = cadence != IosWidgetUpdateScheduler.Cadence.SECONDS_1
+                        bypassCache = true
                     )
                 } catch (_: Throwable) {
                     false
