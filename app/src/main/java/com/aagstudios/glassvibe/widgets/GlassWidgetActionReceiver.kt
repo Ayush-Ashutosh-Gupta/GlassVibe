@@ -324,6 +324,7 @@ class GlassWidgetActionReceiver : BroadcastReceiver() {
         } else {
             GlassWidgetFlowTicker.updateAllWidgets(context)
         }
+        WidgetMotionService.ensureRunning(context)
     }
 
     private fun refreshSharedStateTargets(context: Context, appWidgetId: Int) {

@@ -36,6 +36,7 @@ abstract class BaseGlassWidgetProvider(
             )
         }
         GlassWidgetFlowTicker.ensureRefreshJobScheduled(context)
+        WidgetMotionService.ensureRunning(context)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -100,6 +101,7 @@ abstract class BaseGlassWidgetProvider(
         super.onEnabled(context)
         GlassWidgetLogger.info(context, this::class.java.simpleName, "onEnabled (first instance active)")
         GlassWidgetFlowTicker.ensureRefreshJobScheduled(context)
+        WidgetMotionService.ensureRunning(context)
     }
 
     override fun onDisabled(context: Context) {
@@ -107,6 +109,9 @@ abstract class BaseGlassWidgetProvider(
         GlassWidgetLogger.info(context, this::class.java.simpleName, "onDisabled (no instances for provider)")
         if (!GlassWidgetStore.hasAnyActiveWidgets(context)) {
             GlassWidgetFlowTicker.cancelRefreshJob(context)
+            WidgetMotionService.stop(context)
+        } else {
+            WidgetMotionService.ensureRunning(context)
         }
     }
 

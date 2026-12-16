@@ -34,6 +34,7 @@ class GlassWidgetBootReceiver : BroadcastReceiver() {
                         try {
                             GlassWidgetFlowTicker.updateAllWidgetsNow(context)
                             GlassWidgetFlowTicker.ensureRefreshJobScheduled(context)
+                            WidgetMotionService.ensureRunning(context)
                             if (action == Intent.ACTION_POWER_CONNECTED || action == Intent.ACTION_POWER_DISCONNECTED) {
                                 GlassWidgetFlowTicker.triggerChargingSloshForPowerWidgets(context)
                             }
@@ -43,6 +44,7 @@ class GlassWidgetBootReceiver : BroadcastReceiver() {
                     }
                 } else {
                     GlassWidgetFlowTicker.cancelRefreshJob(context)
+                    WidgetMotionService.stop(context)
                 }
             }
         }

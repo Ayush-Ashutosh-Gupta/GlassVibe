@@ -135,6 +135,7 @@ class WidgetPinSuccessReceiver : BroadcastReceiver() {
         }
 
         GlassWidgetFlowTicker.ensureRefreshJobScheduled(context)
+        WidgetMotionService.ensureRunning(context)
 
         WidgetPinEventBus.emit(
             PinOutcome(

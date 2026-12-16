@@ -44,6 +44,10 @@ data class SloshFrameState(
 object GlassWidgetFlowTicker {
 
     private const val REFRESH_JOB_ID = 44021
+
+    fun isBurstActive(appWidgetId: Int): Boolean {
+        return activeBursts.containsKey(appWidgetId)
+    }
     private val backgroundScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private val activeBursts = ConcurrentHashMap<Int, Job>()
     private val burstGenerations = ConcurrentHashMap<Int, AtomicLong>()
@@ -211,6 +215,11 @@ object GlassWidgetFlowTicker {
             } catch (e: Exception) {
                 GlassWidgetLogger.error(appContext, "GlassWidgetFlowTicker", "updateAllWidgetsNow failed for ${providerClass.simpleName}", e)
             }
+        }
+        if (GlassWidgetStore.hasAnyActiveWidgets(appContext)) {
+            WidgetMotionService.ensureRunning(appContext)
+        } else {
+            WidgetMotionService.stop(appContext)
         }
         return updatedCount
     }

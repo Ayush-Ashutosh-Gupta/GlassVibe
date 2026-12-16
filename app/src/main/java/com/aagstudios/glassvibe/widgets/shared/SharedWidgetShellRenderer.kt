@@ -359,6 +359,26 @@ object SharedWidgetShellRenderer {
         }
     }
 
+    /**
+     * Per-thread scratch buffers for the animated wave. Reusing paths, arrays and paints
+     * avoids allocations on every animation frame; the canvas draw is immediate so the
+     * buffers are never shared across threads.
+     */
+    private class WaveScratch {
+        val segments = 14
+        val xs = FloatArray(segments + 1)
+        val ys = FloatArray(segments + 1)
+        val bgPath = Path()
+        val fgPath = Path()
+        val crestPath = Path()
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val fgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val crestGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        val crestPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    }
+
+    private val waveScratch = ThreadLocal.withInitial { WaveScratch() }
+
     fun drawDynamicLiquidWave(
         canvas: Canvas,
         width: Int,
@@ -371,6 +391,7 @@ object SharedWidgetShellRenderer {
         amplitudeScale: Float = 1.0f,
         viscosity: com.aagstudios.glassvibe.model.FluidViscosity = com.aagstudios.glassvibe.model.FluidViscosity.WATER
     ) {
+        val scratch = waveScratch.get()!!
         val h = height.toFloat()
         val w = width.toFloat()
         val gravRad = Math.toRadians(tiltDeg.toDouble()).toFloat()
@@ -394,58 +415,53 @@ object SharedWidgetShellRenderer {
         val amp = (baseAmp * ampMult * amplitudeScale.coerceIn(0.60f, 2.40f))
 
         val bgPath = buildGravityWavePath(
-            cx, cy, tx, ty, gx, gy, halfSpanT, vSurface, vDeepFloor,
-            amp * 0.72f, wavePhase + 1.4f, freqMult, closeArea = true
+            scratch, scratch.bgPath, calcAmp = amp * 0.72f, wavePhase + 1.4f, freqMult,
+            cx, cy, tx, ty, gx, gy, halfSpanT, vSurface, vDeepFloor, closeArea = true
         )
         val gradStartX = cx + gx * vSurface
         val gradStartY = cy + gy * vSurface
         val gradEndX = cx + gx * halfDepthG
         val gradEndY = cy + gy * halfDepthG
 
-        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                gradStartX, gradStartY, gradEndX, gradEndY,
-                Color.argb(135, Color.red(secondaryLiquid), Color.green(secondaryLiquid), Color.blue(secondaryLiquid)),
-                Color.argb(190, Color.red(primaryLiquid), Color.green(primaryLiquid), Color.blue(primaryLiquid)),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawPath(bgPath, bgPaint)
+        scratch.bgPaint.shader = LinearGradient(
+            gradStartX, gradStartY, gradEndX, gradEndY,
+            Color.argb(135, Color.red(secondaryLiquid), Color.green(secondaryLiquid), Color.blue(secondaryLiquid)),
+            Color.argb(190, Color.red(primaryLiquid), Color.green(primaryLiquid), Color.blue(primaryLiquid)),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawPath(bgPath, scratch.bgPaint)
 
         val fgPath = buildGravityWavePath(
-            cx, cy, tx, ty, gx, gy, halfSpanT, vSurface, vDeepFloor,
-            amp, wavePhase, freqMult, closeArea = true
+            scratch, scratch.fgPath, calcAmp = amp, wavePhase, freqMult,
+            cx, cy, tx, ty, gx, gy, halfSpanT, vSurface, vDeepFloor, closeArea = true
         )
-        val fgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                gradStartX, gradStartY, gradEndX, gradEndY,
-                Color.argb(226, Color.red(secondaryLiquid), Color.green(secondaryLiquid), Color.blue(secondaryLiquid)),
-                Color.argb(242, Color.red(primaryLiquid), Color.green(primaryLiquid), Color.blue(primaryLiquid)),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawPath(fgPath, fgPaint)
+        scratch.fgPaint.shader = LinearGradient(
+            gradStartX, gradStartY, gradEndX, gradEndY,
+            Color.argb(226, Color.red(secondaryLiquid), Color.green(secondaryLiquid), Color.blue(secondaryLiquid)),
+            Color.argb(242, Color.red(primaryLiquid), Color.green(primaryLiquid), Color.blue(primaryLiquid)),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawPath(fgPath, scratch.fgPaint)
 
         val crestStroke = (minOf(w, h) * 0.015f * crestMult).coerceIn(1.8f, 5.2f)
-        val crestGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = crestStroke * 2.4f
-            color = Color.argb(72, Color.red(secondaryLiquid), Color.green(secondaryLiquid), Color.blue(secondaryLiquid))
-        }
-        val crestPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = crestStroke
-            color = Color.argb(220, 255, 255, 255)
-        }
+        scratch.crestGlowPaint.strokeWidth = crestStroke * 2.4f
+        scratch.crestGlowPaint.color = Color.argb(72, Color.red(secondaryLiquid), Color.green(secondaryLiquid), Color.blue(secondaryLiquid))
+        scratch.crestPaint.strokeWidth = crestStroke
+        scratch.crestPaint.color = Color.argb(220, 255, 255, 255)
         val crestPath = buildGravityWavePath(
-            cx, cy, tx, ty, gx, gy, halfSpanT, vSurface, vDeepFloor,
-            amp, wavePhase, freqMult, closeArea = false
+            scratch, scratch.crestPath, calcAmp = amp, wavePhase, freqMult,
+            cx, cy, tx, ty, gx, gy, halfSpanT, vSurface, vDeepFloor, closeArea = false
         )
-        canvas.drawPath(crestPath, crestGlowPaint)
-        canvas.drawPath(crestPath, crestPaint)
+        canvas.drawPath(crestPath, scratch.crestGlowPaint)
+        canvas.drawPath(crestPath, scratch.crestPaint)
     }
 
     private fun buildGravityWavePath(
+        scratch: WaveScratch,
+        path: Path,
+        calcAmp: Float,
+        phase: Float,
+        freqMult: Float,
         cx: Float,
         cy: Float,
         tx: Float,
@@ -455,21 +471,18 @@ object SharedWidgetShellRenderer {
         halfSpanT: Float,
         vSurface: Float,
         vDeepFloor: Float,
-        amp: Float,
-        phase: Float,
-        freqMult: Float,
         closeArea: Boolean
     ): Path {
-        val path = Path()
-        val segments = 14
-        val xs = FloatArray(segments + 1)
-        val ys = FloatArray(segments + 1)
+        val segments = scratch.segments
+        val xs = scratch.xs
+        val ys = scratch.ys
+        path.reset()
 
         for (i in 0..segments) {
             val nx = i.toFloat() / segments
             val u = (nx * 2f - 1f) * halfSpanT
-            val w1 = sin((nx * 2f * freqMult * PI.toFloat() + phase).toDouble()).toFloat() * amp
-            val w2 = sin((nx * 4f * freqMult * PI.toFloat() - phase * 0.7f).toDouble()).toFloat() * (amp * 0.25f)
+            val w1 = sin((nx * 2f * freqMult * PI.toFloat() + phase).toDouble()).toFloat() * calcAmp
+            val w2 = sin((nx * 4f * freqMult * PI.toFloat() - phase * 0.7f).toDouble()).toFloat() * (calcAmp * 0.25f)
             val meniscus = ((1f - nx).pow(4) + nx.pow(4)) * 2.5f
             val v = vSurface + w1 + w2 - meniscus
             xs[i] = cx + u * tx + v * gx
