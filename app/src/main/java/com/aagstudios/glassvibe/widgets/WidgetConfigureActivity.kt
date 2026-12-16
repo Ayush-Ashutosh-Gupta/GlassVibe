@@ -111,9 +111,12 @@ class WidgetConfigureActivity : ComponentActivity() {
         } ?: WidgetCatalogRepository.getWidgetsByCategory(defaultCategory).firstOrNull()
             ?: WidgetCatalogRepository.allWidgets.first()
 
-        val initialCustom: WidgetCustomization = existing?.customization
-            ?: draft?.second
-            ?: initialWidget.defaultCustomization
+        val initialCustom: WidgetCustomization = WidgetThemeResolver.stamp(
+            this,
+            existing?.customization
+                ?: draft?.second
+                ?: initialWidget.defaultCustomization
+        )
 
         setContent {
             val activeTheme by ThemeManager.activeTheme.collectAsStateWithLifecycle()
@@ -167,7 +170,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                             Column {
                                 Text(
                                     text = "Configure Widget #$appWidgetId",
-                                    color = Color.White,
+                                    color = palette.textPrimary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 18.sp
                                 )
@@ -178,7 +181,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 )
                             }
                             IconButton(onClick = { finish() }) {
-                                Icon(Icons.Default.Close, contentDescription = "Cancel", tint = Color.White)
+                                Icon(Icons.Default.Close, contentDescription = "Cancel", tint = palette.textPrimary)
                             }
                         }
 
@@ -194,7 +197,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                             ) {
                                 Text(
                                     text = errorMessage ?: "",
-                                    color = Color.White,
+                                    color = palette.textPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -207,7 +210,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                 .fillMaxWidth()
                                 .height(160.dp)
                                 .clip(RoundedCornerShape(24.dp))
-                                .background(Color.Black.copy(alpha = 0.35f))
+                                .background(if (palette.isDark) Color.Black.copy(alpha = 0.35f) else palette.cardSurface)
                                 .padding(12.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -246,7 +249,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                         }
                                         .padding(horizontal = 12.dp, vertical = 7.dp)
                                 ) {
-                                    Text(preset.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(preset.name, color = palette.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -267,7 +270,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                         .size(30.dp)
                                         .clip(CircleShape)
                                         .background(tint.liquidColor)
-                                        .border(if (selected) 2.5.dp else 1.dp, if (selected) Color.White else Color.Transparent, CircleShape)
+                                        .border(if (selected) 2.5.dp else 1.dp, if (selected) palette.textPrimary else Color.Transparent, CircleShape)
                                         .clickable {
                                             customization = customization.copy(tintIndex = idx, customAccentArgb = null)
                                         }
@@ -328,7 +331,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(item.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text(item.title, color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                         Text(item.description, color = palette.textSecondary, fontSize = 11.sp, maxLines = 1)
                                     }
                                     if (active) {
@@ -352,7 +355,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                             colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent),
                             shape = RoundedCornerShape(16.dp)
                         ) {
-                            Text("Save & Place Widget", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text("Save & Place Widget", color = if (palette.isDark) Color(0xFF070707) else Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         }
                     }
                 }

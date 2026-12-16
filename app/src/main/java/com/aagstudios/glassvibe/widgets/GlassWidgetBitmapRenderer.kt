@@ -253,6 +253,129 @@ object GlassWidgetBitmapRenderer {
     }
 
     /**
+     * Single composite bitmap for launcher RemoteViews: draws shell, optional liquid wave,
+     * shared canvas content in the requested [mode], then the foreground overlay in the same
+     * order as the in-app [WidgetRenderer]. One bitmap replaces three separate layers so the
+     * binder transaction stays small and every layer shares identical bounds.
+     */
+    fun renderCompositeLayer(
+        context: Context,
+        appWidgetId: Int,
+        widget: WidgetItem,
+        customization: WidgetCustomization,
+        widthDp: Int,
+        heightDp: Int,
+        mode: SharedRenderMode,
+        sysData: RealSystemDataState = RealSystemDataProvider.snapshotAll(context),
+        wavePhase: Float? = null,
+        amplitudeScale: Float = 1.0f,
+        transientTiltDeg: Float = 0f,
+        bypassCache: Boolean = false,
+        scaleMultiplier: Float = 1.0f
+    ): Bitmap {
+        val baseSize = computeRenderPixelSize(widget.sizeType, widthDp, heightDp)
+        val clampedMult = scaleMultiplier.coerceIn(0.35f, 1.0f)
+        val targetW = (baseSize.first * clampedMult).roundToInt().coerceAtLeast(110)
+        val targetH = (baseSize.second * clampedMult).roundToInt().coerceAtLeast(72)
+
+        val photoFile = if (widget.id in PHOTO_WIDGET_IDS) {
+            UserPreferencesRepository.getCustomPhotoFile(context)
+        } else null
+        val photoSig = if (photoFile != null && photoFile.exists()) photoFile.lastModified() else 0L
+        val isLiquidWidget = widget.isLiquid || widget.category == WidgetCategory.LIQUID
+        val sig = buildDataSignature(
+            widget = widget,
+            sys = sysData,
+            dataVersion = UserPreferencesRepository.dataVersion.value,
+            skipOverlayText = mode != SharedRenderMode.REMOTE_FULL_CANVAS
+        )
+        val liquidKey = if (isLiquidWidget) {
+            (resolveLiquidLevel(widget, customization, sysData) * 100f).roundToInt().toString()
+        } else ""
+        val waveKey = if (wavePhase != null) {
+            "_${(wavePhase * 1000f).roundToInt()}_${(amplitudeScale * 100f).roundToInt()}_${transientTiltDeg.roundToInt()}"
+        } else ""
+        val configHash = customization.hashCode()
+        val cacheKey = "cmp_${appWidgetId}_${widget.id}_${configHash}_${themeCacheStamp()}_" +
+            "${mode.name}_${sig}_${photoSig}_${liquidKey}_${targetW}x${targetH}$waveKey"
+
+        if (!bypassCache && wavePhase == null) {
+            WidgetBitmapCache.get(cacheKey)?.let { return it }
+        }
+
+        val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        SharedWidgetShellRenderer.drawBackgroundShell(
+            canvas = canvas,
+            width = targetW.toFloat(),
+            height = targetH.toFloat(),
+            customization = customization,
+            photoFile = photoFile,
+            includeOuterShadowMargin = true
+        )
+
+        if (isLiquidWidget) {
+            val rawLevel = resolveLiquidLevel(widget, customization, sysData)
+            val smoothedLevel = if (wavePhase == null) {
+                val prev = smoothedLevelMap[appWidgetId] ?: rawLevel
+                val next = prev + (rawLevel - prev) * 0.55f
+                smoothedLevelMap[appWidgetId] = next
+                next
+            } else {
+                smoothedLevelMap[appWidgetId] ?: rawLevel
+            }
+            val tokens = WidgetVisualTokens.resolve(context, customization)
+            val cardRect = SharedWidgetShellRenderer.computeCardRect(targetW.toFloat(), targetH.toFloat(), true)
+            val cornerRadius = SharedWidgetShellRenderer.computeCornerRadius(targetW.toFloat(), targetH.toFloat(), customization)
+            val clipPath = Path().apply {
+                addRoundRect(cardRect, cornerRadius, cornerRadius, Path.Direction.CW)
+            }
+            val effPhase = wavePhase ?: 0.65f
+            canvas.save()
+            canvas.clipPath(clipPath)
+            SharedWidgetShellRenderer.drawDynamicLiquidWave(
+                canvas = canvas,
+                width = targetW,
+                height = targetH,
+                level = smoothedLevel,
+                primaryLiquid = tokens.liquidPrimary,
+                secondaryLiquid = tokens.liquidSecondary,
+                wavePhase = effPhase,
+                tiltDeg = customization.manualTiltAngleDeg + transientTiltDeg,
+                amplitudeScale = amplitudeScale,
+                viscosity = customization.viscosity
+            )
+            canvas.restore()
+        }
+
+        SharedWidgetContentRenderer.drawContent(
+            context = context,
+            canvas = canvas,
+            width = targetW,
+            height = targetH,
+            appWidgetId = appWidgetId,
+            widget = widget,
+            customization = customization,
+            sysData = sysData,
+            mode = mode
+        )
+
+        SharedWidgetShellRenderer.drawForegroundOverlay(
+            canvas = canvas,
+            width = targetW.toFloat(),
+            height = targetH.toFloat(),
+            customization = customization,
+            includeOuterShadowMargin = true
+        )
+
+        if (!bypassCache && wavePhase == null) {
+            WidgetBitmapCache.put(cacheKey, bitmap)
+        }
+        return bitmap
+    }
+
+    /**
      * Legacy bespoke graphic overlay hook kept backward-compatible with [hasGraphicOverlay] tests.
      */
     fun renderGraphicOverlayLayer(

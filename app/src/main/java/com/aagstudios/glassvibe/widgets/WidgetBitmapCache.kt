@@ -38,7 +38,8 @@ object WidgetBitmapCache {
             "bg_${appWidgetId}_",
             "liq_${appWidgetId}_",
             "sh_${appWidgetId}_",
-            "ovl_${appWidgetId}_"
+            "ovl_${appWidgetId}_",
+            "cmp_${appWidgetId}_"
         )
         val snapshotKeys = synchronized(cache) {
             cache.snapshot().keys.filter { key -> prefixes.any { key.startsWith(it) } }
