@@ -13,6 +13,7 @@ import com.aagstudios.glassvibe.repository.WidgetCatalogRepository
 import com.aagstudios.glassvibe.utils.RealSystemDataProvider
 import com.aagstudios.glassvibe.widgets.shared.SharedRenderMode
 import com.aagstudios.glassvibe.widgets.shared.WidgetCapabilitySpec
+import com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetRouting
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -251,7 +252,9 @@ object GlassWidgetFlowTicker {
                 val custom = WidgetThemeResolver.stamp(appContext, cfg.customization)
                 val frames = computeSloshBurstFrames(custom.viscosity, frameCount = 10)
                 val cap = WidgetCapabilitySpec.forWidget(widget)
-                val sharedMode = when {
+                val sharedMode = if (IosWidgetRouting.forceFullCanvas(widget.id)) {
+                    SharedRenderMode.REMOTE_FULL_CANVAS
+                } else when {
                     cap.usesNativeTextClock -> SharedRenderMode.REMOTE_WITH_NATIVE_CLOCK
                     cap.usesNativeChronometer -> SharedRenderMode.REMOTE_WITH_NATIVE_CHRONO
                     cap.hasInteractiveRemoteControls -> SharedRenderMode.REMOTE_WITH_NATIVE_INTERACTIVE

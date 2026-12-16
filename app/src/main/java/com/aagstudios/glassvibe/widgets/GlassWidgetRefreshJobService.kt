@@ -21,6 +21,7 @@ class GlassWidgetRefreshJobService : JobService() {
         if (!GlassWidgetStore.hasAnyActiveWidgets(applicationContext)) {
             GlassWidgetLogger.info(applicationContext, "GlassWidgetRefreshJob", "No active widgets; cancelling periodic job")
             GlassWidgetFlowTicker.cancelRefreshJob(applicationContext)
+            IosWidgetUpdateScheduler.cancelAll(applicationContext)
             WidgetMotionService.stop(applicationContext)
             return false
         }
@@ -30,6 +31,7 @@ class GlassWidgetRefreshJobService : JobService() {
             try {
                 NetworkDataRepository.refreshAllIfStale(applicationContext)
                 val updated = GlassWidgetFlowTicker.updateAllWidgetsNow(applicationContext)
+                IosWidgetUpdateScheduler.rescheduleAll(applicationContext)
                 WidgetMotionService.ensureRunning(applicationContext)
                 GlassWidgetLogger.info(applicationContext, "GlassWidgetRefreshJob", "Completed refresh updated=$updated widgets")
             } catch (e: Exception) {

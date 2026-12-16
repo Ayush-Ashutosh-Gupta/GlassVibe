@@ -14,6 +14,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import com.aagstudios.glassvibe.model.GlassStyle
 import com.aagstudios.glassvibe.model.WidgetCustomization
+import com.aagstudios.glassvibe.widgets.shared.ios.IosCornerPath
 import com.aagstudios.glassvibe.widgets.toArgbInt
 import java.io.File
 import kotlin.math.PI
@@ -70,11 +71,11 @@ object SharedWidgetShellRenderer {
                 strokeWidth = (minOf(width, height) * 0.032f).coerceIn(2f, 8f)
                 color = Color.argb(sAlpha, 4, 4, 4)
             }
-            canvas.drawRoundRect(shadowRect, cornerRadius + 1.5f, cornerRadius + 1.5f, shadowPaint)
+            IosCornerPath.draw(canvas, shadowRect, cornerRadius + 1.5f, shadowPaint)
         }
 
         val clipPath = Path().apply {
-            addRoundRect(cardRect, cornerRadius, cornerRadius, Path.Direction.CW)
+            IosCornerPath.addTo(this, cardRect, cornerRadius)
         }
 
         canvas.save()
@@ -100,7 +101,7 @@ object SharedWidgetShellRenderer {
                             Shader.TileMode.CLAMP
                         )
                     }
-                    canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, vignette)
+                    IosCornerPath.draw(canvas, cardRect, cornerRadius, vignette)
                 } finally {
                     photoBmp.recycle()
                 }
@@ -123,7 +124,7 @@ object SharedWidgetShellRenderer {
         val cardRect = computeCardRect(width, height, includeOuterShadowMargin)
         val cornerRadius = computeCornerRadius(width, height, customization)
         val clipPath = Path().apply {
-            addRoundRect(cardRect, cornerRadius, cornerRadius, Path.Direction.CW)
+            IosCornerPath.addTo(this, cardRect, cornerRadius)
         }
 
         canvas.save()
@@ -203,7 +204,7 @@ object SharedWidgetShellRenderer {
                 Shader.TileMode.CLAMP
             )
         }
-        canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, bgPaint)
+        IosCornerPath.draw(canvas, cardRect, cornerRadius, bgPaint)
 
         // Secondary ambient pocket + primary glow spot
         if (customization.glowIntensity > 0.04f) {
@@ -217,7 +218,7 @@ object SharedWidgetShellRenderer {
                     Shader.TileMode.CLAMP
                 )
             }
-            canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, glowPaint)
+            IosCornerPath.draw(canvas, cardRect, cornerRadius, glowPaint)
 
             val secGlowAlpha = (customization.glowIntensity * 62).toInt().coerceIn(6, 90)
             val secGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -229,7 +230,7 @@ object SharedWidgetShellRenderer {
                     Shader.TileMode.CLAMP
                 )
             }
-            canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, secGlowPaint)
+            IosCornerPath.draw(canvas, cardRect, cornerRadius, secGlowPaint)
         }
 
         // Frosted inner diffusion depth layer for FROSTED & PRISM styles
@@ -238,7 +239,7 @@ object SharedWidgetShellRenderer {
             val frostPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.argb(frostAlpha, 255, 255, 255)
             }
-            canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, frostPaint)
+            IosCornerPath.draw(canvas, cardRect, cornerRadius, frostPaint)
         }
     }
 
@@ -269,7 +270,7 @@ object SharedWidgetShellRenderer {
                 Shader.TileMode.CLAMP
             )
         }
-        canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, meniscusPaint)
+        IosCornerPath.draw(canvas, cardRect, cornerRadius, meniscusPaint)
 
         // Bottom inner refraction bounce (Apple Liquid Glass signature subtle lower lip)
         val bottomLip = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -280,7 +281,7 @@ object SharedWidgetShellRenderer {
                 Shader.TileMode.CLAMP
             )
         }
-        canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, bottomLip)
+        IosCornerPath.draw(canvas, cardRect, cornerRadius, bottomLip)
 
         val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
@@ -294,7 +295,7 @@ object SharedWidgetShellRenderer {
                 Shader.TileMode.CLAMP
             )
         }
-        canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, sheenPaint)
+        IosCornerPath.draw(canvas, cardRect, cornerRadius, sheenPaint)
     }
 
     private fun drawGlassRimBorder(
@@ -322,7 +323,7 @@ object SharedWidgetShellRenderer {
             val rimEnd = Color.argb((borderAlpha * 0.42f).toInt(), Color.red(secGlowInt), Color.green(secGlowInt), Color.blue(secGlowInt))
             shader = LinearGradient(0f, 0f, width, height, intArrayOf(rimStart, rimMid, rimEnd), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
         }
-        canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, borderPaint)
+        IosCornerPath.draw(canvas, cardRect, cornerRadius, borderPaint)
 
         // Subtle inset chamfer highlight inside the outer glass bezel
         val inset = (borderStroke * 1.15f).coerceIn(1.2f, 4.5f)
@@ -347,7 +348,7 @@ object SharedWidgetShellRenderer {
                 Shader.TileMode.CLAMP
             )
         }
-        canvas.drawRoundRect(innerRect, innerRadius, innerRadius, innerRimPaint)
+        IosCornerPath.draw(canvas, innerRect, innerRadius, innerRimPaint)
 
         if (customization.glassStyle == GlassStyle.NEON_EDGE && customization.glowIntensity > 0.1f) {
             val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -355,7 +356,7 @@ object SharedWidgetShellRenderer {
                 strokeWidth = borderStroke * 2.2f
                 color = Color.argb((customization.glowIntensity * 74).toInt().coerceIn(8, 92), Color.red(primaryInt), Color.green(primaryInt), Color.blue(primaryInt))
             }
-            canvas.drawRoundRect(cardRect, cornerRadius, cornerRadius, haloPaint)
+            IosCornerPath.draw(canvas, cardRect, cornerRadius, haloPaint)
         }
     }
 

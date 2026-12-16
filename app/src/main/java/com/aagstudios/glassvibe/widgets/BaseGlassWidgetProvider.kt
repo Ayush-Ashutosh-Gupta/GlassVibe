@@ -34,6 +34,7 @@ abstract class BaseGlassWidgetProvider(
                 fallbackCategory = category,
                 layoutResOverride = defaultLayoutResId
             )
+            IosWidgetUpdateScheduler.schedule(context, appWidgetId)
         }
         GlassWidgetFlowTicker.ensureRefreshJobScheduled(context)
         WidgetMotionService.ensureRunning(context)
@@ -65,6 +66,7 @@ abstract class BaseGlassWidgetProvider(
             layoutResOverride = defaultLayoutResId,
             bypassCache = true
         )
+        IosWidgetUpdateScheduler.schedule(context, appWidgetId)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -94,6 +96,7 @@ abstract class BaseGlassWidgetProvider(
             GlassWidgetLogger.info(context, simpleName, "onDeleted", appWidgetId)
             GlassWidgetStore.deleteInstance(context, appWidgetId)
             WidgetMiniGameStore.clearWidget(context, appWidgetId)
+            IosWidgetUpdateScheduler.cancel(context, appWidgetId)
         }
     }
 
@@ -109,6 +112,7 @@ abstract class BaseGlassWidgetProvider(
         GlassWidgetLogger.info(context, this::class.java.simpleName, "onDisabled (no instances for provider)")
         if (!GlassWidgetStore.hasAnyActiveWidgets(context)) {
             GlassWidgetFlowTicker.cancelRefreshJob(context)
+            IosWidgetUpdateScheduler.cancelAll(context)
             WidgetMotionService.stop(context)
         } else {
             WidgetMotionService.ensureRunning(context)
@@ -133,6 +137,8 @@ abstract class BaseGlassWidgetProvider(
                 )
                 GlassWidgetStore.deleteInstance(context, oldWidgetIds[i])
                 WidgetMiniGameStore.migrateWidget(context, oldWidgetIds[i], newWidgetIds[i])
+                IosWidgetUpdateScheduler.cancel(context, oldWidgetIds[i])
+                IosWidgetUpdateScheduler.schedule(context, newWidgetIds[i])
                 GlassWidgetLogger.info(
                     context,
                     simpleName,

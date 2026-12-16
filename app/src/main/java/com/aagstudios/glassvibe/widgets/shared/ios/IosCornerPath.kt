@@ -1,0 +1,82 @@
+package com.aagstudios.glassvibe.widgets.shared.ios
+
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sign
+import kotlin.math.sin
+
+/**
+ * Continuous ("squircle") corner geometry for the iOS-style widget kit.
+ * Each corner samples a superellipse (exponent n = 5) and joins the samples with
+ * quadratic segments, so curves stay smooth at every widget size.
+ */
+object IosCornerPath {
+    private const val EXPONENT_N = 5.0
+    private const val SAMPLES_PER_CORNER = 8
+    private val pathPool = ThreadLocal.withInitial { Path() }
+
+    fun build(rect: RectF, radius: Float): Path {
+        val path = Path()
+        addTo(path, rect, radius)
+        return path
+    }
+
+    fun addTo(path: Path, rect: RectF, radius: Float) {
+        path.reset()
+        if (rect.width() <= 0f || rect.height() <= 0f) return
+        val maxR = minOf(rect.width(), rect.height()) * 0.5f
+        val r = radius.coerceIn(0f, maxR)
+        if (r <= 0.75f) {
+            path.addRect(rect, Path.Direction.CW)
+            return
+        }
+        val perCorner = SAMPLES_PER_CORNER + 1
+        val total = perCorner * 4
+        val ptsX = FloatArray(total)
+        val ptsY = FloatArray(total)
+        val centersX = floatArrayOf(rect.right - r, rect.right - r, rect.left + r, rect.left + r)
+        val centersY = floatArrayOf(rect.top + r, rect.bottom - r, rect.bottom - r, rect.top + r)
+        val startDeg = floatArrayOf(-90f, 0f, 90f, 180f)
+        val endDeg = floatArrayOf(0f, 90f, 180f, 270f)
+        val z = 2.0 / EXPONENT_N
+        var idx = 0
+        for (c in 0 until 4) {
+            val from = startDeg[c]
+            val span = endDeg[c] - from
+            for (i in 0..SAMPLES_PER_CORNER) {
+                val rad = Math.toRadians((from + span * (i.toFloat() / SAMPLES_PER_CORNER)).toDouble())
+                val cs = cos(rad)
+                val sn = sin(rad)
+                val sx = sign(cs) * abs(cs).pow(z)
+                val sy = sign(sn) * abs(sn).pow(z)
+                ptsX[idx] = (centersX[c] + sx * r).toFloat()
+                ptsY[idx] = (centersY[c] + sy * r).toFloat()
+                idx++
+            }
+        }
+        val n = idx
+        path.moveTo((ptsX[n - 1] + ptsX[0]) * 0.5f, (ptsY[n - 1] + ptsY[0]) * 0.5f)
+        for (i in 0 until n) {
+            val j = if (i == n - 1) 0 else i + 1
+            path.quadTo(ptsX[i], ptsY[i], (ptsX[i] + ptsX[j]) * 0.5f, (ptsY[i] + ptsY[j]) * 0.5f)
+        }
+        path.close()
+    }
+
+    fun draw(canvas: Canvas, rect: RectF, radius: Float, paint: Paint) {
+        val p = pathPool.get() ?: return
+        addTo(p, rect, radius)
+        canvas.drawPath(p, paint)
+    }
+
+    fun clip(canvas: Canvas, rect: RectF, radius: Float) {
+        val p = pathPool.get() ?: return
+        addTo(p, rect, radius)
+        canvas.clipPath(p)
+    }
+}

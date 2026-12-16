@@ -23,6 +23,7 @@ import com.aagstudios.glassvibe.utils.RealSystemDataState
 import com.aagstudios.glassvibe.widgets.shared.SharedRenderMode
 import com.aagstudios.glassvibe.widgets.shared.WidgetCapabilitySpec
 import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
+import com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetRouting
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -67,7 +68,9 @@ object HybridWidgetRemoteViewsBinder {
 
         val isLiquidWidget = widget.isLiquid || widget.category == WidgetCategory.LIQUID
         val cap = WidgetCapabilitySpec.forWidget(widget)
-        val sharedMode = when {
+        val sharedMode = if (IosWidgetRouting.forceFullCanvas(widget.id)) {
+            SharedRenderMode.REMOTE_FULL_CANVAS
+        } else when {
             cap.usesNativeTextClock -> SharedRenderMode.REMOTE_WITH_NATIVE_CLOCK
             cap.usesNativeChronometer -> SharedRenderMode.REMOTE_WITH_NATIVE_CHRONO
             cap.hasInteractiveRemoteControls -> SharedRenderMode.REMOTE_WITH_NATIVE_INTERACTIVE

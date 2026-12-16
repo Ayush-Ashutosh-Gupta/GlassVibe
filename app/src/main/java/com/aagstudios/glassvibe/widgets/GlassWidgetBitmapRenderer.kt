@@ -18,6 +18,7 @@ import com.aagstudios.glassvibe.widgets.shared.SharedRenderMode
 import com.aagstudios.glassvibe.widgets.shared.SharedWidgetContentRenderer
 import com.aagstudios.glassvibe.widgets.shared.SharedWidgetShellRenderer
 import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
+import com.aagstudios.glassvibe.widgets.shared.ios.IosCornerPath
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -181,9 +182,7 @@ object GlassWidgetBitmapRenderer {
 
         val cardRect = SharedWidgetShellRenderer.computeCardRect(targetW.toFloat(), targetH.toFloat(), true)
         val cornerRadius = SharedWidgetShellRenderer.computeCornerRadius(targetW.toFloat(), targetH.toFloat(), customization)
-        val clipPath = Path().apply {
-            addRoundRect(cardRect, cornerRadius, cornerRadius, Path.Direction.CW)
-        }
+        val clipPath = IosCornerPath.build(cardRect, cornerRadius)
 
         val tokens = WidgetVisualTokens.resolve(context, customization)
         val effPhase = wavePhase ?: 0.65f
@@ -449,8 +448,7 @@ object GlassWidgetBitmapRenderer {
         val cardRect = SharedWidgetShellRenderer.computeCardRect(targetW.toFloat(), targetH.toFloat(), true)
         val cornerRadius = SharedWidgetShellRenderer.computeCornerRadius(targetW.toFloat(), targetH.toFloat(), customization)
         val clipPath = ThreadLocal.withInitial { Path() }.get()!!
-        clipPath.reset()
-        clipPath.addRoundRect(cardRect, cornerRadius, cornerRadius, Path.Direction.CW)
+        IosCornerPath.addTo(clipPath, cardRect, cornerRadius)
         val effPhase = wavePhase ?: 0.65f
         val effTilt = if (customization.useSensorPhysics) {
             transientTiltDeg
@@ -642,11 +640,44 @@ object GlassWidgetBitmapRenderer {
     ): String {
         val skip = if (skipOverlayText) "1" else "0"
         return when (widget.category) {
-            WidgetCategory.CLOCKS -> "${sys.clock.localTime}_${sys.clock.localSeconds}_${sys.clock.localDate}_${(sys.clock.secondAngle * 10f).toInt()}_${sys.battery.levelPercent}_$dataVersion$skip"
-            WidgetCategory.WEATHER -> "${sys.weather.cityName}_${sys.weather.tempCelsius.roundToInt()}_${sys.weather.conditionText}_$dataVersion"
+            WidgetCategory.CLOCKS -> buildString {
+                val c = sys.clock
+                val p = sys.productivity
+                append(c.localTime).append('_').append(c.localSeconds).append('_').append(c.localDate)
+                append('_').append((c.secondAngle * 10f).toInt()).append('_').append(sys.battery.levelPercent)
+                append('_').append(c.amPm).append('_').append(c.tokyoTime).append('_').append(c.londonTime)
+                append('_').append(c.newYorkTime).append('_').append(c.sfTime)
+                append('_').append(p.countdown.title).append('_').append(p.countdown.daysRemaining())
+                append('_').append(sys.calendar.dayOfMonth).append('_').append(sys.calendar.monthTitle)
+                append('_').append(dataVersion).append(skip)
+            }
+            WidgetCategory.WEATHER -> buildString {
+                val w = sys.weather
+                append(w.cityName).append('_').append(w.temperatureC).append('_').append(w.apparentTempC)
+                append('_').append(w.highTempC).append('_').append(w.lowTempC)
+                append('_').append(w.conditionText).append('_').append(w.weatherCode)
+                append('_').append(w.humidityPercent).append('_').append(w.windSpeedKmh)
+                append('_').append(w.uvIndex).append('_').append(w.aqiUs).append('_').append(w.precipitationProb)
+                append('_').append(w.sunriseTime).append('_').append(w.sunsetTime)
+                append('_').append(w.isConfigured).append('_').append(w.isStaleOrOffline)
+                for (h in w.hourly) { append('|').append(h.hourLabel).append(':').append(h.tempC).append(':').append(h.weatherCode) }
+                append('#')
+                for (d in w.weekly) { append('|').append(d.dayLabel).append(':').append(d.highC).append(':').append(d.lowC).append(':').append(d.weatherCode) }
+                append('_').append(dataVersion).append(skip)
+            }
             WidgetCategory.BATTERY -> "${sys.battery.levelPercent}_${sys.battery.isCharging}_${sys.battery.chargeStatusText}_${sys.battery.powerSource}_${sys.battery.health}_${sys.battery.technology}_${(sys.battery.temperatureC * 10f).toInt()}_${sys.battery.voltageMv}_${sys.battery.currentMa}"
             WidgetCategory.SYSTEM -> "${sys.systemHardware.ramPercent}_${(sys.systemHardware.ramUsedGb * 10f).toInt()}_${sys.systemHardware.ramTotalGb}_${sys.systemHardware.storagePercent}_${(sys.systemHardware.storageUsedGb * 10f).toInt()}_${sys.systemHardware.storageTotalGb}_${sys.systemHardware.cpuCores}_${sys.systemHardware.uptimeFormatted}_${sys.systemHardware.deviceModel}_${sys.systemHardware.androidVersion}_${sys.systemHardware.networkType}_${sys.systemHardware.linkDownKbps}_${sys.systemHardware.isOnline}"
-            WidgetCategory.CALENDAR -> "${sys.calendar.dayOfMonth}_${sys.calendar.title}_${sys.screenTime.totalMinutesToday}_${sys.productivity.pomodoroSecondsLeft / 60}_$dataVersion"
+            WidgetCategory.CALENDAR -> buildString {
+                val cal = sys.calendar
+                val p = sys.productivity
+                append(cal.dayOfMonth).append('_').append(cal.title).append('_').append(cal.timeRange)
+                append('_').append(cal.monthTitle).append('_').append(cal.daysInMonth).append('_').append(cal.firstDayOffset)
+                append('_').append(cal.dayOfWeek).append('_').append(cal.startsInMinutes).append('_').append(cal.hasPermission)
+                append('_').append(p.countdown.title).append('_').append(p.countdown.targetEpochMs)
+                for (e in cal.upcomingEvents) { append('|').append(e.title).append(':').append(e.timeText).append(':').append(e.startsInMinutes) }
+                append('_').append(sys.screenTime.totalMinutesToday).append('_').append(p.pomodoroSecondsLeft / 60)
+                append('_').append(dataVersion).append(skip)
+            }
             WidgetCategory.MUSIC -> "${sys.media.isMusicActive}_${sys.media.volumePercent}_${sys.media.outputDeviceName}"
             WidgetCategory.LIQUID -> "${sys.battery.levelPercent}_${sys.productivity.waterMl}_${sys.screenTime.totalMinutesToday}_${sys.productivity.pomodoroSecondsLeft / 60}_$dataVersion"
             WidgetCategory.LIFESTYLE -> "${sys.clock.localTime}_${sys.battery.levelPercent}_${sys.weather.tempCelsius.roundToInt()}_${sys.productivity.stepsToday}_${sys.productivity.waterMl}_${sys.crypto.btcUsd.toInt()}_${sys.media.isMusicActive}_$dataVersion"
@@ -691,9 +722,7 @@ object GlassWidgetBitmapRenderer {
             val tokens = WidgetVisualTokens.resolve(context, customization)
             val cardRect = SharedWidgetShellRenderer.computeCardRect(width.toFloat(), height.toFloat(), true)
             val cornerRadius = SharedWidgetShellRenderer.computeCornerRadius(width.toFloat(), height.toFloat(), customization)
-            val clipPath = Path().apply {
-                addRoundRect(cardRect, cornerRadius, cornerRadius, Path.Direction.CW)
-            }
+            val clipPath = IosCornerPath.build(cardRect, cornerRadius)
             val effPhase = wavePhase ?: ((System.currentTimeMillis() % 60_000L) / 1000f * 2.1f)
             canvas.save()
             canvas.clipPath(clipPath)

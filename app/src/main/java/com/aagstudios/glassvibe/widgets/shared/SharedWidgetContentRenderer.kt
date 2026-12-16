@@ -6,6 +6,8 @@ import com.aagstudios.glassvibe.model.WidgetCategory
 import com.aagstudios.glassvibe.model.WidgetCustomization
 import com.aagstudios.glassvibe.model.WidgetItem
 import com.aagstudios.glassvibe.utils.RealSystemDataState
+import com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetDrawer
+import com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetRouting
 
 /**
  * Unified single-source content renderer shared identically between Jetpack Compose previews
@@ -32,6 +34,11 @@ object SharedWidgetContentRenderer {
         val pad = (unit * 0.082f).coerceIn(6f, 24f)
         val tokens = WidgetVisualTokens.resolve(context, customization)
         val tier = WidgetLayoutSpec.resolveTier(widget, w, h)
+
+        if (IosWidgetRouting.isKitWidget(widget.id)) {
+            IosWidgetDrawer.draw(context, canvas, width, height, appWidgetId, widget, customization, sysData, mode)
+            return
+        }
 
         when (widget.category) {
             WidgetCategory.CLOCKS -> ClockWeatherSharedDrawers.drawClock(
