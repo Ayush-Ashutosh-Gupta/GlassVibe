@@ -78,8 +78,37 @@ object IosWidgetRouting {
         "life_step_counter"
     )
 
+    val MEDIA_IDS: Set<String> = setOf(
+        "music_now_playing",
+        "music_album_art",
+        "music_controls",
+        "music_minimal",
+        "music_large",
+        "music_visualizer",
+        "music_cassette",
+        "music_audio_output",
+        "music_playlist_shortcut"
+    )
+
+    val MUSIC_IDS: Set<String> = MEDIA_IDS + "music_app_launch"
+
+    val TIMER_IDS: Set<String> = setOf(
+        "timer_ring",
+        "timer_digits"
+    )
+
+    val STOPWATCH_IDS: Set<String> = setOf(
+        "stopwatch_digits"
+    )
+
+    val FOCUS_IDS: Set<String> = setOf(
+        "prod_focus_timer",
+        "focus_session"
+    )
+
     val ALL_IDS: Set<String> =
-        CLOCK_IDS + DATE_IDS + CALENDAR_IDS + PRODUCTIVITY_IDS + WEATHER_IDS + BATTERY_IDS + SYSTEM_IDS + VITALS_IDS
+        CLOCK_IDS + DATE_IDS + CALENDAR_IDS + PRODUCTIVITY_IDS + WEATHER_IDS + BATTERY_IDS + SYSTEM_IDS +
+            VITALS_IDS + MUSIC_IDS + TIMER_IDS + STOPWATCH_IDS + FOCUS_IDS
 
     fun isKitWidget(widgetId: String?): Boolean = widgetId != null && widgetId in ALL_IDS
 
@@ -98,6 +127,16 @@ object IosWidgetRouting {
     fun isSystem(widgetId: String?): Boolean = widgetId != null && widgetId in SYSTEM_IDS
 
     fun isVitals(widgetId: String?): Boolean = widgetId != null && widgetId in VITALS_IDS
+
+    fun isMedia(widgetId: String?): Boolean = widgetId != null && widgetId in MEDIA_IDS
+
+    fun isMusic(widgetId: String?): Boolean = widgetId != null && widgetId in MUSIC_IDS
+
+    fun isTimer(widgetId: String?): Boolean = widgetId != null && widgetId in TIMER_IDS
+
+    fun isStopwatch(widgetId: String?): Boolean = widgetId != null && widgetId in STOPWATCH_IDS
+
+    fun isFocus(widgetId: String?): Boolean = widgetId != null && widgetId in FOCUS_IDS
 
     /**
      * Kit widgets always render as one full composite bitmap on the home screen, so the

@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.hardware.Sensor
@@ -40,10 +41,12 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.aagstudios.glassvibe.model.CountdownTimerState
 import com.aagstudios.glassvibe.model.InstalledAppShortcut
 import com.aagstudios.glassvibe.model.ProductivitySnapshot
 import com.aagstudios.glassvibe.model.RealCryptoInfo
 import com.aagstudios.glassvibe.model.RealWeatherInfo
+import com.aagstudios.glassvibe.model.StopwatchState
 import com.aagstudios.glassvibe.repository.UserPreferencesRepository
 import java.io.File
 import java.text.SimpleDateFormat
@@ -146,7 +149,19 @@ data class LiveClockInfo(
 data class MediaStatusInfo(
     val isMusicActive: Boolean = false,
     val volumePercent: Int = 50,
-    val outputDeviceName: String = "Phone Speaker"
+    val outputDeviceName: String = "Phone Speaker",
+    val isPlaying: Boolean = false,
+    val title: String = "",
+    val artist: String = "",
+    val album: String = "",
+    val packageName: String = "",
+    val albumArt: Bitmap? = null,
+    val durationMs: Long = 0L,
+    val positionMs: Long = 0L,
+    val playbackSpeed: Float = 1f,
+    val lastUpdateElapsedMs: Long = 0L,
+    val hasSessionMetadata: Boolean = false,
+    val hasPlaybackProgress: Boolean = false
 )
 
 data class RealSystemDataState(
@@ -156,6 +171,8 @@ data class RealSystemDataState(
     val systemHardware: SystemHardwareInfo = SystemHardwareInfo(),
     val clock: LiveClockInfo = LiveClockInfo(),
     val media: MediaStatusInfo = MediaStatusInfo(),
+    val timer: CountdownTimerState = CountdownTimerState(),
+    val stopwatch: StopwatchState = StopwatchState(),
     val weather: RealWeatherInfo = RealWeatherInfo(),
     val crypto: RealCryptoInfo = RealCryptoInfo(),
     val productivity: ProductivitySnapshot = ProductivitySnapshot()
@@ -682,6 +699,32 @@ object RealSystemDataProvider {
     }
 
     fun getMediaStatusInfo(context: Context): MediaStatusInfo {
+        val base = getAudioMediaStatus(context)
+        return try {
+            val appCtx = context.applicationContext ?: context
+            val live = com.aagstudios.glassvibe.live.GlassVibeMediaListenerService
+                .getCurrentMediaMetadata(appCtx, base)
+            base.copy(
+                isMusicActive = base.isMusicActive || live.isPlaying,
+                isPlaying = live.isPlaying,
+                title = live.title,
+                artist = live.artist,
+                album = live.album,
+                packageName = live.packageName,
+                albumArt = live.albumArt,
+                durationMs = live.durationMs,
+                positionMs = live.positionMs,
+                playbackSpeed = live.playbackSpeed,
+                lastUpdateElapsedMs = live.lastUpdateElapsedMs,
+                hasSessionMetadata = live.hasSessionMetadata,
+                hasPlaybackProgress = live.hasPlaybackProgress
+            )
+        } catch (_: Throwable) {
+            base
+        }
+    }
+
+    fun getAudioMediaStatus(context: Context): MediaStatusInfo {
         return try {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return MediaStatusInfo()
             val curVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
@@ -783,6 +826,8 @@ object RealSystemDataProvider {
             systemHardware = getSystemHardwareInfo(context),
             clock = getLiveClockInfo(),
             media = getMediaStatusInfo(context),
+            timer = UserPreferencesRepository.getTimerState(context),
+            stopwatch = UserPreferencesRepository.getStopwatchState(context),
             weather = UserPreferencesRepository.getCachedWeather(context),
             crypto = UserPreferencesRepository.getCachedCrypto(context),
             productivity = UserPreferencesRepository.getProductivitySnapshot(context, hasAct)

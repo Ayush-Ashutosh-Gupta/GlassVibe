@@ -29,8 +29,10 @@ object IosWidgetDrawer {
     ) {
         if (width <= 0 || height <= 0) return
         val tokens = WidgetVisualTokens.resolve(context, customization)
-        val frame = IosKit.frame(width.toFloat(), height.toFloat(), tokens)
         val id = widget.id
+        val density = context.resources.displayMetrics.density
+        val overlayInset = if (hasOverlayControls(id)) 32f * density else 0f
+        val frame = IosKit.frame(width.toFloat(), height.toFloat(), tokens, overlayInset)
         when {
             IosWidgetRouting.isClock(id) -> IosClockWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isDate(id) -> IosDateWidgets.draw(canvas, frame, id, customization, sysData)
@@ -40,8 +42,25 @@ object IosWidgetDrawer {
             IosWidgetRouting.isBattery(id) -> IosBatteryWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isSystem(id) -> IosSystemWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isVitals(id) -> IosVitalsWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isMusic(id) -> IosMediaWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isTimer(id) || IosWidgetRouting.isStopwatch(id) || IosWidgetRouting.isFocus(id) ->
+                IosTimeWidgets.draw(canvas, frame, id, customization, sysData)
             else -> Unit
         }
         IosKit.drawCredit(canvas, width.toFloat(), height.toFloat(), tokens)
     }
+
+    /** Widgets that carry real RemoteViews overlay buttons (play/pause, start/reset, lap). */
+    fun hasOverlayControls(widgetId: String): Boolean = widgetId in OVERLAY_IDS
+
+    private val OVERLAY_IDS = setOf(
+        "music_now_playing",
+        "music_controls",
+        "music_large",
+        "timer_ring",
+        "timer_digits",
+        "stopwatch_digits",
+        "focus_session",
+        "prod_focus_timer"
+    )
 }

@@ -99,9 +99,14 @@ class GlassVibeMediaListenerService : NotificationListenerService() {
             }.getOrDefault(false)
         }
 
-        fun getCurrentMediaMetadata(context: Context): LiveMediaMetadata {
+        fun getCurrentMediaMetadata(context: Context): LiveMediaMetadata =
+            getCurrentMediaMetadata(context, RealSystemDataProvider.getAudioMediaStatus(context))
+
+        fun getCurrentMediaMetadata(
+            context: Context,
+            audioStatus: com.aagstudios.glassvibe.utils.MediaStatusInfo
+        ): LiveMediaMetadata {
             val appCtx = context.applicationContext ?: context
-            val audioStatus = RealSystemDataProvider.getMediaStatusInfo(appCtx)
 
             if (hasNotificationListenerAccess(appCtx)) {
                 val controller = findPrimaryController(appCtx)

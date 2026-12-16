@@ -98,10 +98,10 @@ class Loop2WidgetProviderProofTest {
         (size.targetCols * factor) to (size.targetRows * 85)
 
     @Test
-    fun `every one of 111 widgets renders real data in preview mode and home mode and preview matches home`() {
+    fun `every one of 116 widgets renders real data in preview mode and home mode and preview matches home`() {
         val sys = RealSystemDataProvider.snapshotAll(context)
         val widgets = WidgetCatalogRepository.allWidgets
-        assertEquals(111, widgets.size)
+        assertEquals(116, widgets.size)
         val failures = mutableListOf<String>()
 
         widgets.forEach { widget ->

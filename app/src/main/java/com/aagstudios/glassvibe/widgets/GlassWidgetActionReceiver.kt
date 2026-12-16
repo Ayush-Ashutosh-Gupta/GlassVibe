@@ -112,6 +112,26 @@ class GlassWidgetActionReceiver : BroadcastReceiver() {
                 }
                 refreshSharedStateTargets(context, appWidgetId)
             }
+            ACTION_TIMER_TOGGLE -> {
+                UserPreferencesRepository.toggleTimer(context)
+                refreshSharedStateTargets(context, appWidgetId)
+            }
+            ACTION_TIMER_RESET -> {
+                UserPreferencesRepository.resetTimer(context)
+                refreshSharedStateTargets(context, appWidgetId)
+            }
+            ACTION_STOPWATCH_TOGGLE -> {
+                GlassVibeLiveManager.toggleStopwatch(context)
+                refreshSharedStateTargets(context, appWidgetId)
+            }
+            ACTION_STOPWATCH_LAP -> {
+                GlassVibeLiveManager.lapStopwatch(context)
+                refreshSharedStateTargets(context, appWidgetId)
+            }
+            ACTION_STOPWATCH_RESET -> {
+                GlassVibeLiveManager.resetStopwatch(context)
+                refreshSharedStateTargets(context, appWidgetId)
+            }
             ACTION_POMODORO_TOGGLE -> {
                 GlassVibeLiveManager.toggleFocus(context)
                 refreshSharedStateTargets(context, appWidgetId)
@@ -324,7 +344,8 @@ class GlassWidgetActionReceiver : BroadcastReceiver() {
     private fun refreshTarget(context: Context, appWidgetId: Int) {
         val mgr = AppWidgetManager.getInstance(context) ?: return
         if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-            GlassWidgetFlowTicker.updateSingleWidget(context, mgr, appWidgetId, bypassCache = false)
+            GlassWidgetFlowTicker.updateSingleWidget(context, mgr, appWidgetId, bypassCache = true)
+            IosWidgetUpdateScheduler.rescheduleWidget(context, appWidgetId)
         } else {
             GlassWidgetFlowTicker.updateAllWidgets(context)
         }
@@ -351,6 +372,11 @@ class GlassWidgetActionReceiver : BroadcastReceiver() {
         const val ACTION_TOGGLE_HABIT_INDEX = "com.aagstudios.glassvibe.widgets.ACTION_TOGGLE_HABIT_INDEX"
         const val ACTION_TODO_NEXT = "com.aagstudios.glassvibe.widgets.ACTION_TODO_NEXT"
         const val ACTION_HABIT_NEXT = "com.aagstudios.glassvibe.widgets.ACTION_HABIT_NEXT"
+        const val ACTION_TIMER_TOGGLE = "com.aagstudios.glassvibe.widgets.ACTION_TIMER_TOGGLE"
+        const val ACTION_TIMER_RESET = "com.aagstudios.glassvibe.widgets.ACTION_TIMER_RESET"
+        const val ACTION_STOPWATCH_TOGGLE = "com.aagstudios.glassvibe.widgets.ACTION_STOPWATCH_TOGGLE"
+        const val ACTION_STOPWATCH_LAP = "com.aagstudios.glassvibe.widgets.ACTION_STOPWATCH_LAP"
+        const val ACTION_STOPWATCH_RESET = "com.aagstudios.glassvibe.widgets.ACTION_STOPWATCH_RESET"
         const val ACTION_POMODORO_TOGGLE = "com.aagstudios.glassvibe.widgets.ACTION_POMODORO_TOGGLE"
         const val ACTION_POMODORO_RESET = "com.aagstudios.glassvibe.widgets.ACTION_POMODORO_RESET"
         const val ACTION_TOGGLE_REMINDER = "com.aagstudios.glassvibe.widgets.ACTION_TOGGLE_REMINDER"

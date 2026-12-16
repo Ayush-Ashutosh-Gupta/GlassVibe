@@ -114,6 +114,20 @@ data class PomodoroState(
     val completedSessionsToday: Int = 0
 )
 
+data class CountdownTimerState(
+    val durationMinutes: Int = 5,
+    val remainingSeconds: Int = 5 * 60,
+    val isRunning: Boolean = false,
+    val endTimestampMs: Long = 0L,
+    val isFinished: Boolean = false
+) {
+    val totalSeconds: Int get() = durationMinutes.coerceAtLeast(1) * 60
+    fun fractionRemaining(): Float {
+        val total = totalSeconds.coerceAtLeast(1)
+        return (remainingSeconds.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    }
+}
+
 data class CountdownTarget(
     val title: String = "New Year",
     val targetEpochMs: Long = 0L

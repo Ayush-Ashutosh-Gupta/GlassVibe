@@ -14,6 +14,7 @@ import com.aagstudios.glassvibe.live.LivePositionPref
 import com.aagstudios.glassvibe.live.LivePreferences
 import com.aagstudios.glassvibe.live.LivePresentationPref
 import com.aagstudios.glassvibe.model.CountdownTarget
+import com.aagstudios.glassvibe.model.CountdownTimerState
 import com.aagstudios.glassvibe.model.CryptoAssetQuote
 import com.aagstudios.glassvibe.model.DailyStreakInfo
 import com.aagstudios.glassvibe.model.HabitEntry
@@ -53,6 +54,7 @@ object UserPreferencesRepository {
     private const val KEY_NOTE_PINNED = "note_pinned"
     private const val KEY_HABITS = "habits_json"
     private const val KEY_POMODORO = "pomodoro_json"
+    private const val KEY_TIMER_JSON = "timer_state_json"
     private const val KEY_WATER_ML = "water_ml_today"
     private const val KEY_WATER_GOAL = "water_goal_ml"
     private const val KEY_WATER_DAY = "water_day_key"
@@ -324,6 +326,87 @@ object UserPreferencesRepository {
             endTimestampMs = 0L
         )
         savePomodoroState(context, next)
+        return next
+    }
+
+    // ---- Countdown Timer ----
+    fun getTimerState(context: Context, nowWallMs: Long = System.currentTimeMillis()): CountdownTimerState {
+        val raw = prefs(context).getString(KEY_TIMER_JSON, null) ?: return CountdownTimerState()
+        return try {
+            val o = JSONObject(raw)
+            val durationMin = o.optInt("durMin", 5).coerceIn(1, 180)
+            val isRunning = o.optBoolean("running", false)
+            val endMs = o.optLong("endMs", 0L)
+            val storedRem = o.optInt("remSec", durationMin * 60).coerceIn(0, durationMin * 60)
+            val finished = o.optBoolean("finished", false)
+            if (isRunning && endMs > 0L) {
+                val remMs = endMs - nowWallMs
+                if (remMs <= 0L) {
+                    val done = CountdownTimerState(
+                        durationMinutes = durationMin,
+                        remainingSeconds = 0,
+                        isRunning = false,
+                        endTimestampMs = 0L,
+                        isFinished = true
+                    )
+                    saveTimerState(context, done)
+                    done
+                } else {
+                    val remSec = ((remMs + 999L) / 1000L).toInt().coerceIn(0, durationMin * 60)
+                    CountdownTimerState(durationMin, remSec, true, endMs, false)
+                }
+            } else {
+                CountdownTimerState(durationMin, storedRem, false, 0L, finished && storedRem == 0)
+            }
+        } catch (_: Exception) {
+            CountdownTimerState()
+        }
+    }
+
+    fun saveTimerState(context: Context, state: CountdownTimerState) {
+        val o = JSONObject().apply {
+            put("durMin", state.durationMinutes)
+            put("remSec", state.remainingSeconds)
+            put("running", state.isRunning)
+            put("endMs", state.endTimestampMs)
+            put("finished", state.isFinished)
+        }
+        prefs(context).edit().putString(KEY_TIMER_JSON, o.toString()).apply()
+        bumpVersion()
+    }
+
+    fun toggleTimer(context: Context, nowWallMs: Long = System.currentTimeMillis()): CountdownTimerState {
+        val cur = getTimerState(context, nowWallMs)
+        val next = when {
+            cur.isRunning -> cur.copy(isRunning = false, endTimestampMs = 0L, isFinished = false)
+            cur.remainingSeconds <= 0 || cur.isFinished -> {
+                val full = cur.durationMinutes * 60
+                cur.copy(
+                    remainingSeconds = full,
+                    isRunning = true,
+                    endTimestampMs = nowWallMs + full * 1000L,
+                    isFinished = false
+                )
+            }
+            else -> cur.copy(
+                isRunning = true,
+                endTimestampMs = nowWallMs + cur.remainingSeconds * 1000L,
+                isFinished = false
+            )
+        }
+        saveTimerState(context, next)
+        return next
+    }
+
+    fun resetTimer(context: Context): CountdownTimerState {
+        val cur = getTimerState(context)
+        val next = cur.copy(
+            remainingSeconds = cur.durationMinutes * 60,
+            isRunning = false,
+            endTimestampMs = 0L,
+            isFinished = false
+        )
+        saveTimerState(context, next)
         return next
     }
 
