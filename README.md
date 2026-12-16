@@ -82,13 +82,15 @@ Run the tests and lint:
 
 No API keys are needed to build GlassVibe.
 
+Builds from this round use a new signing key, so uninstall the old app before installing this APK.
+
 ## Project structure
 
 ```
 GlassVibe/
 ├── app/
 │   ├── src/main/
-│   │   ├── java/com/example/
+│   │   ├── java/com/aagstudios/glassvibe/
 │   │   │   ├── MainActivity.kt
 │   │   │   ├── games/        (22 games + aqua/arcade engines)
 │   │   │   ├── live/         (live service, notifications, media)

@@ -27,3 +27,6 @@ public/
 my-upload-key.jks
 .env
 local.properties
+
+# Release signing material (never commit)
+/keystore/

@@ -23,26 +23,26 @@
 
 # GlassVibe release keep rules.
 # Keep every class the manifest names so widgets, receivers and services survive shrinking.
--keep class com.example.widgets.** { *; }
--keep class com.example.live.** { *; }
--keep class com.example.ui.** { *; }
--keep class com.example.games.** { *; }
--keep class com.example.model.** { *; }
--keep class com.example.repository.** { *; }
--keep class com.example.physics.** { *; }
--keep class com.example.utils.** { *; }
--keep class com.example.MainActivity { *; }
--keep class com.example.widgets.WidgetConfigureActivity { *; }
+-keep class com.aagstudios.glassvibe.widgets.** { *; }
+-keep class com.aagstudios.glassvibe.live.** { *; }
+-keep class com.aagstudios.glassvibe.ui.** { *; }
+-keep class com.aagstudios.glassvibe.games.** { *; }
+-keep class com.aagstudios.glassvibe.model.** { *; }
+-keep class com.aagstudios.glassvibe.repository.** { *; }
+-keep class com.aagstudios.glassvibe.physics.** { *; }
+-keep class com.aagstudios.glassvibe.utils.** { *; }
+-keep class com.aagstudios.glassvibe.MainActivity { *; }
+-keep class com.aagstudios.glassvibe.widgets.WidgetConfigureActivity { *; }
 
 # Keep enum names and values; game and widget registries match saved ids by name.
 -keepclassmembers enum * { *; }
 
 # Keep the full shape of the saved-settings models so stored values stay readable
 # after shrinking. These classes are small next to Compose itself.
--keep class com.example.model.WidgetCustomization { *; }
--keep class com.example.model.CustomThemeSpec { *; }
--keep class com.example.model.WidgetInstanceConfig { *; }
--keep class com.example.model.NamedCustomizationPreset { *; }
+-keep class com.aagstudios.glassvibe.model.WidgetCustomization { *; }
+-keep class com.aagstudios.glassvibe.model.CustomThemeSpec { *; }
+-keep class com.aagstudios.glassvibe.model.WidgetInstanceConfig { *; }
+-keep class com.aagstudios.glassvibe.model.NamedCustomizationPreset { *; }
 
 # Optional TLS providers OkHttp looks for at run time. They are not bundled,
 # so R8 must not fail the build over them.
