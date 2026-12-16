@@ -5,9 +5,13 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import com.aagstudios.glassvibe.model.ProductivitySnapshot
+import com.aagstudios.glassvibe.model.ReminderEntry
+import com.aagstudios.glassvibe.model.TodoItem
 import com.aagstudios.glassvibe.utils.BatteryInfo
 import com.aagstudios.glassvibe.utils.SystemHardwareInfo
 import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -147,6 +151,134 @@ internal object IosFormat {
         (p.waterMlToday.coerceAtLeast(0).toFloat() / p.waterGoalMl.coerceAtLeast(1)).coerceIn(0f, 1f)
 
     fun volumeLabel(percent: Int): String = "${percent.coerceIn(0, 100)}%"
+
+    // ---- Notes, tasks, reminders and calendar helpers ----
+
+    const val NOTE_PLACEHOLDER_APP = "Tap Customize to edit your glass note or pin reminders."
+    const val NOTE_PLACEHOLDER_SNAPSHOT = "Tap Customize to write your personal glass note."
+
+    fun noteIsEmpty(raw: String?): Boolean {
+        val text = raw?.trim().orEmpty()
+        return text.isEmpty() || text == NOTE_PLACEHOLDER_APP || text == NOTE_PLACEHOLDER_SNAPSHOT
+    }
+
+    fun noteText(p: ProductivitySnapshot): String =
+        if (p.hasNote && !noteIsEmpty(p.quickNote)) p.quickNote.trim() else ""
+
+    fun isOverdue(dueAtMs: Long, nowMs: Long, isDone: Boolean): Boolean =
+        !isDone && dueAtMs > 0L && dueAtMs < nowMs
+
+    fun relativeReminder(dueAtMs: Long, nowMs: Long, isDone: Boolean = false): String {
+        if (isDone) return "Done"
+        if (dueAtMs <= 0L) return "No time set"
+        val diff = dueAtMs - nowMs
+        if (diff <= 0L) {
+            val over = -diff
+            val mins = over / 60_000L
+            val hours = over / 3_600_000L
+            val days = over / 86_400_000L
+            return when {
+                over < 60_000L -> "Overdue"
+                mins < 60L -> "Overdue ${mins}m"
+                hours < 24L -> "Overdue ${hours}h"
+                else -> "Overdue ${days}d"
+            }
+        }
+        val mins = diff / 60_000L
+        val hours = diff / 3_600_000L
+        val days = diff / 86_400_000L
+        return when {
+            diff < 60_000L -> "In <1m"
+            mins < 60L -> "In ${mins}m"
+            hours < 24L -> if (mins % 60L == 0L) "In ${hours}h" else "In ${hours}h ${mins % 60L}m"
+            else -> "In ${days}d"
+        }
+    }
+
+    fun reminderTime(ms: Long): String =
+        if (ms <= 0L) "" else SimpleDateFormat("h:mm a", Locale.US).format(Date(ms))
+
+    fun nextReminder(reminders: List<ReminderEntry>): ReminderEntry? =
+        reminders.firstOrNull { !it.isDone } ?: reminders.firstOrNull()
+
+    fun todoList(p: ProductivitySnapshot): List<TodoItem> = if (p.hasTodos) p.todos else emptyList()
+
+    fun todoTotal(p: ProductivitySnapshot): Int = todoList(p).size
+
+    fun todoDone(p: ProductivitySnapshot): Int = todoList(p).count { it.isDone }
+
+    fun todoFraction(p: ProductivitySnapshot): Float? {
+        val total = todoTotal(p)
+        return if (total <= 0) null else todoDone(p).toFloat() / total.toFloat()
+    }
+
+    fun todoProgressLabel(p: ProductivitySnapshot): String {
+        val total = todoTotal(p)
+        return if (total <= 0) "No tasks" else "${todoDone(p)} of $total done"
+    }
+
+    fun pendingTodo(p: ProductivitySnapshot): TodoItem? = todoList(p).firstOrNull { !it.isDone }
+
+    fun calendarCountdown(minutes: Int): String {
+        val m = minutes.coerceAtLeast(0)
+        return when {
+            m == 0 -> "NOW"
+            m < 60 -> "IN ${m}M"
+            m < 1440 -> "IN ${m / 60}H"
+            else -> "IN ${m / 1440}D"
+        }
+    }
+
+    fun wrapText(text: String, paint: Paint, maxWidth: Float, maxLines: Int = 2): List<String> {
+        val clean = text.trim().replace(Regex("\\s+"), " ")
+        if (clean.isEmpty() || maxLines <= 0 || maxWidth <= 0f) return emptyList()
+        val lines = mutableListOf<String>()
+        var current = StringBuilder()
+        var overflow = false
+        for (word in clean.split(" ")) {
+            if (overflow) break
+            val candidate = if (current.isEmpty()) word else "$current $word"
+            if (paint.measureText(candidate) <= maxWidth) {
+                current = StringBuilder(candidate)
+                continue
+            }
+            if (current.isNotEmpty()) {
+                lines.add(current.toString())
+                current = StringBuilder()
+                if (lines.size >= maxLines) {
+                    overflow = true
+                    break
+                }
+            }
+            var rest = word
+            while (rest.isNotEmpty() && paint.measureText(rest) > maxWidth) {
+                val count = paint.breakText(rest, true, maxWidth, null).coerceAtLeast(1)
+                if (lines.size >= maxLines) {
+                    overflow = true
+                    break
+                }
+                lines.add(rest.substring(0, count))
+                rest = rest.substring(count)
+            }
+            if (overflow) break
+            if (rest.isNotEmpty() && lines.size >= maxLines) {
+                overflow = true
+                break
+            }
+            current = StringBuilder(rest)
+        }
+        if (!overflow && current.isNotEmpty()) {
+            if (lines.size < maxLines) lines.add(current.toString()) else overflow = true
+        }
+        if (overflow && lines.isNotEmpty()) {
+            var last = lines.last() + "…"
+            while (last.length > 1 && paint.measureText(last) > maxWidth) {
+                last = last.dropLast(2) + "…"
+            }
+            lines[lines.size - 1] = last
+        }
+        return lines.take(maxLines)
+    }
 }
 
 /** Shared drawing primitives for rings, bars, battery capsules and signal bars. */

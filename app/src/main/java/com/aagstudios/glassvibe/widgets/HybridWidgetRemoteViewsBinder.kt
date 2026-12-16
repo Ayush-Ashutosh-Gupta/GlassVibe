@@ -108,6 +108,10 @@ object HybridWidgetRemoteViewsBinder {
         val openPending = buildOpenPendingIntent(context, appWidgetId, widget)
         val sloshPending = buildActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_SLOSH, slot = 11)
         val rootPending = when {
+            IosWidgetRouting.isKitWidget(widget.id) && (widget.id == "prod_todo" || widget.id == "prod_next_task") ->
+                buildActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_TODO_NEXT, slot = 15)
+            IosWidgetRouting.isKitWidget(widget.id) && (widget.id == "prod_reminder_card" || widget.id == "prod_reminder_list") ->
+                buildActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_TOGGLE_REMINDER, slot = 16)
             widget.category == WidgetCategory.GAMES && widget.gameId != null && !cap.hasInteractiveRemoteControls ->
                 buildLaunchGamePendingIntent(context, appWidgetId, widget.gameId)
             isLiquidWidget -> sloshPending

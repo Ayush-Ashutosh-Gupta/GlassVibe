@@ -18,8 +18,9 @@ import kotlin.math.max
  *
  * Cadence policy (battery friendly):
  *  - analog glass clock: 1 second tick (non-wakeup exact alarm when permitted, never while-idle)
- *  - countdown / month calendar: next local midnight (allow-while-idle)
- *  - agenda / upcoming events / other clocks: next minute boundary (non-wakeup)
+ *  - today card, week strip, month calendar and countdowns: next local midnight (allow-while-idle)
+ *  - agenda, upcoming events, reminder card and reminder list: next minute boundary (non-wakeup)
+ *  - tasks, next-task tile, quick note, note card and pinned note: next 15 minute boundary (allow-while-idle)
  *  - weather: next 30 minute boundary (allow-while-idle)
  *  - battery, network and vitals: next 15 minute boundary (allow-while-idle)
  *  - RAM, storage, CPU, device info and system dashboard: next 30 minute boundary (allow-while-idle)
@@ -45,8 +46,15 @@ object IosWidgetUpdateScheduler {
         if (!IosWidgetRouting.isKitWidget(widgetId)) return null
         if (IosWidgetRouting.isWeather(widgetId)) return Cadence.HALF_HOUR
         if (widgetId == "clock_analog_glass") return Cadence.SECONDS_1
-        if (widgetId == "clock_countdown" || widgetId == "prod_countdown_event" || widgetId == "cal_month_grid") {
+        if (widgetId == "clock_countdown" || widgetId == "prod_countdown_event" ||
+            widgetId == "cal_today_card" || widgetId == "cal_week_strip" || widgetId == "cal_month_grid"
+        ) {
             return Cadence.MIDNIGHT
+        }
+        if (widgetId == "prod_todo" || widgetId == "prod_next_task" ||
+            widgetId == "prod_quick_notes" || widgetId == "prod_note_card" || widgetId == "prod_pinned_note"
+        ) {
+            return Cadence.QUARTER_HOUR
         }
         if (IosWidgetRouting.isBattery(widgetId) || IosWidgetRouting.isVitals(widgetId) ||
             widgetId == "sys_network" || widgetId == "sys_wifi" || widgetId == "sys_mobile_data"

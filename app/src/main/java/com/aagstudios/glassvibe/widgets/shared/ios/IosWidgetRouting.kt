@@ -18,10 +18,25 @@ object IosWidgetRouting {
     )
 
     val DATE_IDS: Set<String> = setOf(
+        "prod_countdown_event"
+    )
+
+    val CALENDAR_IDS: Set<String> = setOf(
+        "cal_today_card",
+        "cal_week_strip",
         "cal_month_grid",
         "cal_daily_agenda",
-        "cal_upcoming_events",
-        "prod_countdown_event"
+        "cal_upcoming_events"
+    )
+
+    val PRODUCTIVITY_IDS: Set<String> = setOf(
+        "prod_todo",
+        "prod_next_task",
+        "prod_quick_notes",
+        "prod_note_card",
+        "prod_pinned_note",
+        "prod_reminder_card",
+        "prod_reminder_list"
     )
 
     val WEATHER_IDS: Set<String> = setOf(
@@ -63,13 +78,18 @@ object IosWidgetRouting {
         "life_step_counter"
     )
 
-    val ALL_IDS: Set<String> = CLOCK_IDS + DATE_IDS + WEATHER_IDS + BATTERY_IDS + SYSTEM_IDS + VITALS_IDS
+    val ALL_IDS: Set<String> =
+        CLOCK_IDS + DATE_IDS + CALENDAR_IDS + PRODUCTIVITY_IDS + WEATHER_IDS + BATTERY_IDS + SYSTEM_IDS + VITALS_IDS
 
     fun isKitWidget(widgetId: String?): Boolean = widgetId != null && widgetId in ALL_IDS
 
     fun isClock(widgetId: String?): Boolean = widgetId != null && widgetId in CLOCK_IDS
 
     fun isDate(widgetId: String?): Boolean = widgetId != null && widgetId in DATE_IDS
+
+    fun isCalendar(widgetId: String?): Boolean = widgetId != null && widgetId in CALENDAR_IDS
+
+    fun isProductivity(widgetId: String?): Boolean = widgetId != null && widgetId in PRODUCTIVITY_IDS
 
     fun isWeather(widgetId: String?): Boolean = widgetId != null && widgetId in WEATHER_IDS
 

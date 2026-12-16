@@ -79,7 +79,11 @@ data class CalendarDayEvent(
     val title: String,
     val timeText: String,
     val location: String,
-    val startsInMinutes: Int
+    val startsInMinutes: Int,
+    val startMs: Long = 0L,
+    val endMs: Long = 0L,
+    val dayOfMonth: Int = 0,
+    val isToday: Boolean = false
 )
 
 data class CalendarEventInfo(
@@ -94,7 +98,9 @@ data class CalendarEventInfo(
     val daysInMonth: Int = 30,
     val firstDayOffset: Int = 0,
     val upcomingEvents: List<CalendarDayEvent> = emptyList(),
-    val hasPermission: Boolean = false
+    val hasPermission: Boolean = false,
+    val todayEvents: List<CalendarDayEvent> = emptyList(),
+    val monthEventDays: Set<Int> = emptySet()
 )
 
 data class SystemHardwareInfo(
@@ -292,7 +298,25 @@ object RealSystemDataProvider {
 
         val monthStartCal = (now.clone() as Calendar).apply {
             set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
         }
+        val monthStartMs = monthStartCal.timeInMillis
+        val monthEndMs = (monthStartCal.clone() as Calendar).apply {
+            add(Calendar.MONTH, 1)
+        }.timeInMillis
+        val todayStartCal = (now.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val todayStartMs = todayStartCal.timeInMillis
+        val todayEndMs = (todayStartCal.clone() as Calendar).apply {
+            add(Calendar.DAY_OF_YEAR, 1)
+        }.timeInMillis
         val firstDayOffset = (monthStartCal.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY).coerceIn(0, 6)
 
         val hasPermission = ContextCompat.checkSelfPermission(
@@ -328,6 +352,47 @@ object RealSystemDataProvider {
                     }
                 }
 
+                val todayEvents = mutableListOf<CalendarDayEvent>()
+                val monthEventDays = mutableSetOf<Int>()
+                try {
+                    val monthSelection = "${CalendarContract.Events.DTSTART} >= ? AND ${CalendarContract.Events.DTSTART} < ? AND ${CalendarContract.Events.DELETED} = 0"
+                    val monthArgs = arrayOf(monthStartMs.toString(), monthEndMs.toString())
+                    val monthCursor: Cursor? = context.contentResolver.query(uri, projection, monthSelection, monthArgs, sortOrder)
+                    monthCursor?.use {
+                        var rows = 0
+                        val dayCal = Calendar.getInstance()
+                        while (it.moveToNext() && rows < 200) {
+                            rows++
+                            val title = it.getString(it.getColumnIndexOrThrow(CalendarContract.Events.TITLE)) ?: "Event"
+                            val startMs = it.getLong(it.getColumnIndexOrThrow(CalendarContract.Events.DTSTART))
+                            val endMs = it.getLong(it.getColumnIndexOrThrow(CalendarContract.Events.DTEND))
+                            val location = it.getString(it.getColumnIndexOrThrow(CalendarContract.Events.EVENT_LOCATION)) ?: "Calendar"
+                            dayCal.timeInMillis = startMs
+                            val eventDay = dayCal.get(Calendar.DAY_OF_MONTH)
+                            if (startMs in monthStartMs until monthEndMs) {
+                                monthEventDays.add(eventDay)
+                            }
+                            if (startMs in todayStartMs until todayEndMs && todayEvents.size < 8) {
+                                val timeRange = "${timeFormat.format(Date(startMs))} - ${timeFormat.format(Date(endMs))}"
+                                val diffMin = ((startMs - now.timeInMillis) / (1000 * 60)).toInt().coerceAtLeast(0)
+                                todayEvents.add(
+                                    CalendarDayEvent(
+                                        title = title,
+                                        timeText = timeRange,
+                                        location = location,
+                                        startsInMinutes = diffMin,
+                                        startMs = startMs,
+                                        endMs = endMs,
+                                        dayOfMonth = eventDay,
+                                        isToday = true
+                                    )
+                                )
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                }
+
                 if (events.isNotEmpty()) {
                     val first = events.first()
                     return CalendarEventInfo(
@@ -342,7 +407,9 @@ object RealSystemDataProvider {
                         daysInMonth = daysInMonth,
                         firstDayOffset = firstDayOffset,
                         upcomingEvents = events,
-                        hasPermission = true
+                        hasPermission = true,
+                        todayEvents = todayEvents,
+                        monthEventDays = monthEventDays
                     )
                 }
 
@@ -358,7 +425,9 @@ object RealSystemDataProvider {
                     daysInMonth = daysInMonth,
                     firstDayOffset = firstDayOffset,
                     upcomingEvents = emptyList(),
-                    hasPermission = true
+                    hasPermission = true,
+                    todayEvents = todayEvents,
+                    monthEventDays = monthEventDays
                 )
             } catch (_: Exception) {
             }

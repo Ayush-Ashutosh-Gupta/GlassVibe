@@ -1,0 +1,725 @@
+package com.aagstudios.glassvibe.widgets.shared.ios
+
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.text.TextPaint
+import com.aagstudios.glassvibe.model.ProductivitySnapshot
+import com.aagstudios.glassvibe.model.WidgetCustomization
+import com.aagstudios.glassvibe.utils.RealSystemDataState
+import com.aagstudios.glassvibe.widgets.shared.SharedGlyph
+import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
+import kotlin.math.floor
+import kotlin.math.min
+
+/**
+ * iOS-style productivity family: task checklist, next-task tile, note cards, pinned note,
+ * reminder card and reminders list. All data comes from the live [ProductivitySnapshot].
+ */
+object IosProductivityWidgets {
+
+    /** Clear red accent for overdue reminders. */
+    private val OVERDUE_ACCENT = 0xFFFF453A.toInt()
+    private val CHECK_DARK = 0xFF1A1526.toInt()
+
+    fun draw(
+        canvas: Canvas,
+        frame: IosFrame,
+        widgetId: String,
+        customization: WidgetCustomization,
+        sysData: RealSystemDataState
+    ) {
+        val p = sysData.productivity
+        when (widgetId) {
+            "prod_todo" -> drawTodo(canvas, frame, customization, p)
+            "prod_next_task" -> drawNextTask(canvas, frame, customization, p)
+            "prod_quick_notes" -> drawQuickNote(canvas, frame, customization, p)
+            "prod_note_card" -> drawNoteCard(canvas, frame, customization, p)
+            "prod_pinned_note" -> drawPinnedNote(canvas, frame, customization, p)
+            "prod_reminder_card" -> drawReminderCard(canvas, frame, customization, p)
+            "prod_reminder_list" -> drawReminderList(canvas, frame, customization, p)
+            else -> drawTodo(canvas, frame, customization, p)
+        }
+    }
+
+    private fun tp(
+        f: IosFrame,
+        rawSize: Float,
+        color: Int,
+        bold: Boolean = true,
+        align: Paint.Align = Paint.Align.LEFT,
+        spacing: Float = 0f,
+        min: Float = 6.5f,
+        max: Float = 120f
+    ): TextPaint {
+        val tokens = f.tokens
+        return IosKit.paint(
+            size = f.size(rawSize, min, max),
+            color = color,
+            typeface = if (bold) tokens.boldTypeface else tokens.regularTypeface,
+            align = align,
+            letterSpacing = spacing
+        )
+    }
+
+    private fun header(canvas: Canvas, f: IosFrame, c: WidgetCustomization, text: String, color: Int) {
+        if (!c.showHeader) return
+        IosKit.text(
+            canvas, text.uppercase(), f.left, f.top + f.ch * 0.09f, f.cw * 0.72f,
+            tp(f, f.ch * 0.09f, color, true, spacing = 0.14f, min = 7f, max = 14f)
+        )
+    }
+
+    private fun headerRight(canvas: Canvas, f: IosFrame, text: String, color: Int) {
+        if (text.isEmpty()) return
+        IosKit.text(
+            canvas, text, f.right, f.top + f.ch * 0.09f, f.cw * 0.26f,
+            tp(f, f.ch * 0.085f, color, true, Paint.Align.RIGHT, 0.04f, min = 7f, max = 13f)
+        )
+    }
+
+    private fun emptyMessage(
+        canvas: Canvas,
+        f: IosFrame,
+        title: String,
+        subtitle: String,
+        glyph: SharedGlyph? = null,
+        midY: Float = f.cy
+    ) {
+        val tokens = f.tokens
+        if (glyph != null) {
+            val r = (min(f.cw, f.ch) * 0.095f).coerceIn(8f, 20f)
+            IosKit.glowDisc(canvas, f.cx, midY - f.ch * 0.14f, f.cw * 0.24f, tokens.glowTint, 0.16f)
+            IosKit.glyph(canvas, glyph, f.cx, midY - f.ch * 0.16f, r, tokens, tokens.fgSecondary, tokens.glowTint)
+            IosKit.text(
+                canvas, title, f.cx, midY + f.ch * 0.08f, f.cw * 0.92f,
+                tp(f, f.ch * 0.15f, tokens.fgPrimary, true, Paint.Align.CENTER, max = 32f)
+            )
+            IosKit.text(
+                canvas, subtitle, f.cx, midY + f.ch * 0.23f, f.cw * 0.94f,
+                tp(f, f.ch * 0.095f, tokens.fgSecondary, false, Paint.Align.CENTER)
+            )
+        } else {
+            IosKit.text(
+                canvas, title, f.cx, midY, f.cw * 0.92f,
+                tp(f, f.ch * 0.16f, tokens.fgPrimary, true, Paint.Align.CENTER, max = 32f)
+            )
+            IosKit.text(
+                canvas, subtitle, f.cx, midY + f.ch * 0.16f, f.cw * 0.94f,
+                tp(f, f.ch * 0.10f, tokens.fgSecondary, false, Paint.Align.CENTER)
+            )
+        }
+    }
+
+    private fun contrastOn(accent: Int): Int {
+        val lum = 0.299f * Color.red(accent) + 0.587f * Color.green(accent) + 0.114f * Color.blue(accent)
+        return if (lum > 150f) CHECK_DARK else Color.WHITE
+    }
+
+    private fun drawCheckbox(canvas: Canvas, cx: Float, cy: Float, size: Float, checked: Boolean, tokens: WidgetVisualTokens) {
+        if (size <= 1f) return
+        val rect = RectF(cx - size * 0.5f, cy - size * 0.5f, cx + size * 0.5f, cy + size * 0.5f)
+        val r = size * 0.30f
+        if (checked) {
+            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = tokens.glowTint
+            }
+            canvas.drawRoundRect(rect, r, r, fill)
+            val check = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                color = contrastOn(tokens.glowTint)
+                strokeWidth = (size * 0.11f).coerceAtLeast(1.4f)
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+            val path = Path().apply {
+                moveTo(cx - size * 0.24f, cy + size * 0.02f)
+                lineTo(cx - size * 0.06f, cy + size * 0.20f)
+                lineTo(cx + size * 0.26f, cy - size * 0.18f)
+            }
+            canvas.drawPath(path, check)
+        } else {
+            val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                color = WidgetVisualTokens.withAlpha(tokens.fgMuted, 180)
+                strokeWidth = (size * 0.09f).coerceAtLeast(1.3f)
+            }
+            canvas.drawRoundRect(rect, r, r, stroke)
+        }
+    }
+
+    private fun drawPin(canvas: Canvas, cx: Float, cy: Float, r: Float, color: Int) {
+        if (r <= 1f) return
+        val head = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            this.color = color
+        }
+        canvas.drawCircle(cx, cy - r * 0.40f, r * 0.60f, head)
+        val needle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            this.color = color
+            strokeWidth = (r * 0.26f).coerceAtLeast(1f)
+            strokeCap = Paint.Cap.ROUND
+        }
+        canvas.drawLine(cx, cy - r * 0.05f, cx, cy + r * 0.95f, needle)
+    }
+
+    // ------------------------------------------------------------------
+    // PROD_TODO — MEDIUM: progress ring rail + tappable task checklist
+    // ------------------------------------------------------------------
+    private fun drawTodo(canvas: Canvas, f: IosFrame, c: WidgetCustomization, p: ProductivitySnapshot) {
+        val tokens = f.tokens
+        val tasks = IosFormat.todoList(p)
+        val total = tasks.size
+        val done = tasks.count { it.isDone }
+        val fraction = IosFormat.todoFraction(p)
+
+        header(canvas, f, c, "Tasks", tokens.glowTint)
+        if (total > 3) headerRight(canvas, f, "+${total - 3} more", tokens.fgMuted)
+
+        if (total == 0) {
+            emptyMessage(
+                canvas, f,
+                title = "No tasks yet",
+                subtitle = "Tap Customize or the widget to add one",
+                glyph = SharedGlyph.CHECK,
+                midY = f.cy + if (c.showHeader) f.ch * 0.04f else 0f
+            )
+            return
+        }
+
+        val railW = f.cw * 0.28f
+        val ringCx = f.left + railW * 0.50f
+        val ringCy = f.top + f.ch * 0.48f
+        val ringR = min(railW * 0.30f, f.ch * 0.23f).coerceAtLeast(10f)
+        val ringStroke = (ringR * 0.22f).coerceAtLeast(2.5f)
+        IosKit.glowDisc(canvas, ringCx, ringCy, ringR * 1.45f, tokens.glowTint, 0.14f)
+        IosMetricDraw.ring(canvas, ringCx, ringCy, ringR, ringStroke, fraction, tokens, tokens.glowTint)
+        val donePaint = tp(f, ringR * 0.72f, tokens.fgPrimary, true, Paint.Align.CENTER, 0f, min = 10f, max = 36f)
+        IosKit.text(canvas, "$done", ringCx, ringCy + donePaint.textSize * 0.10f, ringR * 1.5f, donePaint)
+        val ofPaint = tp(f, ringR * 0.34f, tokens.fgMuted, true, Paint.Align.CENTER, 0.06f, min = 7f, max = 14f)
+        IosKit.text(canvas, "OF $total", ringCx, ringCy + ringR * 0.60f, ringR * 1.6f, ofPaint)
+        if (c.showSubtitle) {
+            IosKit.text(
+                canvas, IosFormat.todoProgressLabel(p), ringCx, f.bottom, railW * 1.25f,
+                tp(f, f.ch * 0.072f, tokens.fgSecondary, false, Paint.Align.CENTER, 0f, min = 7f, max = 13f)
+            )
+        }
+
+        val divX = f.left + railW
+        IosKit.line(
+            canvas, divX, f.top + f.ch * 0.06f, divX, f.bottom - f.ch * 0.03f,
+            WidgetVisualTokens.withAlpha(tokens.fgMuted, 58), 1.1f
+        )
+
+        val x0 = divX + f.cw * 0.04f
+        val colW = (f.right - x0).coerceAtLeast(10f)
+        val rowsTop = if (c.showHeader) f.top + f.ch * 0.15f else f.top
+        val rowH = ((f.bottom - rowsTop) / 3f).coerceAtLeast(8f)
+        val gap = rowH * 0.08f
+        val visible = tasks.take(3)
+
+        visible.forEachIndexed { i, task ->
+            val top = rowsTop + rowH * i
+            val rect = RectF(x0, top + gap * 0.5f, f.right, top + rowH - gap * 0.5f)
+            IosKit.panel(
+                canvas, rect, tokens,
+                radius = (rect.height() * 0.26f).coerceIn(6f, 18f),
+                accentTint = if (!task.isDone) tokens.glowTint else null,
+                fillAlpha = if (task.isDone) 0.55f else 0.90f,
+                strokeWidth = 1f
+            )
+            val boxSize = (rect.height() * 0.42f).coerceIn(9f, 26f)
+            val boxCx = rect.left + rect.height() * 0.44f
+            val cy = rect.centerY()
+            drawCheckbox(canvas, boxCx, cy, boxSize, task.isDone, tokens)
+            val textX = boxCx + boxSize * 0.5f + f.unit * 0.035f
+            val textW = (rect.right - textX - rect.height() * 0.30f).coerceAtLeast(8f)
+            val titlePaint = tp(f, rect.height() * 0.31f, if (task.isDone) tokens.fgMuted else tokens.fgPrimary, !task.isDone, max = 22f)
+            if (task.isDone) {
+                titlePaint.isStrikeThruText = true
+                titlePaint.alpha = 190
+            }
+            val label = task.title.trim().ifEmpty { "Untitled task" }
+            IosKit.text(canvas, label, textX, cy + titlePaint.textSize * 0.35f, textW, titlePaint)
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // PROD_NEXT_TASK — SMALL: single next task + count bar
+    // ------------------------------------------------------------------
+    private fun drawNextTask(canvas: Canvas, f: IosFrame, c: WidgetCustomization, p: ProductivitySnapshot) {
+        val tokens = f.tokens
+        val tasks = IosFormat.todoList(p)
+        val total = tasks.size
+        val done = tasks.count { it.isDone }
+        val next = IosFormat.pendingTodo(p)
+
+        if (next == null) {
+            if (total == 0) {
+                header(canvas, f, c, "Next task", tokens.fgMuted)
+                emptyMessage(
+                    canvas, f,
+                    title = "No tasks yet",
+                    subtitle = "Tap Customize to add tasks",
+                    glyph = SharedGlyph.CHECK,
+                    midY = f.cy + if (c.showHeader) f.ch * 0.04f else 0f
+                )
+            } else {
+                header(canvas, f, c, "Next task", tokens.glowTint)
+                emptyMessage(
+                    canvas, f,
+                    title = "All done",
+                    subtitle = "${done} of $total done",
+                    glyph = SharedGlyph.TROPHY,
+                    midY = f.cy + if (c.showHeader) f.ch * 0.04f else 0f
+                )
+            }
+            return
+        }
+
+        header(canvas, f, c, "Next task", tokens.glowTint)
+        val pinR = (min(f.cw, f.ch) * 0.06f).coerceIn(6f, 12f)
+        IosKit.glyph(canvas, SharedGlyph.CHECK, f.right - pinR, f.top + f.ch * 0.085f, pinR, tokens, tokens.fgSecondary, tokens.glowTint)
+
+        val boxSize = (f.ch * 0.11f).coerceIn(12f, 26f)
+        val indent = boxSize + f.cw * 0.035f
+        val titlePaint = tp(f, f.ch * 0.165f, tokens.fgPrimary, true, min = 10f, max = 28f)
+        val titleW = (f.cw - indent).coerceAtLeast(20f)
+        val progressTop = f.bottom - f.ch * 0.14f
+        val titleTop = f.top + f.ch * 0.22f
+        val titleLh = titlePaint.textSize * 1.14f
+        val maxLines = floor((progressTop - titleTop) / titleLh).toInt().coerceIn(1, 3)
+        val lines = IosFormat.wrapText(next.title.trim().ifEmpty { "Untitled task" }, titlePaint, titleW, maxLines)
+        val boxCy = titleTop + titlePaint.textSize * 0.42f
+        drawCheckbox(canvas, f.left + boxSize * 0.5f, boxCy, boxSize, false, tokens)
+        var y = titleTop + titlePaint.textSize * 0.92f
+        for (line in lines) {
+            IosKit.text(canvas, line, f.left + indent, y, titleW, titlePaint)
+            y += titleLh
+        }
+
+        val progressPaint = tp(f, f.ch * 0.085f, tokens.fgSecondary, true, spacing = 0.03f, min = 7f, max = 15f)
+        IosKit.text(canvas, IosFormat.todoProgressLabel(p), f.left, progressTop, f.cw * 0.92f, progressPaint)
+        val barH = (f.ch * 0.045f).coerceIn(3f, 8f)
+        val barRect = RectF(f.left, f.bottom - barH, f.right, f.bottom)
+        IosMetricDraw.bar(canvas, barRect, IosFormat.todoFraction(p), tokens, tokens.glowTint)
+    }
+
+    // ------------------------------------------------------------------
+    // PROD_QUICK_NOTES — SMALL: paper-like quick note with latest text
+    // ------------------------------------------------------------------
+    private fun drawQuickNote(canvas: Canvas, f: IosFrame, c: WidgetCustomization, p: ProductivitySnapshot) {
+        val tokens = f.tokens
+        val note = IosFormat.noteText(p)
+        header(canvas, f, c, "Quick note", if (note.isEmpty()) tokens.fgMuted else tokens.glowTint)
+        if (p.isNotePinned && note.isNotEmpty()) {
+            val pinR = (min(f.cw, f.ch) * 0.06f).coerceIn(6f, 12f)
+            drawPin(canvas, f.right - pinR * 0.5f, f.top + f.ch * 0.08f, pinR, tokens.glowTint)
+        }
+
+        val paperTop = if (c.showHeader) f.top + f.ch * 0.15f else f.top
+        val paper = RectF(f.left, paperTop, f.right, f.bottom)
+        IosKit.panel(
+            canvas, paper, tokens,
+            radius = (min(paper.width(), paper.height()) * 0.13f).coerceIn(8f, 22f),
+            accentTint = null,
+            fillAlpha = 0.92f
+        )
+
+        if (note.isEmpty()) {
+            val titlePaint = tp(f, f.ch * 0.15f, tokens.fgPrimary, true, Paint.Align.CENTER, max = 26f)
+            IosKit.text(canvas, "No note yet", paper.centerX(), paper.centerY() - f.ch * 0.01f, paper.width() * 0.84f, titlePaint)
+            IosKit.text(
+                canvas, "Tap Customize to write", paper.centerX(), paper.centerY() + f.ch * 0.14f, paper.width() * 0.86f,
+                tp(f, f.ch * 0.092f, tokens.fgSecondary, false, Paint.Align.CENTER, max = 16f)
+            )
+            return
+        }
+
+        val pad = (min(paper.width(), paper.height()) * 0.085f).coerceIn(8f, 18f)
+        val innerLeft = paper.left + pad
+        val innerRight = paper.right - pad
+        val innerTop = paper.top + pad * 0.9f
+        val innerBottom = paper.bottom - pad * 0.85f
+
+        val quotePaint = tp(f, f.ch * 0.26f, WidgetVisualTokens.withAlpha(tokens.glowTint, 120), true, Paint.Align.LEFT, 0f, min = 16f, max = 44f)
+        IosKit.text(canvas, "\u201C", innerLeft, innerTop + quotePaint.textSize * 0.72f, pad * 1.4f, quotePaint)
+
+        val textX = innerLeft + quotePaint.textSize * 0.62f
+        val textW = (innerRight - textX).coerceAtLeast(16f)
+        val textSize = f.ch * 0.135f
+        val bodyPaint = tp(f, textSize, tokens.fgPrimary, false, Paint.Align.LEFT, 0.005f, min = 9f, max = 22f)
+        val lineH = bodyPaint.textSize * 1.28f
+        val textTop = innerTop + bodyPaint.textSize * 0.10f
+        val maxLines = floor((innerBottom - textTop) / lineH).toInt().coerceIn(1, 5)
+        val lines = IosFormat.wrapText(note, bodyPaint, textW, maxLines)
+        var y = textTop + bodyPaint.textSize * 0.92f
+        for (line in lines) {
+            IosKit.text(canvas, line, textX, y, textW, bodyPaint)
+            y += lineH
+        }
+        if (lines.isNotEmpty()) {
+            val ruleY = (innerBottom - (maxLines - lines.size) * lineH).coerceAtLeast(y)
+            IosKit.line(
+                canvas, innerLeft, ruleY.coerceAtMost(innerBottom), innerRight, ruleY.coerceAtMost(innerBottom),
+                WidgetVisualTokens.withAlpha(tokens.glowTint, 70), 1.2f
+            )
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // PROD_NOTE_CARD — MEDIUM: single paper-like glass note card
+    // ------------------------------------------------------------------
+    private fun drawNoteCard(canvas: Canvas, f: IosFrame, c: WidgetCustomization, p: ProductivitySnapshot) {
+        val tokens = f.tokens
+        val note = IosFormat.noteText(p)
+
+        val card = RectF(f.left, f.top, f.right, f.bottom)
+        IosKit.panel(
+            canvas, card, tokens,
+            radius = (min(card.width(), card.height()) * 0.11f).coerceIn(10f, 26f),
+            accentTint = null,
+            fillAlpha = 0.94f
+        )
+        val padX = (min(card.width(), card.height()) * 0.075f).coerceIn(10f, 22f)
+        val padY = padX * 0.82f
+        val innerLeft = card.left + padX
+        val innerRight = card.right - padX
+        val innerTop = card.top + padY
+        val innerBottom = card.bottom - padY
+
+        val label = if (p.isNotePinned && note.isNotEmpty()) "Pinned note" else "Note"
+        val labelSize = f.ch * 0.075f
+        val labelPaint = tp(f, labelSize, tokens.glowTint, true, Paint.Align.LEFT, 0.16f, min = 7f, max = 14f)
+        if (c.showHeader) {
+            IosKit.text(canvas, label.uppercase(), innerLeft, innerTop + labelPaint.textSize * 0.9f, (innerRight - innerLeft) * 0.7f, labelPaint)
+        }
+        if (p.isNotePinned && note.isNotEmpty()) {
+            val pinR = (labelSize * 1.1f).coerceIn(6f, 11f)
+            drawPin(canvas, innerRight - pinR * 0.5f, innerTop + labelR(pinR), pinR, tokens.glowTint)
+        }
+
+        if (note.isEmpty()) {
+            val midY = (innerTop + innerBottom) * 0.5f
+            IosKit.text(
+                canvas, "No note yet", innerLeft, midY - f.ch * 0.02f, innerRight - innerLeft,
+                tp(f, f.ch * 0.155f, tokens.fgPrimary, true, max = 30f)
+            )
+            IosKit.text(
+                canvas, "Tap Customize to write your first glass note", innerLeft, midY + f.ch * 0.13f, innerRight - innerLeft,
+                tp(f, f.ch * 0.092f, tokens.fgSecondary, false, max = 18f)
+            )
+            val ruleGap = f.ch * 0.085f
+            for (i in 0 until 2) {
+                val y = innerBottom - ruleGap * (1 - i) * 0.9f
+                IosKit.line(
+                    canvas, innerLeft, y, innerRight, y,
+                    WidgetVisualTokens.withAlpha(tokens.fgMuted, 42), 1f
+                )
+            }
+            return
+        }
+
+        val textTop = innerTop + if (c.showHeader) labelPaint.textSize * 1.9f else 0f
+        val ruleW = (card.width() * 0.010f).coerceIn(2f, 4f)
+        IosKit.panel(
+            canvas, RectF(innerLeft, textTop, innerLeft + ruleW, innerBottom), tokens, ruleW * 0.5f,
+            accentTint = tokens.glowTint, strokeWidth = 0f
+        )
+        val textX = innerLeft + ruleW + card.width() * 0.032f
+        val textW = (innerRight - textX).coerceAtLeast(20f)
+        val bodyPaint = tp(f, f.ch * 0.145f, tokens.fgPrimary, false, Paint.Align.LEFT, 0.005f, min = 9f, max = 26f)
+        val lineH = bodyPaint.textSize * 1.30f
+        val maxLines = floor((innerBottom - textTop) / lineH).toInt().coerceIn(1, 5)
+        val lines = IosFormat.wrapText(note, bodyPaint, textW, maxLines)
+        var y = textTop + bodyPaint.textSize * 0.95f
+        for (line in lines) {
+            IosKit.text(canvas, line, textX, y, textW, bodyPaint)
+            y += lineH
+        }
+    }
+
+    private fun labelR(pinR: Float): Float = pinR * 1.15f
+
+    // ------------------------------------------------------------------
+    // PROD_PINNED_NOTE — WIDE: pinned marker + latest saved note text
+    // ------------------------------------------------------------------
+    private fun drawPinnedNote(canvas: Canvas, f: IosFrame, c: WidgetCustomization, p: ProductivitySnapshot) {
+        val tokens = f.tokens
+        val note = IosFormat.noteText(p)
+        val pinned = p.isNotePinned && note.isNotEmpty()
+
+        val card = RectF(f.left, f.top, f.right, f.bottom)
+        IosKit.panel(
+            canvas, card, tokens,
+            radius = (min(card.width(), card.height()) * 0.13f).coerceIn(9f, 22f),
+            accentTint = null,
+            fillAlpha = 0.94f
+        )
+        val padX = (min(card.width(), card.height()) * 0.07f).coerceIn(9f, 20f)
+        val padY = padX * 0.65f
+        val innerLeft = card.left + padX
+        val innerRight = card.right - padX
+        val innerTop = card.top + padY
+        val innerBottom = card.bottom - padY
+
+        if (note.isEmpty()) {
+            val pinR = (f.ch * 0.085f).coerceIn(6f, 12f)
+            drawPin(canvas, innerLeft + pinR * 0.5f, innerTop + pinR * 1.15f, pinR, tokens.glowTint)
+            val textX = innerLeft + pinR * 1.6f
+            val midY = (innerTop + innerBottom) * 0.5f
+            IosKit.text(
+                canvas, "No pinned note", textX, midY - f.ch * 0.03f, innerRight - textX,
+                tp(f, f.ch * 0.17f, tokens.fgPrimary, true, max = 28f)
+            )
+            IosKit.text(
+                canvas, "Tap Customize to pin a note", textX, midY + f.ch * 0.15f, innerRight - textX,
+                tp(f, f.ch * 0.10f, tokens.fgSecondary, false, max = 16f)
+            )
+            return
+        }
+
+        val labelText = if (pinned) "Pinned note" else "Latest note"
+        val labelSize = (f.ch * 0.105f).coerceIn(7f, 13f)
+        val labelPaint = tp(f, labelSize, tokens.glowTint, true, Paint.Align.LEFT, 0.16f, min = 7f, max = 13f)
+        if (c.showHeader) {
+            IosKit.text(canvas, labelText.uppercase(), innerLeft, innerTop + labelPaint.textSize * 0.95f, (innerRight - innerLeft) * 0.5f, labelPaint)
+        }
+        if (pinned) {
+            val pinR = (labelSize * 0.9f).coerceIn(5f, 10f)
+            drawPin(canvas, innerRight - pinR * 0.5f, innerTop + labelR(pinR), pinR, tokens.glowTint)
+        }
+
+        val textTop = innerTop + if (c.showHeader) labelPaint.textSize * 1.55f else 0f
+        val textW = innerRight - innerLeft
+        val bodyPaint = tp(f, f.ch * 0.185f, tokens.fgPrimary, false, Paint.Align.LEFT, 0.005f, min = 9f, max = 24f)
+        val lineH = bodyPaint.textSize * 1.18f
+        val maxLines = floor((innerBottom - textTop) / lineH).toInt().coerceIn(1, 2)
+        val lines = IosFormat.wrapText(note, bodyPaint, textW, maxLines)
+        var y = textTop + bodyPaint.textSize * 0.92f
+        for (line in lines) {
+            IosKit.text(canvas, line, innerLeft, y, textW, bodyPaint)
+            y += lineH
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // PROD_REMINDER_CARD — PILL: next reminder with relative time + overdue accent
+    // ------------------------------------------------------------------
+    private fun drawReminderCard(canvas: Canvas, f: IosFrame, c: WidgetCustomization, p: ProductivitySnapshot) {
+        val tokens = f.tokens
+        val now = System.currentTimeMillis()
+        val next = IosFormat.nextReminder(p.reminders)
+        header(canvas, f, c, "Reminder", tokens.glowTint)
+
+        if (next == null) {
+            emptyMessage(
+                canvas, f,
+                title = "No reminders",
+                subtitle = "Tap Customize to add one",
+                glyph = null,
+                midY = f.cy + if (c.showHeader) f.ch * 0.05f else 0f
+            )
+            return
+        }
+
+        val overdue = IosFormat.isOverdue(next.dueAtMs, now, next.isDone)
+        val accent = when {
+            overdue -> OVERDUE_ACCENT
+            next.isDone -> tokens.fgMuted
+            else -> tokens.glowTint
+        }
+        val rel = IosFormat.relativeReminder(next.dueAtMs, now, next.isDone)
+        val clock = IosFormat.reminderTime(next.dueAtMs)
+
+        val toggleR = (min(f.cw, f.ch) * 0.10f).coerceIn(10f, 22f)
+        val toggleCx = f.right - toggleR
+        val toggleCy = if (f.isWide) f.cy else f.top + f.ch * 0.20f
+        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = accent
+            strokeWidth = (toggleR * 0.20f).coerceAtLeast(1.8f)
+        }
+        if (next.isDone) {
+            val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = tokens.glowTint
+            }
+            canvas.drawCircle(toggleCx, toggleCy, toggleR, fillPaint)
+            val check = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                color = contrastOn(tokens.glowTint)
+                strokeWidth = (toggleR * 0.22f).coerceAtLeast(1.8f)
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+            val path = Path().apply {
+                moveTo(toggleCx - toggleR * 0.42f, toggleCy + toggleR * 0.02f)
+                lineTo(toggleCx - toggleR * 0.10f, toggleCy + toggleR * 0.34f)
+                lineTo(toggleCx + toggleR * 0.44f, toggleCy - toggleR * 0.30f)
+            }
+            canvas.drawPath(path, check)
+        } else {
+            canvas.drawCircle(toggleCx, toggleCy, toggleR, ringPaint)
+            if (overdue) {
+                val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.FILL
+                    color = OVERDUE_ACCENT
+                }
+                canvas.drawCircle(toggleCx, toggleCy, toggleR * 0.42f, dot)
+            }
+        }
+
+        val contentRight = toggleCx - toggleR - f.cw * 0.045f
+        val contentW = (contentRight - f.left).coerceAtLeast(30f)
+        val titleTop = if (c.showHeader) f.top + f.ch * 0.17f else f.top
+        val bottomRowH = f.ch * 0.16f
+        val titlePaint = tp(f, f.ch * 0.165f, tokens.fgPrimary, true, min = 9f, max = 28f)
+        val titleLh = titlePaint.textSize * 1.12f
+        val maxLines = floor(((f.bottom - bottomRowH) - titleTop) / titleLh).toInt().coerceIn(1, 2)
+        val titleLines = IosFormat.wrapText(next.title.trim().ifEmpty { "Untitled reminder" }, titlePaint, contentW, maxLines)
+        var y = titleTop + titlePaint.textSize * 0.92f
+        for (line in titleLines) {
+            IosKit.text(canvas, line, f.left, y, contentW, titlePaint)
+            y += titleLh
+        }
+
+        val relPaint = tp(f, f.ch * 0.10f, accent, true, Paint.Align.LEFT, 0.08f, min = 8f, max = 17f)
+        val relBaseline = f.bottom
+        if (overdue && !next.isDone) {
+            val dotR = (relPaint.textSize * 0.22f).coerceAtLeast(2f)
+            val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = OVERDUE_ACCENT
+            }
+            canvas.drawCircle(f.left + dotR, relBaseline - relPaint.textSize * 0.33f, dotR, dotPaint)
+            IosKit.text(canvas, rel.uppercase(), f.left + dotR * 3f, relBaseline, contentW * 0.62f, relPaint)
+        } else {
+            IosKit.text(canvas, rel.uppercase(), f.left, relBaseline, contentW * 0.62f, relPaint)
+        }
+        if (clock.isNotEmpty()) {
+            IosKit.text(
+                canvas, clock, contentRight, relBaseline, contentW * 0.36f,
+                tp(f, f.ch * 0.092f, tokens.fgSecondary, false, Paint.Align.RIGHT, max = 15f)
+            )
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // PROD_REMINDER_LIST — MEDIUM: upcoming reminders with relative time
+    // ------------------------------------------------------------------
+    private fun drawReminderList(canvas: Canvas, f: IosFrame, c: WidgetCustomization, p: ProductivitySnapshot) {
+        val tokens = f.tokens
+        val now = System.currentTimeMillis()
+        val reminders = p.reminders
+        header(canvas, f, c, "Reminders", tokens.glowTint)
+        if (reminders.size > 3) headerRight(canvas, f, "+${reminders.size - 3} more", tokens.fgMuted)
+
+        if (reminders.isEmpty()) {
+            emptyMessage(
+                canvas, f,
+                title = "No reminders",
+                subtitle = "Tap Customize to add one",
+                glyph = SharedGlyph.CLOCK,
+                midY = f.cy + if (c.showHeader) f.ch * 0.04f else 0f
+            )
+            return
+        }
+
+        val rowsTop = if (c.showHeader) f.top + f.ch * 0.155f else f.top
+        val rowH = ((f.bottom - rowsTop) / 3f).coerceAtLeast(8f)
+        val gap = (rowH * 0.09f).coerceAtLeast(2f)
+        val visible = reminders.take(3)
+
+        visible.forEachIndexed { i, entry ->
+            val top = rowsTop + rowH * i
+            val rect = RectF(f.left, top + gap * 0.5f, f.right, top + rowH - gap * 0.5f)
+            val overdue = IosFormat.isOverdue(entry.dueAtMs, now, entry.isDone)
+            val accent = when {
+                overdue -> OVERDUE_ACCENT
+                entry.isDone -> tokens.fgMuted
+                else -> tokens.glowTint
+            }
+            IosKit.panel(
+                canvas, rect, tokens,
+                radius = (rect.height() * 0.26f).coerceIn(6f, 18f),
+                accentTint = when {
+                    overdue -> OVERDUE_ACCENT
+                    !entry.isDone -> tokens.glowTint
+                    else -> null
+                },
+                fillAlpha = if (entry.isDone) 0.55f else 0.90f,
+                strokeWidth = if (overdue) 1.4f else 1f
+            )
+            val cy = rect.centerY()
+            val markR = (rect.height() * 0.16f).coerceIn(4f, 10f)
+            val markCx = rect.left + rect.height() * 0.36f
+            if (entry.isDone) {
+                val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.FILL
+                    color = WidgetVisualTokens.withAlpha(tokens.glowTint, 190)
+                }
+                canvas.drawCircle(markCx, cy, markR, fill)
+                val check = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    color = contrastOn(tokens.glowTint)
+                    strokeWidth = (markR * 0.42f).coerceAtLeast(1.4f)
+                    strokeCap = Paint.Cap.ROUND
+                    strokeJoin = Paint.Join.ROUND
+                }
+                val path = Path().apply {
+                    moveTo(markCx - markR * 0.45f, cy + markR * 0.02f)
+                    lineTo(markCx - markR * 0.10f, cy + markR * 0.36f)
+                    lineTo(markCx + markR * 0.48f, cy - markR * 0.32f)
+                }
+                canvas.drawPath(path, check)
+            } else if (overdue) {
+                val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.FILL
+                    color = OVERDUE_ACCENT
+                }
+                canvas.drawCircle(markCx, cy, markR, fill)
+            } else {
+                val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    color = tokens.glowTint
+                    strokeWidth = (markR * 0.42f).coerceAtLeast(1.5f)
+                }
+                canvas.drawCircle(markCx, cy, markR, ring)
+                val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.FILL
+                    color = tokens.glowTint
+                }
+                canvas.drawCircle(markCx, cy, markR * 0.40f, dot)
+            }
+
+            val rel = IosFormat.relativeReminder(entry.dueAtMs, now, entry.isDone)
+            val relSize = (rect.height() * 0.23f).coerceIn(8f, 16f)
+            val relPaint = tp(f, relSize, accent, true, Paint.Align.RIGHT, 0.03f, min = 8f, max = 16f)
+            val relW = min(rect.width() * 0.34f, relPaint.measureText(rel.uppercase()) + 2f).coerceAtLeast(rect.width() * 0.22f)
+            IosKit.text(canvas, rel.uppercase(), rect.right - rect.height() * 0.30f, cy + relPaint.textSize * 0.34f, relW + 2f, relPaint)
+
+            val textX = markCx + markR + rect.height() * 0.26f
+            val textW = (rect.right - rect.height() * 0.26f - relW - textX - rect.height() * 0.16f).coerceAtLeast(12f)
+            val titlePaint = tp(f, (rect.height() * 0.28f).coerceIn(8.5f, 20f), if (entry.isDone) tokens.fgMuted else tokens.fgPrimary, !entry.isDone, max = 20f)
+            if (entry.isDone) {
+                titlePaint.isStrikeThruText = true
+                titlePaint.alpha = 190
+            }
+            val title = entry.title.trim().ifEmpty { "Untitled reminder" }
+            val titleBaseline = if (rect.height() >= 38f && entry.dueAtMs > 0L) cy - rect.height() * 0.06f else cy + titlePaint.textSize * 0.35f
+            IosKit.text(canvas, title, textX, titleBaseline, textW, titlePaint)
+            val clock = IosFormat.reminderTime(entry.dueAtMs)
+            if (rect.height() >= 38f && clock.isNotEmpty()) {
+                IosKit.text(
+                    canvas, clock, textX, cy + rect.height() * 0.27f, textW,
+                    tp(f, (rect.height() * 0.20f).coerceIn(7f, 13f), tokens.fgSecondary, false, max = 13f)
+                )
+            }
+        }
+    }
+}

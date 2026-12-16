@@ -66,7 +66,7 @@ class IosKitWidgetPhase2Test {
         assertEquals(expectedBattery.toSet(), IosWidgetRouting.BATTERY_IDS)
         assertEquals(expectedSystem.toSet(), IosWidgetRouting.SYSTEM_IDS)
         assertEquals(expectedVitals.toSet(), IosWidgetRouting.VITALS_IDS)
-        assertEquals(43, IosWidgetRouting.ALL_IDS.size)
+        assertEquals(52, IosWidgetRouting.ALL_IDS.size)
         assertTrue(IosWidgetRouting.ALL_IDS.containsAll(phase2))
         for (id in phase2) {
             assertTrue("$id missing from catalog", WidgetCatalogRepository.allWidgets.any { it.id == id })

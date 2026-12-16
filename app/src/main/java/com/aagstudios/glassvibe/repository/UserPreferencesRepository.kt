@@ -25,6 +25,7 @@ import com.aagstudios.glassvibe.model.PomodoroState
 import com.aagstudios.glassvibe.model.ProductivitySnapshot
 import com.aagstudios.glassvibe.model.RealCryptoInfo
 import com.aagstudios.glassvibe.model.RealWeatherInfo
+import com.aagstudios.glassvibe.model.ReminderEntry
 import com.aagstudios.glassvibe.model.StopwatchState
 import com.aagstudios.glassvibe.model.TodoItem
 import com.aagstudios.glassvibe.model.WeatherForecastDay
@@ -49,6 +50,7 @@ object UserPreferencesRepository {
     private const val KEY_RECENT = "recent_widget_ids"
     private const val KEY_TODOS = "todos_json"
     private const val KEY_NOTE = "quick_note_text"
+    private const val KEY_NOTE_PINNED = "note_pinned"
     private const val KEY_HABITS = "habits_json"
     private const val KEY_POMODORO = "pomodoro_json"
     private const val KEY_WATER_ML = "water_ml_today"
@@ -72,6 +74,7 @@ object UserPreferencesRepository {
     private const val KEY_PERSONAL_CARD = "personal_card_json"
     private const val KEY_REMINDER_TITLE = "reminder_card_title"
     private const val KEY_REMINDER_DONE = "reminder_card_done"
+    private const val KEY_REMINDERS = "reminders_json"
     private const val KEY_PERFORMANCE_MODE = "performance_mode"
     private const val KEY_STOPWATCH_JSON = "stopwatch_state_json"
     private const val KEY_STREAK_JSON = "daily_streak_json"
@@ -132,6 +135,8 @@ object UserPreferencesRepository {
     }
 
     // ---- Todos ----
+    fun hasSavedTodos(context: Context): Boolean = prefs(context).contains(KEY_TODOS)
+
     fun getTodos(context: Context): List<TodoItem> {
         val raw = prefs(context).getString(KEY_TODOS, null)
         if (raw.isNullOrBlank()) {
@@ -190,6 +195,13 @@ object UserPreferencesRepository {
 
     fun saveQuickNote(context: Context, note: String) {
         prefs(context).edit().putString(KEY_NOTE, note.take(300)).apply()
+        bumpVersion()
+    }
+
+    fun getNotePinned(context: Context): Boolean = prefs(context).getBoolean(KEY_NOTE_PINNED, false)
+
+    fun saveNotePinned(context: Context, pinned: Boolean) {
+        prefs(context).edit().putBoolean(KEY_NOTE_PINNED, pinned).apply()
         bumpVersion()
     }
 
@@ -769,17 +781,103 @@ object UserPreferencesRepository {
         bumpVersion()
     }
 
+    private fun sortReminders(list: List<ReminderEntry>): List<ReminderEntry> =
+        list.sortedWith(
+            compareBy<ReminderEntry> { it.isDone }
+                .thenBy { if (it.dueAtMs > 0L) 0 else 1 }
+                .thenBy { it.dueAtMs }
+        )
+
+    fun getReminders(context: Context): List<ReminderEntry> {
+        val p = prefs(context)
+        val raw = p.getString(KEY_REMINDERS, null)
+        if (raw != null) {
+            return try {
+                val arr = JSONArray(raw)
+                sortReminders((0 until arr.length()).map { i ->
+                    val obj = arr.getJSONObject(i)
+                    ReminderEntry(
+                        id = obj.optString("id", "r_$i"),
+                        title = obj.optString("title", "Reminder"),
+                        dueAtMs = obj.optLong("due", 0L),
+                        isDone = obj.optBoolean("done", false)
+                    )
+                }.filter { it.title.isNotBlank() })
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+        if (p.contains(KEY_REMINDER_TITLE)) {
+            val (title, done) = getReminder(context)
+            return listOf(ReminderEntry("legacy", title, 0L, done))
+        }
+        return emptyList()
+    }
+
+    fun saveReminders(context: Context, items: List<ReminderEntry>) {
+        val arr = JSONArray()
+        items.take(24).forEach { item ->
+            arr.put(JSONObject().apply {
+                put("id", item.id)
+                put("title", item.title)
+                put("due", item.dueAtMs)
+                put("done", item.isDone)
+            })
+        }
+        prefs(context).edit().putString(KEY_REMINDERS, arr.toString()).apply()
+        bumpVersion()
+    }
+
+    fun addReminder(context: Context, title: String, dueAtMs: Long = 0L) {
+        val clean = title.trim()
+        if (clean.isEmpty()) return
+        val list = getReminders(context).toMutableList()
+        list.add(
+            0,
+            ReminderEntry(
+                id = "r_${System.currentTimeMillis()}",
+                title = clean.take(80),
+                dueAtMs = dueAtMs,
+                isDone = false
+            )
+        )
+        saveReminders(context, sortReminders(list))
+    }
+
+    fun toggleReminder(context: Context, id: String) {
+        val list = getReminders(context).toMutableList()
+        val idx = list.indexOfFirst { it.id == id }
+        if (idx >= 0) {
+            list[idx] = list[idx].copy(isDone = !list[idx].isDone)
+            saveReminders(context, sortReminders(list))
+        }
+    }
+
     fun toggleReminder(context: Context): Boolean {
-        val (title, done) = getReminder(context)
-        val next = !done
-        saveReminder(context, title, next)
-        return next
+        val list = getReminders(context).toMutableList()
+        if (list.isEmpty()) {
+            val (title, done) = getReminder(context)
+            val next = !done
+            saveReminder(context, title, next)
+            return next
+        }
+        var idx = list.indexOfFirst { !it.isDone }
+        if (idx < 0) idx = list.indices.last
+        list[idx] = list[idx].copy(isDone = !list[idx].isDone)
+        saveReminders(context, sortReminders(list))
+        return list[idx].isDone
     }
 
     fun getProductivitySnapshot(context: Context, hasActivityPermission: Boolean): ProductivitySnapshot {
         val (waterMl, waterGoal) = getWaterMl(context)
         val (goalsDone, goalsTotal) = getDailyGoals(context)
-        val (remTitle, remDone) = getReminder(context)
+        val reminders = getReminders(context)
+        val legacyReminder = getReminder(context)
+        val firstReminder = reminders.firstOrNull()
+        val remTitle = firstReminder?.title ?: legacyReminder.first
+        val remDone = firstReminder?.isDone ?: legacyReminder.second
+        val p = prefs(context)
+        val savedNote = p.getString(KEY_NOTE, null)
         return ProductivitySnapshot(
             todos = getTodos(context),
             quickNote = getQuickNote(context),
@@ -796,6 +894,11 @@ object UserPreferencesRepository {
             hasActivityPermission = hasActivityPermission,
             reminderTitle = remTitle,
             reminderDone = remDone,
+            hasNote = !savedNote.isNullOrBlank(),
+            hasTodos = hasSavedTodos(context),
+            hasReminder = reminders.isNotEmpty(),
+            isNotePinned = getNotePinned(context),
+            reminders = reminders,
             personalCard = getPersonalCard(context)
         )
     }
