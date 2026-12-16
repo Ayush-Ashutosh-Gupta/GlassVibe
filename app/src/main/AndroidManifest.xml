@@ -238,6 +238,10 @@
             android:exported="false" />
 
         <receiver
+            android:name="com.aagstudios.glassvibe.widgets.IosWidgetAlarmReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name="com.aagstudios.glassvibe.widgets.GlassWidgetBootReceiver"
             android:exported="true">
             <intent-filter>

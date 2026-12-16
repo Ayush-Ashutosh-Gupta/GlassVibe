@@ -1,0 +1,41 @@
+package com.aagstudios.glassvibe.widgets.shared.ios
+
+import android.content.Context
+import android.graphics.Canvas
+import com.aagstudios.glassvibe.model.WidgetCustomization
+import com.aagstudios.glassvibe.model.WidgetItem
+import com.aagstudios.glassvibe.utils.RealSystemDataState
+import com.aagstudios.glassvibe.widgets.shared.SharedRenderMode
+import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
+
+/**
+ * Entry point for every widget drawn by the iOS-style kit (clock, date and weather).
+ * Resolves the theme tokens once, dispatches to the per-widget layout and always stamps
+ * the studio credit on top.
+ */
+object IosWidgetDrawer {
+
+    fun draw(
+        context: Context,
+        canvas: Canvas,
+        width: Int,
+        height: Int,
+        appWidgetId: Int,
+        widget: WidgetItem,
+        customization: WidgetCustomization,
+        sysData: RealSystemDataState,
+        mode: SharedRenderMode
+    ) {
+        if (width <= 0 || height <= 0) return
+        val tokens = WidgetVisualTokens.resolve(context, customization)
+        val frame = IosKit.frame(width.toFloat(), height.toFloat(), tokens)
+        val id = widget.id
+        when {
+            IosWidgetRouting.isClock(id) -> IosClockWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isDate(id) -> IosDateWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isWeather(id) -> IosWeatherWidgets.draw(canvas, frame, id, customization, sysData)
+            else -> Unit
+        }
+        IosKit.drawCredit(canvas, width.toFloat(), height.toFloat(), tokens)
+    }
+}

@@ -33,6 +33,7 @@ class GlassWidgetBootReceiver : BroadcastReceiver() {
                     CoroutineScope(Dispatchers.Default).launch {
                         try {
                             GlassWidgetFlowTicker.updateAllWidgetsNow(context)
+                            IosWidgetUpdateScheduler.rescheduleAll(context)
                             GlassWidgetFlowTicker.ensureRefreshJobScheduled(context)
                             WidgetMotionService.ensureRunning(context)
                             if (action == Intent.ACTION_POWER_CONNECTED || action == Intent.ACTION_POWER_DISCONNECTED) {
@@ -44,6 +45,7 @@ class GlassWidgetBootReceiver : BroadcastReceiver() {
                     }
                 } else {
                     GlassWidgetFlowTicker.cancelRefreshJob(context)
+                    IosWidgetUpdateScheduler.cancelAll(context)
                     WidgetMotionService.stop(context)
                 }
             }
