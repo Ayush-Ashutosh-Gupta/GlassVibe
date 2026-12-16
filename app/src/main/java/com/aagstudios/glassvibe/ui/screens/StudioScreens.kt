@@ -97,20 +97,13 @@ import com.aagstudios.glassvibe.widgets.GlassWidgetFlowTicker
 import com.aagstudios.glassvibe.widgets.GlassWidgetStore
 import kotlinx.coroutines.launch
 
-private val ThemeBgPalettes: List<Triple<Long, Long, Long>> = listOf(
-    Triple(0xFF070707, 0xFF171717, 0xFF282828),
-    Triple(0xFF151515, 0xFF222222, 0xFF171717),
-    Triple(0xFF0E0E0E, 0xFF212121, 0xFF171717),
-    Triple(0xFF1E1E1E, 0xFF363636, 0xFF070707),
-    Triple(0xFF0E0E0E, 0xFF1D1D1D, 0xFF171717),
-    Triple(0xFFEEEEEE, 0xFFF4F4F4, 0xFFE7E7E7),
-    Triple(0xFFF6F6F6, 0xFFEEEEEE, 0xFFEEEEEE)
-)
+private val ThemeBgPalettes: List<Triple<Long, Long, Long>> =
+    ThemeManager.builtInThemes.map {
+        Triple(it.backgroundTopArgb, it.backgroundMidArgb, it.backgroundBottomArgb)
+    }.distinct()
 
-private val ThemeAccentSwatches = listOf(
-    0xFF9C9C9CL, 0xFFA1A1A1L, 0xFF9D9D9DL, 0xFFA0A0A0L,
-    0xFFA1A1A1L, 0xFFA7A7A7L, 0xFFA9A9A9L, 0xFF656565L
-)
+private val ThemeAccentSwatches: List<Long> =
+    ThemeManager.builtInThemes.flatMap { listOf(it.primaryAccentArgb, it.secondaryAccentArgb) }.distinct()
 
 @Composable
 fun StudioScreen(
@@ -323,7 +316,7 @@ fun StudioScreen(
                     AppleGlassCard(
                         modifier = Modifier.weight(1f),
                         cornerRadius = GlassTokens.RadiusCard,
-                        accentTint = Color(0xFFA1A1A1),
+                        accentTint = palette.primaryAccent,
                         elevation = 5.dp,
                         onClick = {
                             HapticHelper.click(context)
@@ -338,10 +331,10 @@ fun StudioScreen(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFA1A1A1).copy(alpha = 0.16f)),
+                                    .background(palette.primaryAccent.copy(alpha = 0.16f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Default.Science, contentDescription = null, tint = Color(0xFFA1A1A1), modifier = Modifier.size(19.dp))
+                                Icon(Icons.Default.Science, contentDescription = null, tint = palette.primaryAccent, modifier = Modifier.size(19.dp))
                             }
                             Text("Liquid Lab", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                             Text("60 FPS tank", color = palette.textSecondary, fontSize = 11.sp)
@@ -387,7 +380,7 @@ fun StudioScreen(
                     AppleGlassCard(
                         modifier = Modifier.weight(1f),
                         cornerRadius = GlassTokens.RadiusCard,
-                        accentTint = Color(0xFFA0A0A0),
+                        accentTint = palette.secondaryAccent,
                         elevation = 5.dp,
                         onClick = {
                             HapticHelper.click(context)
@@ -402,10 +395,10 @@ fun StudioScreen(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFA0A0A0).copy(alpha = 0.16f)),
+                                    .background(palette.secondaryAccent.copy(alpha = 0.16f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Default.NightsStay, contentDescription = null, tint = Color(0xFFA0A0A0), modifier = Modifier.size(19.dp))
+                                Icon(Icons.Default.NightsStay, contentDescription = null, tint = palette.secondaryAccent, modifier = Modifier.size(19.dp))
                             }
                             Text("Ambient", color = palette.textPrimary, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                             Text("Standby clock", color = palette.textSecondary, fontSize = 11.sp)
@@ -493,7 +486,7 @@ fun StudioScreen(
                                     Icon(
                                         Icons.Default.Close,
                                         contentDescription = "Delete ${preset.name}",
-                                        tint = Color(0xFF999999),
+                                        tint = palette.textSecondary,
                                         modifier = Modifier
                                             .size(16.dp)
                                             .clickable {
@@ -769,7 +762,7 @@ fun ThemeStudioScreen(
                                     Icon(
                                         Icons.Default.Close,
                                         contentDescription = "Delete ${spec.name}",
-                                        tint = Color(0xFF999999),
+                                        tint = palette.textSecondary,
                                         modifier = Modifier.size(15.dp).clickable {
                                             ThemeManager.deleteCustomTheme(context, spec.id)
                                         }
@@ -907,7 +900,7 @@ fun ThemeStudioScreen(
             }
 
             if (statusMessage.isNotBlank()) {
-                Text(statusMessage, color = Color(0xFF808080), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(statusMessage, color = palette.secondaryAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -956,7 +949,7 @@ fun ThemeStudioScreen(
                         }
                     },
                     modifier = Modifier.weight(1f).testTag("apply_theme_to_widgets_button"),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF666666)),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.secondaryAccent),
                     shape = RoundedCornerShape(GlassTokens.RadiusPill)
                 ) {
                     Text("Sync to Widgets", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)

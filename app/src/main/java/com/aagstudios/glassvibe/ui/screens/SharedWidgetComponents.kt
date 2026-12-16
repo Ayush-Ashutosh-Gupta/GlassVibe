@@ -1,5 +1,8 @@
 package com.aagstudios.glassvibe.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -96,7 +99,7 @@ fun rememberGlassUiPalette(): GlassUiPalette {
     val customAccent by ThemeManager.customAccentArgb.collectAsStateWithLifecycle()
     val customSecondary by ThemeManager.customSecondaryArgb.collectAsStateWithLifecycle()
     val ladderRoles = ColourPalettes.forId(roles.paletteId, isDark)
-    return remember(activeTheme, isDark, ladderRoles, customAccent, customSecondary) {
+    val target = remember(activeTheme, isDark, ladderRoles, customAccent, customSecondary) {
         GlassUiPalette(
             isDark = ladderRoles.isDark,
             textPrimary = ladderRoles.textPrimary,
@@ -108,6 +111,25 @@ fun rememberGlassUiPalette(): GlassUiPalette {
             secondaryAccent = customSecondary?.let { androidx.compose.ui.graphics.Color(it) } ?: ladderRoles.accentBright
         )
     }
+    // Ease between palettes so a theme switch blends instead of flashing.
+    val blend = tween<Color>(durationMillis = 280)
+    val textPrimary by animateColorAsState(target.textPrimary, blend, label = "uiTextPrimary")
+    val textSecondary by animateColorAsState(target.textSecondary, blend, label = "uiTextSecondary")
+    val cardSurface by animateColorAsState(target.cardSurface, blend, label = "uiCardSurface")
+    val chipSurface by animateColorAsState(target.chipSurface, blend, label = "uiChipSurface")
+    val cardBorder by animateColorAsState(target.cardBorder, blend, label = "uiCardBorder")
+    val primaryAccent by animateColorAsState(target.primaryAccent, blend, label = "uiPrimaryAccent")
+    val secondaryAccent by animateColorAsState(target.secondaryAccent, blend, label = "uiSecondaryAccent")
+    return GlassUiPalette(
+        isDark = target.isDark,
+        textPrimary = textPrimary,
+        textSecondary = textSecondary,
+        cardSurface = cardSurface,
+        chipSurface = chipSurface,
+        cardBorder = cardBorder,
+        primaryAccent = primaryAccent,
+        secondaryAccent = secondaryAccent
+    )
 }
 
 sealed class PinDialogState {
@@ -177,7 +199,7 @@ fun HeroLiquidShowcaseBanner(
                         letterSpacing = 1.0.sp
                     )
                 }
-                val tiltAccent = if (physicsState.isUpsideDown) Color(0xFF999999) else Color(0xFF808080)
+                val tiltAccent = if (physicsState.isUpsideDown) palette.secondaryAccent else palette.primaryAccent
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(GlassTokens.RadiusPill))
@@ -353,7 +375,7 @@ fun WidgetGridCard(
                         Icon(
                             if (isFavorite) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                             contentDescription = "Save Widget",
-                            tint = if (isFavorite) Color(0xFFBFBFBF) else Color.White.copy(alpha = 0.90f),
+                            tint = if (isFavorite) palette.primaryAccent else palette.textPrimary.copy(alpha = 0.90f),
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -500,9 +522,9 @@ fun InstalledWidgetsModalSheet(
                     ) {
                         items(diagEntries) { entry ->
                             val levelColor = when (entry.level) {
-                                "ERROR" -> Color(0xFF999999)
-                                "WARN" -> Color(0xFFBFBFBF)
-                                else -> Color(0xFF9D9D9D)
+                                "ERROR" -> Color(0xFFFB7185)
+                                "WARN" -> Color(0xFFFBBF24)
+                                else -> palette.secondaryAccent
                             }
                             Column(
                                 modifier = Modifier
@@ -590,8 +612,8 @@ fun PinStatusAlertDialog(
         containerColor = if (palette.isDark) GlassTokens.ObsidianElevated else Color.White,
         icon = {
             val (icon, tint) = when (state) {
-                is PinDialogState.AwaitingConfirmation -> Icons.Default.HourglassTop to Color(0xFFBFBFBF)
-                is PinDialogState.Confirmed -> Icons.Default.CheckCircle to Color(0xFF808080)
+                is PinDialogState.AwaitingConfirmation -> Icons.Default.HourglassTop to palette.secondaryAccent
+                is PinDialogState.Confirmed -> Icons.Default.CheckCircle to palette.primaryAccent
                 is PinDialogState.ManualGuide -> Icons.Default.Info to palette.primaryAccent
             }
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(36.dp))

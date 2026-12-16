@@ -150,7 +150,7 @@ fun AiRemixStudioScreen(
                     .fillMaxWidth()
                     .testTag("ai_remix_sample_notice"),
                 cornerRadius = GlassTokens.RadiusTile,
-                accentTint = Color(0xFFA7A7A7),
+                accentTint = palette.primaryAccent,
                 elevation = 3.dp
             ) {
                 Row(
@@ -163,7 +163,7 @@ fun AiRemixStudioScreen(
                     Icon(
                         Icons.Default.Info,
                         contentDescription = "Sample notice",
-                        tint = Color(0xFFA7A7A7),
+                        tint = palette.primaryAccent,
                         modifier = Modifier.size(20.dp)
                     )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -334,12 +334,12 @@ fun AiRemixStudioScreen(
                     AppleGlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         cornerRadius = GlassTokens.RadiusCard,
-                        accentTint = Color(0xFF999999),
+                        accentTint = palette.secondaryAccent,
                         elevation = 4.dp
                     ) {
                         Text(
                             state.message,
-                            color = Color(0xFF999999),
+                            color = palette.secondaryAccent,
                             fontSize = 12.5.sp,
                             modifier = Modifier.padding(16.dp)
                         )
@@ -399,8 +399,8 @@ private fun RemixResultSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(GlassTokens.RadiusControl))
-                .background(Color(0xFFA7A7A7).copy(alpha = 0.14f))
-                .border(GlassTokens.Hairline, Color(0xFFA7A7A7).copy(alpha = 0.38f), RoundedCornerShape(GlassTokens.RadiusControl))
+                .background(palette.primaryAccent.copy(alpha = 0.14f))
+                .border(GlassTokens.Hairline, palette.primaryAccent.copy(alpha = 0.38f), RoundedCornerShape(GlassTokens.RadiusControl))
                 .padding(horizontal = 12.dp, vertical = 9.dp)
         ) {
             Text(
@@ -631,8 +631,8 @@ private fun RemixResultSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(GlassTokens.RadiusControl))
-                    .background(Color(0xFF808080).copy(alpha = 0.16f))
-                    .border(GlassTokens.Hairline, Color(0xFF808080).copy(alpha = 0.45f), RoundedCornerShape(GlassTokens.RadiusControl))
+                    .background(palette.secondaryAccent.copy(alpha = 0.16f))
+                    .border(GlassTokens.Hairline, palette.secondaryAccent.copy(alpha = 0.45f), RoundedCornerShape(GlassTokens.RadiusControl))
                     .padding(horizontal = 12.dp, vertical = 9.dp)
             ) {
                 Text(state.statusBanner, color = palette.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)

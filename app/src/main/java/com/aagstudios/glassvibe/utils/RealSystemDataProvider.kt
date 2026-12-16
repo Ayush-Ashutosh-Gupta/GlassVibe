@@ -638,6 +638,9 @@ fun rememberLiveSystemData(): State<RealSystemDataState> {
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
 
+        var observing = false
+        var isFirstStart = true
+
         val tickRunnable = object : Runnable {
             override fun run() {
                 if (!isForeground) return
@@ -662,19 +665,24 @@ fun rememberLiveSystemData(): State<RealSystemDataState> {
             }
         }
 
-        fun startObserving() {
+        fun startObserving(refreshNow: Boolean = true) {
+            if (observing) return
+            observing = true
             try {
                 context.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             } catch (_: Exception) {}
             if (stepSensor != null) {
                 sensorManager?.registerListener(stepListener, stepSensor, SensorManager.SENSOR_DELAY_NORMAL)
             }
-            systemDataState.value = RealSystemDataProvider.snapshotAll(context)
+            if (refreshNow) {
+                systemDataState.value = RealSystemDataProvider.snapshotAll(context)
+            }
             handler.removeCallbacks(tickRunnable)
             handler.post(tickRunnable)
         }
 
         fun stopObserving() {
+            observing = false
             handler.removeCallbacks(tickRunnable)
             try {
                 context.unregisterReceiver(batteryReceiver)
@@ -688,7 +696,9 @@ fun rememberLiveSystemData(): State<RealSystemDataState> {
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     isForeground = true
-                    startObserving()
+                    // The first snapshot was already taken when state was created.
+                    startObserving(refreshNow = !isFirstStart)
+                    isFirstStart = false
                 }
                 Lifecycle.Event.ON_STOP -> {
                     isForeground = false

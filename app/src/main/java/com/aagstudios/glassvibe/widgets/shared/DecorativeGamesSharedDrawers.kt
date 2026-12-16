@@ -243,7 +243,7 @@ object DecorativeGamesSharedDrawers {
 
             "game_widget_water_sort" -> {
                 val state = WidgetMiniGameStore.getAquaSort(context, appWidgetId)
-                val tubeColors = intArrayOf(Color.rgb(156, 156, 156), Color.rgb(157, 157, 157), Color.rgb(161, 161, 161))
+                val tubeColors = intArrayOf(Color.rgb(139, 92, 246), Color.rgb(56, 189, 248), Color.rgb(244, 114, 182))
                 val gap = unit * 0.05f
                 val tw = ((maxW - gap * 3f) / 4f).coerceAtMost(unit * 0.22f)
                 val totalW = tw * 4f + gap * 3f
@@ -291,7 +291,7 @@ object DecorativeGamesSharedDrawers {
                 val rs = WidgetMiniGameStore.getReaction(context, appWidgetId)
                 val padRect = RectF(pad, contentTop, w - pad, h - pad)
                 val accent = when (rs.phase) {
-                    ReactionWidgetPhase.ARMED -> Color.rgb(128, 128, 128)
+                    ReactionWidgetPhase.ARMED -> Color.rgb(251, 191, 36)
                     ReactionWidgetPhase.RESULT -> tokens.glowTint
                     ReactionWidgetPhase.IDLE -> tokens.secondaryTint
                 }

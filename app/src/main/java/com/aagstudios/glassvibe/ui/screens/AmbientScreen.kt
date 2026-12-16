@@ -59,20 +59,15 @@ import com.aagstudios.glassvibe.model.PerformanceMode
 import com.aagstudios.glassvibe.repository.UserPreferencesRepository
 import com.aagstudios.glassvibe.ui.components.GlassTokens
 import com.aagstudios.glassvibe.ui.components.tabular
+import com.aagstudios.glassvibe.ui.theme.ColourPalettes
 import com.aagstudios.glassvibe.ui.theme.ThemeManager
 import com.aagstudios.glassvibe.utils.HapticHelper
 import com.aagstudios.glassvibe.utils.RealSystemDataState
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val ambientAccents = listOf(
-    Color(0xFF9C9C9C),
-    Color(0xFFA1A1A1),
-    Color(0xFFA0A0A0),
-    Color(0xFF9D9D9D),
-    Color(0xFFA9A9A9),
-    Color(0xFFA1A1A1)
-)
+private val ambientAccents: List<Color> =
+    ColourPalettes.all.map { it.second.first.accent }
 
 @Composable
 fun AmbientScreen(
@@ -146,7 +141,7 @@ fun AmbientScreen(
             )
             Text(
                 text = "${liveSystemData.calendar.dayOfWeek} • ${liveSystemData.clock.localDate}",
-                color = Color(0xFFA1A1A1),
+                color = Color.White.copy(alpha = 0.74f),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -265,7 +260,7 @@ fun AmbientScreen(
         ) {
             Text(
                 text = "AMBIENT ACCENT",
-                color = Color(0xFF727272),
+                color = Color.White.copy(alpha = 0.5f),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp

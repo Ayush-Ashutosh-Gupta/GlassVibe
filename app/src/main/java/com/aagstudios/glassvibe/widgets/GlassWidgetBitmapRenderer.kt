@@ -25,6 +25,20 @@ import kotlin.math.sqrt
 object GlassWidgetBitmapRenderer {
 
     /**
+     * Stamp of the live theme. Blank-palette widgets follow the active palette,
+     * so the cache key must change when the palette, mode or custom accents do.
+     */
+    private fun themeCacheStamp(): String {
+        val tm = com.aagstudios.glassvibe.ui.theme.ThemeManager
+        val palette = tm.paletteChoice.value.paletteId
+        val dark = tm.isDarkMode.value
+        val acc = tm.customAccentArgb.value
+        val sec = tm.customSecondaryArgb.value
+        return "${palette}_${dark}_${acc}_${sec}"
+    }
+
+
+    /**
      * Strict per-layer RemoteViews pixel cap (~340 KB ARGB_8888 per layer) so combined
      * static glass + liquid + shared content layer stays comfortably below Android's
      * 1 MB Binder TransactionTooLargeException limit even on large 4x4/resized widgets.
@@ -85,7 +99,7 @@ object GlassWidgetBitmapRenderer {
         } else null
         val photoSig = if (photoFile != null && photoFile.exists()) photoFile.lastModified() else 0L
         val configHash = customization.hashCode()
-        val cacheKey = "bg_${appWidgetId}_${widget.id}_${configHash}_${photoSig}_${targetW}x${targetH}"
+        val cacheKey = "bg_${appWidgetId}_${widget.id}_${configHash}_${themeCacheStamp()}_${photoSig}_${targetW}x${targetH}"
 
         if (!bypassCache) {
             WidgetBitmapCache.get(cacheKey)?.let { return it }
@@ -140,7 +154,7 @@ object GlassWidgetBitmapRenderer {
         val rawLevel = resolveLiquidLevel(widget, customization, sysData)
         val levelPct = (rawLevel * 100f).roundToInt()
         val configHash = customization.hashCode()
-        val cacheKey = "liq_${appWidgetId}_${widget.id}_${configHash}_${levelPct}_${targetW}x${targetH}"
+        val cacheKey = "liq_${appWidgetId}_${widget.id}_${configHash}_${themeCacheStamp()}_${levelPct}_${targetW}x${targetH}"
 
         if (!bypassCache && wavePhase == null) {
             WidgetBitmapCache.get(cacheKey)?.let { return it }
@@ -213,7 +227,7 @@ object GlassWidgetBitmapRenderer {
         val targetH = (baseSize.second * clampedMult).roundToInt().coerceAtLeast(72)
 
         val sig = buildDataSignature(widget, sysData, UserPreferencesRepository.dataVersion.value, mode != SharedRenderMode.REMOTE_FULL_CANVAS)
-        val cacheKey = "sh_${appWidgetId}_${widget.id}_${customization.hashCode()}_${mode.name}_${sig}_${targetW}x${targetH}"
+        val cacheKey = "sh_${appWidgetId}_${widget.id}_${customization.hashCode()}_${themeCacheStamp()}_${mode.name}_${sig}_${targetW}x${targetH}"
 
         if (!bypassCache) {
             WidgetBitmapCache.get(cacheKey)?.let { return it }
@@ -290,7 +304,7 @@ object GlassWidgetBitmapRenderer {
 
         val dataSignature = buildDataSignature(widget, sysData, dataVersion, skipOverlayText)
         val configHash = customization.hashCode()
-        val cacheKey = "w_${appWidgetId}_${widget.id}_${configHash}_${targetW}x${targetH}_${dataSignature}"
+        val cacheKey = "w_${appWidgetId}_${widget.id}_${configHash}_${themeCacheStamp()}_${targetW}x${targetH}_${dataSignature}"
 
         if (!bypassCache && wavePhase == null) {
             WidgetBitmapCache.get(cacheKey)?.let { return it }
@@ -375,10 +389,10 @@ object GlassWidgetBitmapRenderer {
     ): String {
         val skip = if (skipOverlayText) "1" else "0"
         return when (widget.category) {
-            WidgetCategory.CLOCKS -> "${sys.clock.localTime}_${sys.clock.localDate}_${sys.battery.levelPercent}_$dataVersion$skip"
+            WidgetCategory.CLOCKS -> "${sys.clock.localTime}_${sys.clock.localSeconds}_${sys.clock.localDate}_${(sys.clock.secondAngle * 10f).toInt()}_${sys.battery.levelPercent}_$dataVersion$skip"
             WidgetCategory.WEATHER -> "${sys.weather.cityName}_${sys.weather.tempCelsius.roundToInt()}_${sys.weather.conditionText}_$dataVersion"
-            WidgetCategory.BATTERY -> "${sys.battery.levelPercent}_${sys.battery.isCharging}_${sys.battery.temperatureC.toInt()}_${sys.battery.voltageMv}"
-            WidgetCategory.SYSTEM -> "${sys.systemHardware.ramPercent}_${sys.systemHardware.storagePercent}_${sys.systemHardware.networkType}_${sys.systemHardware.linkDownKbps}"
+            WidgetCategory.BATTERY -> "${sys.battery.levelPercent}_${sys.battery.isCharging}_${sys.battery.chargeStatusText}_${sys.battery.powerSource}_${sys.battery.health}_${sys.battery.technology}_${(sys.battery.temperatureC * 10f).toInt()}_${sys.battery.voltageMv}_${sys.battery.currentMa}"
+            WidgetCategory.SYSTEM -> "${sys.systemHardware.ramPercent}_${(sys.systemHardware.ramUsedGb * 10f).toInt()}_${sys.systemHardware.ramTotalGb}_${sys.systemHardware.storagePercent}_${(sys.systemHardware.storageUsedGb * 10f).toInt()}_${sys.systemHardware.storageTotalGb}_${sys.systemHardware.cpuCores}_${sys.systemHardware.uptimeFormatted}_${sys.systemHardware.deviceModel}_${sys.systemHardware.androidVersion}_${sys.systemHardware.networkType}_${sys.systemHardware.linkDownKbps}_${sys.systemHardware.isOnline}"
             WidgetCategory.CALENDAR -> "${sys.calendar.dayOfMonth}_${sys.calendar.title}_${sys.screenTime.totalMinutesToday}_${sys.productivity.pomodoroSecondsLeft / 60}_$dataVersion"
             WidgetCategory.MUSIC -> "${sys.media.isMusicActive}_${sys.media.volumePercent}_${sys.media.outputDeviceName}"
             WidgetCategory.LIQUID -> "${sys.battery.levelPercent}_${sys.productivity.waterMl}_${sys.screenTime.totalMinutesToday}_${sys.productivity.pomodoroSecondsLeft / 60}_$dataVersion"

@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import com.aagstudios.glassvibe.R
 import com.aagstudios.glassvibe.ui.theme.FontStyleOption
 import com.aagstudios.glassvibe.ui.theme.ColourPalettes
+import com.aagstudios.glassvibe.ui.theme.ThemeManager
 
 enum class WidgetCategory(
     val title: String,
@@ -80,12 +81,12 @@ data class WallpaperItem(
 
 object WallpaperPresets {
     val wallpapers = listOf(
-        WallpaperItem("cosmic_aurora", "Crystal Aurora", R.drawable.bg_cosmic_aurora, listOf(Color(0xFF030303), Color(0xFF151515), Color(0xFF212121))),
-        WallpaperItem("cyber_sunset", "Grey Sunset", R.drawable.bg_cyber_sunset, listOf(Color(0xFF0D0D0D), Color(0xFF212121), Color(0xFF1D1D1D))),
-        WallpaperItem("liquid_prism", "Crystal Prism", R.drawable.bg_liquid_prism, listOf(Color(0xFF222222), Color(0xFF151515), Color(0xFF212121))),
-        WallpaperItem("obsidian_deep", "Charcoal", null, listOf(Color(0xFF020202), Color(0xFF151515), Color(0xFF000000))),
-        WallpaperItem("emerald_abyss", "Charcoal Abyss", null, listOf(Color(0xFF1E1E1E), Color(0xFF363636), Color(0xFF020202))),
-        WallpaperItem("royal_iris", "Silver Iris", null, listOf(Color(0xFF212121), Color(0xFF383838), Color(0xFF09090B)))
+        WallpaperItem("cosmic_aurora", "Violet Aurora", R.drawable.bg_cosmic_aurora, listOf(Color(0xFF0B0718), Color(0xFF1A1033), Color(0xFF33225F))),
+        WallpaperItem("cyber_sunset", "Amber Dusk", R.drawable.bg_cyber_sunset, listOf(Color(0xFF1A1208), Color(0xFF3F2E18), Color(0xFF2A1E10))),
+        WallpaperItem("liquid_prism", "Ocean Prism", R.drawable.bg_liquid_prism, listOf(Color(0xFF05101F), Color(0xFF10284A), Color(0xFF0B1A33))),
+        WallpaperItem("obsidian_deep", "Deep Ocean", null, listOf(Color(0xFF030A16), Color(0xFF0B1A33), Color(0xFF020814))),
+        WallpaperItem("emerald_abyss", "Emerald Abyss", null, listOf(Color(0xFF04140E), Color(0xFF174532), Color(0xFF01100A))),
+        WallpaperItem("royal_iris", "Rose Iris", null, listOf(Color(0xFF1A0A14), Color(0xFF542040), Color(0xFF12060E)))
     )
 }
 
@@ -99,16 +100,16 @@ data class GlassTint(
 
 object GlassTintPalettes {
     val tints = listOf(
-        GlassTint("Silver Mist", Color(0xFFE2E2E2), Color(0xFF9C9C9C), Color(0xFF656565), Color(0xFF9C9C9C)),
-        GlassTint("Slate Grey", Color(0xFF808080), Color(0xFF9D9D9D), Color(0xFF666666), Color(0xFF808080)),
-        GlassTint("Graphite", Color(0xFF7C7C7C), Color(0xFFA0A0A0), Color(0xFF626262), Color(0xFFA4A4A4)),
-        GlassTint("Bright Silver", Color(0xFFA7A7A7), Color(0xFFBFBFBF), Color(0xFF878787), Color(0xFFE2E2E2)),
-        GlassTint("Steel Grey", Color(0xFF858585), Color(0xFFA1A1A1), Color(0xFF6C6C6C), Color(0xFFC3C3C3)),
-        GlassTint("Pale Silver", Color(0xFF797979), Color(0xFF9D9D9D), Color(0xFF5D5D5D), Color(0xFFC0C0C0)),
-        GlassTint("Mid Grey", Color(0xFF838383), Color(0xFFA9A9A9), Color(0xFF737373), Color(0xFFC1C1C1)),
-        GlassTint("Charcoal", Color(0xFF727272), Color(0xFFA1A1A1), Color(0xFF3F3F3F), Color(0xFF727272)),
-        GlassTint("Dark Slate", Color(0xFF757575), Color(0xFF959595), Color(0xFF5B5B5B), Color(0xFFB8B8B8)),
-        GlassTint("Pearl Grey", Color(0xFFC7C7C7), Color(0xFFC9C9C9), Color(0xFF808080), Color(0xFFA9A9A9))
+        GlassTint("Lilac Mist", Color(0xFFB9A6FF), Color(0xFF8B6BFF), Color(0xFF6B4FD6), Color(0xFF8B6BFF)),
+        GlassTint("Sea Foam", Color(0xFF9FE0CE), Color(0xFF14B8A6), Color(0xFF0E9488), Color(0xFF14B8A6)),
+        GlassTint("Glacier Blue", Color(0xFFA8C2F5), Color(0xFF4C8DF6), Color(0xFF2F6FD6), Color(0xFF4C8DF6)),
+        GlassTint("Dawn Coral", Color(0xFFF3B2C8), Color(0xFFEC4899), Color(0xFFC93A80), Color(0xFFEC4899)),
+        GlassTint("Warm Brass", Color(0xFFE8C89A), Color(0xFFF0A31B), Color(0xFFC4840F), Color(0xFFF0A31B)),
+        GlassTint("Jade Leaf", Color(0xFF9ED9BC), Color(0xFF14B981), Color(0xFF0E8F68), Color(0xFF14B981)),
+        GlassTint("Soft Blue", Color(0xFFA9C8EE), Color(0xFF3B82F6), Color(0xFF2563EB), Color(0xFF3B82F6)),
+        GlassTint("Deep Plum", Color(0xFF9C7FB8), Color(0xFF7C3AED), Color(0xFF5B21B6), Color(0xFF7C3AED)),
+        GlassTint("Slate Blue", Color(0xFF8E93A8), Color(0xFF6B7192), Color(0xFF4A4F6B), Color(0xFF8E93A8)),
+        GlassTint("Pearl Rose", Color(0xFFE8CBD8), Color(0xFFDB2777), Color(0xFFA81E5C), Color(0xFFDB2777))
     )
 }
 
@@ -149,6 +150,7 @@ data class WidgetCustomization(
      */
     fun resolveTint(paletteId: String = this.paletteId, isDark: Boolean = isDarkGlass): GlassTint {
         val base = GlassTintPalettes.tints.getOrElse(tintIndex) { GlassTintPalettes.tints[0] }
+        val effectivePaletteId = paletteId.ifBlank { ThemeManager.paletteChoice.value.paletteId }
         return when {
             customAccentArgb != null -> {
                 val raw = Color(customAccentArgb)
@@ -158,8 +160,8 @@ data class WidgetCustomization(
                     liquidSecondaryColor = raw
                 )
             }
-            paletteId.isNotBlank() -> {
-                val paletteAccent = ColourPalettes.forId(paletteId, isDark).accent
+            effectivePaletteId.isNotBlank() -> {
+                val paletteAccent = ColourPalettes.forId(effectivePaletteId, isDark).accent
                 base.copy(
                     primaryColor = paletteAccent,
                     glowColor = paletteAccent,
@@ -172,8 +174,9 @@ data class WidgetCustomization(
 
     fun resolveSecondaryTint(paletteId: String = this.paletteId, isDark: Boolean = isDarkGlass): GlassTint {
         val base = GlassTintPalettes.tints.getOrElse(secondaryTintIndex) { GlassTintPalettes.tints[4] }
+        val effectivePaletteId = paletteId.ifBlank { ThemeManager.paletteChoice.value.paletteId }
         val tint = resolveTint(paletteId, isDark)
-        return if (paletteId.isNotEmpty() || customAccentArgb != null) base.copy(
+        return if (effectivePaletteId.isNotBlank() || customAccentArgb != null) base.copy(
             primaryColor = tint.primaryColor,
             glowColor = tint.glowColor,
             liquidSecondaryColor = tint.liquidSecondaryColor

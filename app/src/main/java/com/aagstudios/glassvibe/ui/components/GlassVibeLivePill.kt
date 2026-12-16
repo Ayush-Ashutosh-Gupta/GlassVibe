@@ -154,7 +154,7 @@ fun GlassVibeLivePill(
         }
     }
     val islandTextPrimary = if (useObsidianSurface) Color.White else Color(0xFF171717)
-    val islandTextSecondary = if (useObsidianSurface) Color(0xFFA1A1A1) else Color(0xFF535353)
+    val islandTextSecondary = if (useObsidianSurface) Color(0xFFA99CC4) else Color(0xFF6E6486)
     val chipFill = if (useObsidianSurface) Color.White.copy(alpha = 0.09f) else Color(0xFF171717).copy(alpha = 0.06f)
 
     val mode = state.presentationMode
@@ -565,7 +565,7 @@ fun GlassVibeLivePill(
                                         onResumeGame(gid)
                                     }
                                 }
-                                IslandControlButton("End", Icons.Default.Close, Color(0xFF999999), islandTextPrimary, chipFill, false, "live_action_game_end") {
+                                IslandControlButton("End", Icons.Default.Close, Color(0xFFFB7185), islandTextPrimary, chipFill, false, "live_action_game_end") {
                                     GlassVibeLiveManager.endGameSession(context)
                                 }
                             }

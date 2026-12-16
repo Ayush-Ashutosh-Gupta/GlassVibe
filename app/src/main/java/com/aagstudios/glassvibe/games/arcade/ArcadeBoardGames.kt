@@ -517,16 +517,16 @@ fun Game2048Screen(controller: GameController) {
 }
 
 private fun tile2048Color(v: Int): Color = when (v) {
-    2 -> Color(0xFF656565).copy(alpha = 0.80f)
-    4 -> Color(0xFF6C6C6C).copy(alpha = 0.85f)
-    8 -> Color(0xFF666666).copy(alpha = 0.88f)
-    16 -> Color(0xFF5B5B5B).copy(alpha = 0.88f)
-    32 -> Color(0xFF626262).copy(alpha = 0.90f)
-    64 -> Color(0xFF666666).copy(alpha = 0.92f)
-    128 -> Color(0xFF878787).copy(alpha = 0.92f)
-    256 -> Color(0xFF7B7B7B).copy(alpha = 0.94f)
-    512 -> Color(0xFF5D5D5D).copy(alpha = 0.95f)
-    else -> Color(0xFFA7A7A7).copy(alpha = 0.96f)
+    2 -> Color(0xFF8B5CF6).copy(alpha = 0.80f)
+    4 -> Color(0xFFA78BFA).copy(alpha = 0.85f)
+    8 -> Color(0xFF38BDF8).copy(alpha = 0.88f)
+    16 -> Color(0xFF60A5FA).copy(alpha = 0.88f)
+    32 -> Color(0xFF34D399).copy(alpha = 0.90f)
+    64 -> Color(0xFF2DD4BF).copy(alpha = 0.92f)
+    128 -> Color(0xFFFBBF24).copy(alpha = 0.92f)
+    256 -> Color(0xFFFB923C).copy(alpha = 0.94f)
+    512 -> Color(0xFFFB7185).copy(alpha = 0.95f)
+    else -> Color(0xFFF472B6).copy(alpha = 0.96f)
 }
 
 // ============================================================
@@ -550,16 +550,16 @@ fun MemoryMatchGame(controller: GameController) {
     }
     val symbols = remember {
         listOf(
-            "✦" to Color(0xFF9C9C9C),
-            "◆" to Color(0xFFA0A0A0),
-            "❄" to Color(0xFF858585),
-            "☀" to Color(0xFFA7A7A7),
-            "★" to Color(0xFFA1A1A1),
-            "☾" to Color(0xFF757575),
-            "❖" to Color(0xFF808080),
-            "✿" to Color(0xFF9D9D9D),
-            "⚡" to Color(0xFFB0B0B0),
-            "💧" to Color(0xFF808080)
+            "✦" to Color(0xFFFBBF24),
+            "◆" to Color(0xFF38BDF8),
+            "❄" to Color(0xFF60A5FA),
+            "☀" to Color(0xFFFB923C),
+            "★" to Color(0xFFFBBF24),
+            "☾" to Color(0xFFA78BFA),
+            "❖" to Color(0xFF34D399),
+            "✿" to Color(0xFFF472B6),
+            "⚡" to Color(0xFFFDE047),
+            "💧" to Color(0xFF38BDF8)
         )
     }
 
@@ -710,7 +710,7 @@ fun MemoryMatchGame(controller: GameController) {
                                     },
                                 shape = RoundedCornerShape(16.dp),
                                 color = when {
-                                    showFront && isMismatch -> Color(0xFF797979).copy(alpha = 0.25f)
+                                    showFront && isMismatch -> Color(0xFFFB7185).copy(alpha = 0.25f)
                                     showFront && card.isMatched -> card.tint.copy(alpha = 0.28f)
                                     showFront -> card.tint.copy(alpha = 0.36f)
                                     else -> palette.cellBg
@@ -718,7 +718,7 @@ fun MemoryMatchGame(controller: GameController) {
                                 border = BorderStroke(
                                     width = if (isMismatch || card.isMatched) 2.dp else 1.2.dp,
                                     color = when {
-                                        showFront && isMismatch -> Color(0xFF797979)
+                                        showFront && isMismatch -> Color(0xFFFB7185)
                                         showFront -> card.tint
                                         else -> palette.cellBorder
                                     }
@@ -880,11 +880,11 @@ fun SlidingPuzzleGame(controller: GameController) {
                                 attemptSlide(board.indexOf(tileNum))
                             },
                         shape = RoundedCornerShape(14.dp),
-                        color = if (correctSlot) Color(0xFF808080).copy(alpha = if (palette.isDark) 0.34f else 0.85f)
-                        else Color(0xFF656565).copy(alpha = if (palette.isDark) 0.30f else 0.82f),
+                        color = if (correctSlot) Color(0xFF34D399).copy(alpha = if (palette.isDark) 0.34f else 0.85f)
+                        else Color(0xFF8B5CF6).copy(alpha = if (palette.isDark) 0.30f else 0.82f),
                         border = BorderStroke(
                             1.3.dp,
-                            if (correctSlot) Color(0xFF9D9D9D) else Color.White.copy(alpha = 0.42f)
+                            if (correctSlot) Color(0xFF34D399) else Color.White.copy(alpha = 0.42f)
                         )
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -1003,9 +1003,9 @@ fun TicTacToeGame(controller: GameController) {
                         val inWinLine = idx in winLine
                         val cellBg by animateColorAsState(
                             targetValue = when {
-                                inWinLine -> Color(0xFF808080).copy(alpha = 0.38f)
-                                mark == "X" -> Color(0xFF656565).copy(alpha = if (palette.isDark) 0.25f else 0.16f)
-                                mark == "O" -> Color(0xFF797979).copy(alpha = if (palette.isDark) 0.25f else 0.16f)
+                                inWinLine -> Color(0xFFFBBF24).copy(alpha = 0.38f)
+                                mark == "X" -> Color(0xFF8B5CF6).copy(alpha = if (palette.isDark) 0.25f else 0.16f)
+                                mark == "O" -> Color(0xFFF472B6).copy(alpha = if (palette.isDark) 0.25f else 0.16f)
                                 else -> palette.cellBg
                             },
                             label = "ttt_bg_$idx"
@@ -1040,7 +1040,7 @@ fun TicTacToeGame(controller: GameController) {
                             color = cellBg,
                             border = BorderStroke(
                                 if (inWinLine) 2.5.dp else 1.5.dp,
-                                if (inWinLine) Color(0xFF9D9D9D) else palette.cellBorder
+                                if (inWinLine) Color(0xFFFBBF24) else palette.cellBorder
                             )
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -1048,7 +1048,7 @@ fun TicTacToeGame(controller: GameController) {
                                     text = mark,
                                     fontSize = 44.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = if (mark == "X") Color(0xFF656565) else Color(0xFF5D5D5D)
+                                    color = if (mark == "X") Color(0xFF8B5CF6) else Color(0xFFF472B6)
                                 )
                             }
                         }

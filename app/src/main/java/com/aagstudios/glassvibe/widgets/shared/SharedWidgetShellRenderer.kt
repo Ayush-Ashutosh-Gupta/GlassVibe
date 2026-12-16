@@ -153,8 +153,18 @@ object SharedWidgetShellRenderer {
         val span = maxOf(width, height) * 0.68f
         val baseAlpha = customization.glassAlpha.coerceIn(0.08f, 0.88f)
 
-        val backdropBase = if (customization.isDarkGlass) Color.rgb(10, 10, 10) else Color.rgb(240, 240, 240)
-        val backdropMid = if (customization.isDarkGlass) Color.rgb(21, 21, 21) else Color.rgb(253, 253, 253)
+        // The card sits on the active theme, so its glass carries that hue.
+        // A themed widget looks the same as the panel inside the app.
+        val effectivePaletteId = customization.paletteId.ifBlank {
+            com.aagstudios.glassvibe.ui.theme.ThemeManager.paletteChoice.value.paletteId
+        }
+        val roles = if (effectivePaletteId.isNotBlank()) {
+            com.aagstudios.glassvibe.ui.theme.ColourPalettes.forId(effectivePaletteId, customization.isDarkGlass)
+        } else null
+        val backdropBase = roles?.background?.toArgbInt()
+            ?: if (customization.isDarkGlass) Color.rgb(17, 12, 30) else Color.rgb(246, 241, 252)
+        val backdropMid = roles?.surfaceVariant?.toArgbInt()
+            ?: if (customization.isDarkGlass) Color.rgb(32, 23, 52) else Color.rgb(255, 252, 255)
         val backdropAlpha = when (customization.glassStyle) {
             GlassStyle.CRYSTAL -> (baseAlpha * 165).toInt().coerceIn(32, 130)
             GlassStyle.MATTE_DARK -> (baseAlpha * 245).toInt().coerceIn(155, 244)

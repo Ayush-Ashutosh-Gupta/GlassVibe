@@ -96,7 +96,7 @@ fun RenderDecorativeWidget(p: WidgetRenderParams) {
                     drawPath(
                         ribbon2,
                         brush = Brush.horizontalGradient(
-                            listOf(pal.accent.copy(alpha = 0.32f), Color(0xFFA0A0A0).copy(alpha = 0.42f))
+                            listOf(pal.accent.copy(alpha = 0.32f), pal.accent.copy(alpha = 0.70f))
                         )
                     )
                 }
