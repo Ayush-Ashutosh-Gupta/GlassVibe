@@ -265,6 +265,16 @@
         </service>
 
         <service
+            android:name="com.aagstudios.glassvibe.widgets.WidgetMotionService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps user-placed home-screen liquid and tilt widgets animated while the screen is on; pauses when the screen is off." />
+        </service>
+
+        <service
             android:name="com.aagstudios.glassvibe.live.GlassVibeMediaListenerService"
             android:exported="true"
             android:label="GlassVibe Media Session Bridge"

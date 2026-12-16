@@ -45,6 +45,13 @@ object GlassWidgetBitmapRenderer {
      */
     const val MAX_REMOTE_BITMAP_PIXELS = 85_000
 
+    /**
+     * Animated frames run several times per second, so they use a tighter pixel budget
+     * than static layers. The static shell and text layers are cached and only the
+     * moving wave frame is rebuilt at this size.
+     */
+    const val MAX_ANIMATED_BITMAP_PIXELS = 45_000
+
     private val PHOTO_WIDGET_IDS = setOf("life_photo_frame", "life_photo_spotlight", "deco_transparent_photo")
 
     private val smoothedLevelMap = ConcurrentHashMap<Int, Float>()
@@ -292,63 +299,192 @@ object GlassWidgetBitmapRenderer {
         val liquidKey = if (isLiquidWidget) {
             (resolveLiquidLevel(widget, customization, sysData) * 100f).roundToInt().toString()
         } else ""
-        val waveKey = if (wavePhase != null) {
-            "_${(wavePhase * 1000f).roundToInt()}_${(amplitudeScale * 100f).roundToInt()}_${transientTiltDeg.roundToInt()}"
-        } else ""
         val configHash = customization.hashCode()
-        val cacheKey = "cmp_${appWidgetId}_${widget.id}_${configHash}_${themeCacheStamp()}_" +
-            "${mode.name}_${sig}_${photoSig}_${liquidKey}_${targetW}x${targetH}$waveKey"
+        val themeStamp = themeCacheStamp()
 
-        if (!bypassCache && wavePhase == null) {
-            WidgetBitmapCache.get(cacheKey)?.let { return it }
+        if (wavePhase == null) {
+            val cacheKey = "cmp_${appWidgetId}_${widget.id}_${configHash}_${themeStamp}_" +
+                "${mode.name}_${sig}_${photoSig}_${liquidKey}_${targetW}x${targetH}"
+
+            if (!bypassCache) {
+                WidgetBitmapCache.get(cacheKey)?.let { return it }
+            }
+
+            val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            drawCompositeUnderlay(canvas, targetW, targetH, customization, photoFile)
+            if (isLiquidWidget) {
+                drawCompositeLiquid(
+                    context = context,
+                    canvas = canvas,
+                    appWidgetId = appWidgetId,
+                    targetW = targetW,
+                    targetH = targetH,
+                    widget = widget,
+                    customization = customization,
+                    sysData = sysData,
+                    wavePhase = null,
+                    amplitudeScale = amplitudeScale,
+                    transientTiltDeg = transientTiltDeg
+                )
+            }
+            drawCompositeOverlay(
+                context = context,
+                canvas = canvas,
+                appWidgetId = appWidgetId,
+                targetW = targetW,
+                targetH = targetH,
+                widget = widget,
+                customization = customization,
+                sysData = sysData,
+                mode = mode
+            )
+
+            if (!bypassCache) {
+                WidgetBitmapCache.put(cacheKey, bitmap)
+            }
+            return bitmap
         }
 
-        val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
+        // Animated frame: reuse cached static shell + cached content/foreground layers.
+        val frameScale = if (targetW * targetH > MAX_ANIMATED_BITMAP_PIXELS) {
+            sqrt(MAX_ANIMATED_BITMAP_PIXELS.toFloat() / (targetW * targetH).toFloat())
+        } else 1f
+        val frameW = (targetW * frameScale).roundToInt().coerceAtLeast(110)
+        val frameH = (targetH * frameScale).roundToInt().coerceAtLeast(72)
 
+        val underlayKey = "uc_${appWidgetId}_${widget.id}_${configHash}_${themeStamp}_" +
+            "${photoSig}_${frameW}x${frameH}"
+        val overlayKey = "oc_${appWidgetId}_${widget.id}_${configHash}_${themeStamp}_" +
+            "${mode.name}_${sig}_${photoSig}_${liquidKey}_${frameW}x${frameH}"
+
+        val underlay = WidgetBitmapCache.get(underlayKey) ?: Bitmap.createBitmap(
+            frameW, frameH, Bitmap.Config.ARGB_8888
+        ).also { bmp ->
+            drawCompositeUnderlay(Canvas(bmp), frameW, frameH, customization, photoFile)
+            WidgetBitmapCache.put(underlayKey, bmp)
+        }
+        val overlay = WidgetBitmapCache.get(overlayKey) ?: Bitmap.createBitmap(
+            frameW, frameH, Bitmap.Config.ARGB_8888
+        ).also { bmp ->
+            drawCompositeOverlay(
+                context = context,
+                canvas = Canvas(bmp),
+                appWidgetId = appWidgetId,
+                targetW = frameW,
+                targetH = frameH,
+                widget = widget,
+                customization = customization,
+                sysData = sysData,
+                mode = mode
+            )
+            WidgetBitmapCache.put(overlayKey, bmp)
+        }
+
+        val bitmap = Bitmap.createBitmap(frameW, frameH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawBitmap(underlay, 0f, 0f, null)
+        if (isLiquidWidget) {
+            drawCompositeLiquid(
+                context = context,
+                canvas = canvas,
+                appWidgetId = appWidgetId,
+                targetW = frameW,
+                targetH = frameH,
+                widget = widget,
+                customization = customization,
+                sysData = sysData,
+                wavePhase = wavePhase,
+                amplitudeScale = amplitudeScale,
+                transientTiltDeg = transientTiltDeg
+            )
+        }
+        canvas.drawBitmap(overlay, 0f, 0f, null)
+        return bitmap
+    }
+
+    private fun drawCompositeUnderlay(
+        canvas: Canvas,
+        width: Int,
+        height: Int,
+        customization: WidgetCustomization,
+        photoFile: java.io.File?
+    ) {
         SharedWidgetShellRenderer.drawBackgroundShell(
             canvas = canvas,
-            width = targetW.toFloat(),
-            height = targetH.toFloat(),
+            width = width.toFloat(),
+            height = height.toFloat(),
             customization = customization,
             photoFile = photoFile,
             includeOuterShadowMargin = true
         )
+    }
 
-        if (isLiquidWidget) {
-            val rawLevel = resolveLiquidLevel(widget, customization, sysData)
-            val smoothedLevel = if (wavePhase == null) {
-                val prev = smoothedLevelMap[appWidgetId] ?: rawLevel
-                val next = prev + (rawLevel - prev) * 0.55f
-                smoothedLevelMap[appWidgetId] = next
-                next
-            } else {
-                smoothedLevelMap[appWidgetId] ?: rawLevel
-            }
-            val tokens = WidgetVisualTokens.resolve(context, customization)
-            val cardRect = SharedWidgetShellRenderer.computeCardRect(targetW.toFloat(), targetH.toFloat(), true)
-            val cornerRadius = SharedWidgetShellRenderer.computeCornerRadius(targetW.toFloat(), targetH.toFloat(), customization)
-            val clipPath = Path().apply {
-                addRoundRect(cardRect, cornerRadius, cornerRadius, Path.Direction.CW)
-            }
-            val effPhase = wavePhase ?: 0.65f
-            canvas.save()
-            canvas.clipPath(clipPath)
-            SharedWidgetShellRenderer.drawDynamicLiquidWave(
-                canvas = canvas,
-                width = targetW,
-                height = targetH,
-                level = smoothedLevel,
-                primaryLiquid = tokens.liquidPrimary,
-                secondaryLiquid = tokens.liquidSecondary,
-                wavePhase = effPhase,
-                tiltDeg = customization.manualTiltAngleDeg + transientTiltDeg,
-                amplitudeScale = amplitudeScale,
-                viscosity = customization.viscosity
-            )
-            canvas.restore()
+    private fun drawCompositeLiquid(
+        context: Context,
+        canvas: Canvas,
+        appWidgetId: Int,
+        targetW: Int,
+        targetH: Int,
+        widget: WidgetItem,
+        customization: WidgetCustomization,
+        sysData: RealSystemDataState,
+        wavePhase: Float?,
+        amplitudeScale: Float,
+        transientTiltDeg: Float
+    ) {
+        val rawLevel = resolveLiquidLevel(widget, customization, sysData)
+        val smoothedLevel = if (wavePhase == null) {
+            val prev = smoothedLevelMap[appWidgetId] ?: rawLevel
+            val next = prev + (rawLevel - prev) * 0.55f
+            smoothedLevelMap[appWidgetId] = next
+            next
+        } else {
+            val prev = smoothedLevelMap[appWidgetId] ?: rawLevel
+            val next = prev + (rawLevel - prev) * 0.25f
+            smoothedLevelMap[appWidgetId] = next
+            next
         }
+        val tokens = WidgetVisualTokens.resolve(context, customization)
+        val cardRect = SharedWidgetShellRenderer.computeCardRect(targetW.toFloat(), targetH.toFloat(), true)
+        val cornerRadius = SharedWidgetShellRenderer.computeCornerRadius(targetW.toFloat(), targetH.toFloat(), customization)
+        val clipPath = ThreadLocal.withInitial { Path() }.get()!!
+        clipPath.reset()
+        clipPath.addRoundRect(cardRect, cornerRadius, cornerRadius, Path.Direction.CW)
+        val effPhase = wavePhase ?: 0.65f
+        val effTilt = if (customization.useSensorPhysics) {
+            transientTiltDeg
+        } else {
+            customization.manualTiltAngleDeg + transientTiltDeg
+        }
+        canvas.save()
+        canvas.clipPath(clipPath)
+        SharedWidgetShellRenderer.drawDynamicLiquidWave(
+            canvas = canvas,
+            width = targetW,
+            height = targetH,
+            level = smoothedLevel,
+            primaryLiquid = tokens.liquidPrimary,
+            secondaryLiquid = tokens.liquidSecondary,
+            wavePhase = effPhase,
+            tiltDeg = effTilt,
+            amplitudeScale = amplitudeScale,
+            viscosity = customization.viscosity
+        )
+        canvas.restore()
+    }
 
+    private fun drawCompositeOverlay(
+        context: Context,
+        canvas: Canvas,
+        appWidgetId: Int,
+        targetW: Int,
+        targetH: Int,
+        widget: WidgetItem,
+        customization: WidgetCustomization,
+        sysData: RealSystemDataState,
+        mode: SharedRenderMode
+    ) {
         SharedWidgetContentRenderer.drawContent(
             context = context,
             canvas = canvas,
@@ -360,7 +496,6 @@ object GlassWidgetBitmapRenderer {
             sysData = sysData,
             mode = mode
         )
-
         SharedWidgetShellRenderer.drawForegroundOverlay(
             canvas = canvas,
             width = targetW.toFloat(),
@@ -368,11 +503,6 @@ object GlassWidgetBitmapRenderer {
             customization = customization,
             includeOuterShadowMargin = true
         )
-
-        if (!bypassCache && wavePhase == null) {
-            WidgetBitmapCache.put(cacheKey, bitmap)
-        }
-        return bitmap
     }
 
     /**

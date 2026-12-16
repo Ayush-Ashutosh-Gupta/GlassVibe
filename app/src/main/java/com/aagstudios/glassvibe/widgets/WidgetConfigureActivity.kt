@@ -412,6 +412,7 @@ class WidgetConfigureActivity : ComponentActivity() {
         }
 
         GlassWidgetFlowTicker.ensureRefreshJobScheduled(this)
+        WidgetMotionService.ensureRunning(this)
         val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
         setResult(RESULT_OK, resultValue)
         GlassWidgetLogger.info(this, "WidgetConfigureActivity", "Completed RESULT_OK for widget='${widget.id}'", appWidgetId)
