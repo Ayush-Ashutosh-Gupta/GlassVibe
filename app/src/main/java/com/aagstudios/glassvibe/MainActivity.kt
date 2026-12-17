@@ -109,6 +109,7 @@ import com.aagstudios.glassvibe.ui.screens.AiRemixStudioScreen
 import com.aagstudios.glassvibe.ui.screens.AmbientScreen
 import com.aagstudios.glassvibe.ui.screens.ArcadeHubSectionFilter
 import com.aagstudios.glassvibe.ui.screens.ArcadeHubScreen
+import com.aagstudios.glassvibe.ui.screens.GlassIconsScreen
 import com.aagstudios.glassvibe.ui.screens.HomeScreen
 import com.aagstudios.glassvibe.ui.screens.InstalledWidgetsModalSheet
 import com.aagstudios.glassvibe.ui.screens.PinDialogState
@@ -146,6 +147,7 @@ sealed class AppOverlayDestination {
     data object Ambient : AppOverlayDestination()
     data class QuickTools(val tool: String) : AppOverlayDestination()
     data object AiRemix : AppOverlayDestination()
+    data object GlassIcons : AppOverlayDestination()
     data class ActiveGame(val game: GameDefinition) : AppOverlayDestination()
 }
 
@@ -173,6 +175,7 @@ private val OverlayDestinationSaver: Saver<androidx.compose.runtime.MutableState
             is AppOverlayDestination.Ambient -> listOf("ambient")
             is AppOverlayDestination.QuickTools -> listOf("quick", dest.tool)
             is AppOverlayDestination.AiRemix -> listOf("aiRemix")
+            is AppOverlayDestination.GlassIcons -> listOf("glassIcons")
             is AppOverlayDestination.ActiveGame -> listOf("game", dest.game.id)
         }
     },
@@ -184,6 +187,7 @@ private val OverlayDestinationSaver: Saver<androidx.compose.runtime.MutableState
                 "ambient" -> AppOverlayDestination.Ambient
                 "quick" -> AppOverlayDestination.QuickTools(saved.getOrElse(1) { "calculator" })
                 "aiRemix" -> AppOverlayDestination.AiRemix
+                "glassIcons" -> AppOverlayDestination.GlassIcons
                 "game" -> {
                     val gid: String = saved.getOrElse(1) { "" }
                     GameRegistry.findById(gid)?.let { AppOverlayDestination.ActiveGame(it) }
@@ -483,6 +487,7 @@ fun GlassVibeApp(
         is AppOverlayDestination.Ambient -> false
         is AppOverlayDestination.QuickTools -> false
         is AppOverlayDestination.AiRemix -> false
+        is AppOverlayDestination.GlassIcons -> false
         is AppOverlayDestination.ActiveGame -> overlay.game.usesSensors
         else -> {
             // None (and any restored placeholder) uses the tab/editor rule.
@@ -659,7 +664,8 @@ fun GlassVibeApp(
                     onOpenInstalledWidgets = {
                         installedInstances = GlassWidgetStore.getAllActiveInstances(context)
                         showInstalledManager = true
-                    }
+                    },
+                    onOpenGlassIcons = { overlayDestination = AppOverlayDestination.GlassIcons }
                 )
 
                 MainNavTab.ARCADE -> ArcadeHubScreen(
@@ -737,6 +743,11 @@ fun GlassVibeApp(
                     openWidgetEditor(widget, null, remixedCustom)
                 }
             )
+        }
+
+        AppOverlayDestination.GlassIcons -> {
+            BackHandler { overlayDestination = AppOverlayDestination.None }
+            GlassIconsScreen(onBack = { overlayDestination = AppOverlayDestination.None })
         }
 
         is AppOverlayDestination.ActiveGame -> {

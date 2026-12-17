@@ -58,7 +58,9 @@ import com.aagstudios.glassvibe.model.WidgetItem
 import com.aagstudios.glassvibe.physics.LiquidPhysicsState
 import com.aagstudios.glassvibe.repository.WidgetCatalogRepository
 import com.aagstudios.glassvibe.ui.components.WidgetRenderer
+import com.aagstudios.glassvibe.ui.screens.GlassIconsConfigureHost
 import com.aagstudios.glassvibe.ui.screens.rememberGlassUiPalette
+import com.aagstudios.glassvibe.widgets.shared.ios.IosShortcutStore
 import com.aagstudios.glassvibe.ui.theme.MyApplicationTheme
 import com.aagstudios.glassvibe.ui.theme.ThemeManager
 import com.aagstudios.glassvibe.utils.rememberLiveSystemData
@@ -139,6 +141,27 @@ class WidgetConfigureActivity : ComponentActivity() {
                     WidgetCatalogRepository.getWidgetsByCategory(selectedCategory)
                 }
 
+                if (providerSimple == GlassIconsWidgetProvider::class.java.simpleName) {
+                    val initialShortcut = remember {
+                        IosShortcutStore.load(this@WidgetConfigureActivity, appWidgetId)
+                            ?: IosShortcutStore.peekDraft(this@WidgetConfigureActivity, providerSimple)
+                    }
+                    GlassIconsConfigureHost(
+                        palette = palette,
+                        initial = initialShortcut,
+                        onCancel = { finish() },
+                        onConfirm = { config ->
+                            IosShortcutStore.save(this@WidgetConfigureActivity, appWidgetId, config)
+                            val shortcutItem = WidgetCatalogRepository.findById(GlassIconsWidgetProvider.WIDGET_ID)
+                                ?: initialWidget
+                            val stamped = WidgetThemeResolver.stamp(
+                                this@WidgetConfigureActivity,
+                                shortcutItem.defaultCustomization
+                            )
+                            applyAndFinish(shortcutItem, stamped, providerSimple)
+                        }
+                    )
+                } else {
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
@@ -359,6 +382,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -411,8 +435,10 @@ class WidgetConfigureActivity : ComponentActivity() {
             return "Widget saved, but launcher RemoteViews rendering failed. Please retry or choose a simpler widget."
         }
 
-        GlassWidgetFlowTicker.ensureRefreshJobScheduled(this)
-        WidgetMotionService.ensureRunning(this)
+        if (providerSimple != GlassIconsWidgetProvider::class.java.simpleName) {
+            GlassWidgetFlowTicker.ensureRefreshJobScheduled(this)
+            WidgetMotionService.ensureRunning(this)
+        }
         val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
         setResult(RESULT_OK, resultValue)
         GlassWidgetLogger.info(this, "WidgetConfigureActivity", "Completed RESULT_OK for widget='${widget.id}'", appWidgetId)

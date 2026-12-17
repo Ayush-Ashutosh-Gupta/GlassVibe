@@ -9,6 +9,7 @@ import android.os.Bundle
 import com.aagstudios.glassvibe.model.WidgetCategory
 import com.aagstudios.glassvibe.utils.RealSystemDataProvider
 import com.aagstudios.glassvibe.widgets.shared.ios.IosGameStore
+import com.aagstudios.glassvibe.widgets.shared.ios.IosShortcutStore
 
 abstract class BaseGlassWidgetProvider(
     private val category: WidgetCategory,
@@ -98,6 +99,7 @@ abstract class BaseGlassWidgetProvider(
             GlassWidgetStore.deleteInstance(context, appWidgetId)
             WidgetMiniGameStore.clearWidget(context, appWidgetId)
             IosGameStore.clearWidget(context, appWidgetId)
+            IosShortcutStore.clearWidget(context, appWidgetId)
             IosWidgetUpdateScheduler.cancel(context, appWidgetId)
         }
     }
@@ -126,6 +128,7 @@ abstract class BaseGlassWidgetProvider(
         val simpleName = this::class.java.simpleName
         val count = minOf(oldWidgetIds.size, newWidgetIds.size)
         for (i in 0 until count) {
+            IosShortcutStore.migrateWidget(context, oldWidgetIds[i], newWidgetIds[i])
             val oldConfig = GlassWidgetStore.getInstanceOrNull(context, oldWidgetIds[i])
             if (oldConfig != null) {
                 GlassWidgetStore.saveInstance(

@@ -150,10 +150,14 @@ object IosWidgetRouting {
         "game_widget_sort_layers"
     )
 
+    val SHORTCUT_IDS: Set<String> = setOf(
+        "shortcut_glass_icon"
+    )
+
     val ALL_IDS: Set<String> =
         CLOCK_IDS + DATE_IDS + CALENDAR_IDS + PRODUCTIVITY_IDS + WEATHER_IDS + BATTERY_IDS + SYSTEM_IDS +
             VITALS_IDS + MUSIC_IDS + TIMER_IDS + STOPWATCH_IDS + FOCUS_IDS +
-            FINANCE_IDS + HEALTH_IDS + UTILITY_IDS + GAME_IDS
+            FINANCE_IDS + HEALTH_IDS + UTILITY_IDS + GAME_IDS + SHORTCUT_IDS
 
     fun isKitWidget(widgetId: String?): Boolean = widgetId != null && widgetId in ALL_IDS
 
@@ -190,6 +194,8 @@ object IosWidgetRouting {
     fun isUtility(widgetId: String?): Boolean = widgetId != null && widgetId in UTILITY_IDS
 
     fun isGame(widgetId: String?): Boolean = widgetId != null && widgetId in GAME_IDS
+
+    fun isShortcut(widgetId: String?): Boolean = widgetId != null && widgetId in SHORTCUT_IDS
 
     /**
      * Kit widgets always render as one full composite bitmap on the home screen, so the

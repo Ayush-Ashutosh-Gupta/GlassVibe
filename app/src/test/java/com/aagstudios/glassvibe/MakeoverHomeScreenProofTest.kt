@@ -84,7 +84,7 @@ class MakeoverHomeScreenProofTest {
     }
 
     @Test
-    fun `all 10 providers are declared in the manifest with provider meta-data`() {
+    fun `all 11 providers are declared in the manifest with provider meta-data`() {
         val pm = context.packageManager
         val expected = listOf(
             "GlassLiquidBatteryWidgetProvider" to "glass_liquid_battery_widget_info",
@@ -96,9 +96,10 @@ class MakeoverHomeScreenProofTest {
             "GlassWeatherWidgetProvider" to "glass_weather_widget_info",
             "GlassMusicWidgetProvider" to "glass_music_widget_info",
             "GlassDecorativeWidgetProvider" to "glass_decorative_widget_info",
-            "GlassGamesWidgetProvider" to "glass_games_widget_info"
+            "GlassGamesWidgetProvider" to "glass_games_widget_info",
+            "GlassIconsWidgetProvider" to "glass_icons_widget_info"
         )
-        assertEquals(10, expected.size)
+        assertEquals(11, expected.size)
         val failures = mutableListOf<String>()
         val manifestText = readResFile("../AndroidManifest.xml")
             ?: readRootFile("app/src/main/AndroidManifest.xml")
@@ -188,7 +189,7 @@ class MakeoverHomeScreenProofTest {
     @Test
     fun `every widget has a real home-screen provider for its category`() {
         val widgets = WidgetCatalogRepository.allWidgets
-        assertEquals(138, widgets.size)
+        assertEquals(139, widgets.size)
         val categoriesWithWidgets = widgets.map { it.category }.toSet()
         val failures = mutableListOf<String>()
         fun intAttr(text: String, key: String): Int =

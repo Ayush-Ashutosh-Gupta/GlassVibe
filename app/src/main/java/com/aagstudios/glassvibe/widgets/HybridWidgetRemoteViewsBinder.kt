@@ -26,6 +26,7 @@ import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
 import com.aagstudios.glassvibe.widgets.shared.ios.IosGameEngine
 import com.aagstudios.glassvibe.widgets.shared.ios.IosGameStore
 import com.aagstudios.glassvibe.widgets.shared.ios.IosGameWidgets
+import com.aagstudios.glassvibe.widgets.shared.ios.IosShortcutStore
 import com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetDrawer
 import com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetRouting
 import java.util.Calendar
@@ -66,7 +67,8 @@ object HybridWidgetRemoteViewsBinder {
         bypassCache: Boolean = false
     ): RemoteViews {
         val custom = instanceConfig.customization
-        val layoutId = if (IosWidgetRouting.isGame(widget.id)) R.layout.widget_hybrid_games_kit
+        val layoutId = if (IosWidgetRouting.isGame(widget.id) || IosWidgetRouting.isShortcut(widget.id))
+            R.layout.widget_hybrid_games_kit
         else layoutForCategory(widget.category)
         val views = RemoteViews(context.packageName, layoutId)
         views.setViewVisibility(R.id.widget_placeholder_container, View.GONE)
@@ -113,6 +115,7 @@ object HybridWidgetRemoteViewsBinder {
         val openPending = buildOpenPendingIntent(context, appWidgetId, widget)
         val sloshPending = buildActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_SLOSH, slot = 11)
         val rootPending = when {
+            IosWidgetRouting.isShortcut(widget.id) -> buildShortcutPendingIntent(context, appWidgetId)
             IosWidgetRouting.isGame(widget.id) ->
                 buildGameActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_GAME_CELL_TAP, -1, widget.id, slot = 60)
             IosWidgetRouting.isKitWidget(widget.id) && (widget.id == "prod_todo" || widget.id == "prod_next_task") ->
@@ -1698,6 +1701,42 @@ object HybridWidgetRemoteViewsBinder {
             context,
             appWidgetId * 100 + 1,
             openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    /**
+     * Phase 7: a configured shortcut opens the real installed app. An unconfigured
+     * shortcut (or one whose app was removed) opens the configuration screen instead.
+     */
+    private fun buildShortcutPendingIntent(
+        context: Context,
+        appWidgetId: Int
+    ): PendingIntent {
+        val config = IosShortcutStore.load(context, appWidgetId)
+        val launch = if (config != null && config.packageName.isNotBlank()) {
+            context.packageManager.getLaunchIntentForPackage(config.packageName)
+        } else null
+        if (config != null && launch != null) {
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            launch.data = Uri.parse("glassvibe://shortcut/$appWidgetId/${config.packageName}")
+            return PendingIntent.getActivity(
+                context,
+                appWidgetId * 100 + 90,
+                launch,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+        val configIntent = Intent(context, WidgetConfigureActivity::class.java).apply {
+            action = "android.appwidget.action.APPWIDGET_CONFIGURE"
+            data = Uri.parse("glassvibe://shortcut/$appWidgetId/configure")
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        return PendingIntent.getActivity(
+            context,
+            appWidgetId * 100 + 91,
+            configIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }

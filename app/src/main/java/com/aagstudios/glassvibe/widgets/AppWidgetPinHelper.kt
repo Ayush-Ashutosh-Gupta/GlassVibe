@@ -105,7 +105,8 @@ object AppWidgetPinHelper {
         GlassScreenTimeWidgetProvider::class.java,
         GlassQuickLauncherWidgetProvider::class.java,
         GlassDecorativeWidgetProvider::class.java,
-        GlassGamesWidgetProvider::class.java
+        GlassGamesWidgetProvider::class.java,
+        GlassIconsWidgetProvider::class.java
     )
 
     fun getProviderClassForCategory(category: WidgetCategory): Class<*> {
@@ -123,6 +124,15 @@ object AppWidgetPinHelper {
         }
     }
 
+    /** Maps a catalog item to its provider, including the Phase 7 shortcut provider. */
+    fun providerClassForWidget(widget: com.aagstudios.glassvibe.model.WidgetItem): Class<*> {
+        return if (widget.id == GlassIconsWidgetProvider.WIDGET_ID) {
+            GlassIconsWidgetProvider::class.java
+        } else {
+            getProviderClassForCategory(widget.category)
+        }
+    }
+
     fun getCategoryForProviderName(providerSimpleName: String): WidgetCategory {
         return when (providerSimpleName) {
             "GlassClockWidgetProvider" -> WidgetCategory.CLOCKS
@@ -135,6 +145,7 @@ object AppWidgetPinHelper {
             "GlassQuickLauncherWidgetProvider" -> WidgetCategory.LIFESTYLE
             "GlassDecorativeWidgetProvider" -> WidgetCategory.DECORATIVE
             "GlassGamesWidgetProvider" -> WidgetCategory.GAMES
+            "GlassIconsWidgetProvider" -> WidgetCategory.LIFESTYLE
             else -> WidgetCategory.CLOCKS
         }
     }
@@ -162,12 +173,13 @@ object AppWidgetPinHelper {
     fun pinWidgetToHomeScreen(
         context: Context,
         widget: WidgetItem,
-        customization: WidgetCustomization? = null
+        customization: WidgetCustomization? = null,
+        shortcutConfig: com.aagstudios.glassvibe.widgets.shared.ios.ShortcutConfig? = null
     ): PinRequestResult {
         var enqueuedPinToken: String? = null
         return try {
             val custom = customization ?: widget.defaultCustomization
-            val providerClass = getProviderClassForCategory(widget.category)
+            val providerClass = providerClassForWidget(widget)
             val providerName = providerClass.simpleName
             val pickerLabel = getLauncherPickerLabel(widget.category)
             val pinToken = UUID.randomUUID().toString()
@@ -181,6 +193,10 @@ object AppWidgetPinHelper {
 
             // Save draft so manual launcher-drawer placement picks up this design cleanly
             GlassWidgetStore.saveDraftForProvider(context, providerName, widget, custom)
+            if (shortcutConfig != null) {
+                com.aagstudios.glassvibe.widgets.shared.ios.IosShortcutStore.savePinDraft(context, pinToken, shortcutConfig)
+                com.aagstudios.glassvibe.widgets.shared.ios.IosShortcutStore.saveDraft(context, providerName, shortcutConfig)
+            }
 
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                 GlassWidgetLogger.warn(context, "AppWidgetPinHelper", "Direct pin unsupported below API 26")

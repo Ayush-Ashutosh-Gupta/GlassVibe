@@ -687,7 +687,7 @@ object GlassWidgetStore {
         if (!candidateWidgetId.isNullOrBlank() && providerSimpleName.isNotBlank()) {
             val catalogWidget = WidgetCatalogRepository.findById(candidateWidgetId)
             if (catalogWidget != null) {
-                val expectedProvider = AppWidgetPinHelper.getProviderClassForCategory(catalogWidget.category).simpleName
+                val expectedProvider = AppWidgetPinHelper.providerClassForWidget(catalogWidget).simpleName
                 if (expectedProvider != providerSimpleName) {
                     GlassWidgetLogger.error(
                         context,
@@ -766,7 +766,7 @@ object GlassWidgetStore {
     }
 
     @Synchronized
-    private fun consumeDraftForProvider(context: Context, providerSimpleName: String): Pair<String, WidgetCustomization>? {
+    fun consumeDraftForProvider(context: Context, providerSimpleName: String): Pair<String, WidgetCustomization>? {
         val result = peekDraftForProvider(context, providerSimpleName)
         prefs(context).edit().remove("$KEY_PREFIX_DRAFT$providerSimpleName").apply()
         return result

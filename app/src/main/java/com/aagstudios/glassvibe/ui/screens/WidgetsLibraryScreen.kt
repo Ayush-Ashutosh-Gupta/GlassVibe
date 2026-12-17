@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import com.aagstudios.glassvibe.ui.theme.icons.AutoAwesome
+import com.aagstudios.glassvibe.ui.theme.icons.Apps
 import androidx.compose.material.icons.filled.Clear
 import com.aagstudios.glassvibe.ui.theme.icons.Explore
 import androidx.compose.material.icons.filled.Info
@@ -110,7 +111,8 @@ fun WidgetsLibraryScreen(
     onOpenWidgetEditor: (WidgetItem) -> Unit,
     onToggleFavorite: (WidgetItem) -> Unit,
     onPinWidget: (WidgetItem, WidgetCustomization) -> Unit,
-    onOpenInstalledWidgets: () -> Unit
+    onOpenInstalledWidgets: () -> Unit,
+    onOpenGlassIcons: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val palette = rememberGlassUiPalette()
@@ -507,26 +509,50 @@ fun WidgetsLibraryScreen(
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.5.sp
                     )
-                    if (hasActiveFilters) {
-                        Box(
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(GlassTokens.RadiusPill))
-                                .background(palette.primaryAccent.copy(alpha = 0.14f))
-                                .border(GlassTokens.Hairline, palette.primaryAccent.copy(alpha = 0.40f), RoundedCornerShape(GlassTokens.RadiusPill))
+                                .defaultMinSize(minHeight = 36.dp)
+                                .appleGlassSurface(
+                                    cornerRadius = GlassTokens.RadiusPill,
+                                    isDark = palette.isDark,
+                                    accentTint = palette.primaryAccent,
+                                    elevation = 3.dp
+                                )
                                 .clickable {
-                                    selectedFilter = WidgetLibraryFilter.ALL
-                                    selectedCollection = WidgetCollection.ALL
-                                    selectedSize = null
-                                    searchQuery = ""
-                                    onSelectCategory(null)
-                                    HapticHelper.tick(context)
+                                    HapticHelper.click(context)
+                                    onOpenGlassIcons()
                                 }
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                .padding(horizontal = 12.dp, vertical = 7.dp)
+                                .testTag("glass_icons_button"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Text("Clear Filters", color = palette.primaryAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Default.Apps, contentDescription = "Glass Icons", tint = palette.primaryAccent, modifier = Modifier.size(15.dp))
+                            Text("Icons", color = palette.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                         }
-                    } else {
-                        Text("Tap to style • + to pin", color = palette.textSecondary, fontSize = 11.sp)
+                        if (hasActiveFilters) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(GlassTokens.RadiusPill))
+                                    .background(palette.primaryAccent.copy(alpha = 0.14f))
+                                    .border(GlassTokens.Hairline, palette.primaryAccent.copy(alpha = 0.40f), RoundedCornerShape(GlassTokens.RadiusPill))
+                                    .clickable {
+                                        selectedFilter = WidgetLibraryFilter.ALL
+                                        selectedCollection = WidgetCollection.ALL
+                                        selectedSize = null
+                                        searchQuery = ""
+                                        onSelectCategory(null)
+                                        HapticHelper.tick(context)
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text("Clear Filters", color = palette.primaryAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
             }
