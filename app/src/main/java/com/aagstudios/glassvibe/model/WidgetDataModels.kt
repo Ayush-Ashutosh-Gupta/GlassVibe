@@ -1,5 +1,7 @@
 package com.aagstudios.glassvibe.model
 
+import java.util.Calendar
+
 data class WeatherForecastHour(
     val hourLabel: String,
     val tempC: Int,
@@ -138,6 +140,100 @@ data class CountdownTarget(
         val diff = targetEpochMs - System.currentTimeMillis()
         return (diff / 86_400_000L).toInt().coerceAtLeast(0)
     }
+}
+
+data class ExpenseEntry(
+    val id: String = "",
+    val title: String = "",
+    val amount: Double = 0.0,
+    val category: String = "General",
+    val timestampMs: Long = 0L
+)
+
+data class FinanceSnapshot(
+    val monthlyBudget: Double = 0.0,
+    val expenses: List<ExpenseEntry> = emptyList(),
+    val savingsTarget: Double = 0.0,
+    val savingsCurrent: Double = 0.0,
+    val currencySymbol: String = "$"
+) {
+    val spentThisMonth: Double
+        get() = expenses.filter { isInCurrentMonth(it.timestampMs) }
+            .sumOf { if (it.amount.isFinite()) it.amount.coerceAtLeast(0.0) else 0.0 }
+
+    val hasBudget: Boolean get() = monthlyBudget.isFinite() && monthlyBudget > 0.0
+
+    val hasSpend: Boolean get() = spentThisMonth > 0.0
+
+    val hasSavings: Boolean get() = savingsTarget.isFinite() && savingsTarget > 0.0
+
+    val budgetFraction: Float?
+        get() = if (hasBudget) (spentThisMonth / monthlyBudget).toFloat().coerceIn(0f, 1f) else null
+
+    val savingsFraction: Float?
+        get() = if (hasSavings && savingsCurrent.isFinite()) (savingsCurrent.coerceAtLeast(0.0) / savingsTarget).toFloat().coerceIn(0f, 1f) else null
+
+    val remainingBudget: Double get() = (monthlyBudget - spentThisMonth).coerceAtLeast(0.0)
+
+    val budgetLeftFraction: Float?
+        get() = if (hasBudget) (remainingBudget / monthlyBudget).toFloat().coerceIn(0f, 1f) else null
+
+    companion object {
+        fun isInCurrentMonth(timestampMs: Long): Boolean {
+            if (timestampMs <= 0L) return false
+            val now = Calendar.getInstance()
+            val then = Calendar.getInstance().apply { timeInMillis = timestampMs }
+            return now.get(Calendar.YEAR) == then.get(Calendar.YEAR) &&
+                now.get(Calendar.MONTH) == then.get(Calendar.MONTH)
+        }
+    }
+}
+
+data class BirthdayTarget(
+    val title: String = "",
+    val dayOfMonth: Int = 0,
+    val month: Int = 0,
+    val year: Int = 0
+) {
+    val isSet: Boolean
+        get() = title.isNotBlank() && month in 1..12 && dayOfMonth in 1..31
+
+    /** Next occurrence at local midnight; null when not set or the day is invalid for the month. */
+    fun nextOccurrence(nowMs: Long = System.currentTimeMillis()): Calendar? {
+        if (!isSet) return null
+        val today = Calendar.getInstance().apply {
+            timeInMillis = nowMs
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val candidate = Calendar.getInstance().apply {
+            timeInMillis = today.timeInMillis
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.MONTH, month - 1)
+            set(Calendar.DAY_OF_MONTH, dayOfMonth)
+        }
+        if (candidate.get(Calendar.MONTH) != month - 1 || candidate.get(Calendar.DAY_OF_MONTH) != dayOfMonth) {
+            return null
+        }
+        if (candidate.before(today)) candidate.add(Calendar.YEAR, 1)
+        return candidate
+    }
+
+    fun daysRemaining(nowMs: Long = System.currentTimeMillis()): Int? {
+        val next = nextOccurrence(nowMs) ?: return null
+        val diff = next.timeInMillis - nowMs
+        return kotlin.math.ceil(diff / 86_400_000.0).toInt().coerceAtLeast(0)
+    }
+
+    fun isToday(nowMs: Long = System.currentTimeMillis()): Boolean = daysRemaining(nowMs) == 0
+
+    val shortDate: String
+        get() = if (!isSet) "" else {
+            val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+            "${months[month - 1]} $dayOfMonth"
+        }
 }
 
 data class InstalledAppShortcut(

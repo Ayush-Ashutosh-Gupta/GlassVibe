@@ -13,10 +13,13 @@ import com.aagstudios.glassvibe.live.LiveGlassAppearance
 import com.aagstudios.glassvibe.live.LivePositionPref
 import com.aagstudios.glassvibe.live.LivePreferences
 import com.aagstudios.glassvibe.live.LivePresentationPref
+import com.aagstudios.glassvibe.model.BirthdayTarget
 import com.aagstudios.glassvibe.model.CountdownTarget
 import com.aagstudios.glassvibe.model.CountdownTimerState
 import com.aagstudios.glassvibe.model.CryptoAssetQuote
 import com.aagstudios.glassvibe.model.DailyStreakInfo
+import com.aagstudios.glassvibe.model.ExpenseEntry
+import com.aagstudios.glassvibe.model.FinanceSnapshot
 import com.aagstudios.glassvibe.model.HabitEntry
 import com.aagstudios.glassvibe.model.InstalledAppShortcut
 import com.aagstudios.glassvibe.model.NamedCustomizationPreset
@@ -86,6 +89,15 @@ object UserPreferencesRepository {
     private const val KEY_FOCUS_COMPLETED_MS = "focus_completed_epoch_ms"
     private const val KEY_ACTIVE_GAME_JSON = "active_game_session_json"
     private const val KEY_LIVE_PREFS_JSON = "live_preferences_json"
+    private const val KEY_FIN_BUDGET = "finance_monthly_budget"
+    private const val KEY_FIN_SAVINGS_TARGET = "finance_savings_target"
+    private const val KEY_FIN_SAVINGS_CURRENT = "finance_savings_current"
+    private const val KEY_FIN_EXPENSES_JSON = "finance_expenses_json"
+    private const val KEY_BIRTHDAY_TITLE = "birthday_title"
+    private const val KEY_BIRTHDAY_DAY = "birthday_day"
+    private const val KEY_BIRTHDAY_MONTH = "birthday_month"
+    private const val KEY_BIRTHDAY_YEAR = "birthday_year"
+    private const val KEY_TORCH_ON = "torch_on_state"
 
     private val _dataVersion = MutableStateFlow(0L)
     val dataVersion: StateFlow<Long> = _dataVersion.asStateFlow()
@@ -472,6 +484,128 @@ object UserPreferencesRepository {
             .putString(KEY_COUNTDOWN_TITLE, title.take(40))
             .putLong(KEY_COUNTDOWN_MS, targetEpochMs)
             .apply()
+        bumpVersion()
+    }
+
+    // ---- Finance (budget, expenses, savings) ----
+    fun getFinanceSnapshot(context: Context): FinanceSnapshot {
+        val p = prefs(context)
+        val expenses = ArrayList<ExpenseEntry>()
+        val raw = p.getString(KEY_FIN_EXPENSES_JSON, null)
+        if (!raw.isNullOrBlank()) {
+            try {
+                val arr = JSONArray(raw)
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    expenses.add(
+                        ExpenseEntry(
+                            id = o.optString("id", "exp_$i"),
+                            title = o.optString("title", "Expense"),
+                            amount = o.optDouble("amount", 0.0).coerceAtLeast(0.0),
+                            category = o.optString("category", "General"),
+                            timestampMs = o.optLong("timestampMs", 0L)
+                        )
+                    )
+                }
+            } catch (_: Exception) {}
+        }
+        return FinanceSnapshot(
+            monthlyBudget = p.getFloat(KEY_FIN_BUDGET, 0f).toDouble().coerceAtLeast(0.0),
+            expenses = expenses,
+            savingsTarget = p.getFloat(KEY_FIN_SAVINGS_TARGET, 0f).toDouble().coerceAtLeast(0.0),
+            savingsCurrent = p.getFloat(KEY_FIN_SAVINGS_CURRENT, 0f).toDouble().coerceAtLeast(0.0)
+        )
+    }
+
+    fun addExpense(context: Context, title: String, amount: Double, category: String = "General"): ExpenseEntry? {
+        if (!amount.isFinite() || amount <= 0.0) return null
+        val entry = ExpenseEntry(
+            id = java.util.UUID.randomUUID().toString(),
+            title = title.trim().ifBlank { "Expense" }.take(48),
+            amount = amount,
+            category = category.trim().ifBlank { "General" }.take(24),
+            timestampMs = System.currentTimeMillis()
+        )
+        val all = getFinanceSnapshot(context).expenses + entry
+        saveExpenses(context, all.takeLast(300))
+        return entry
+    }
+
+    fun deleteExpense(context: Context, id: String): Boolean {
+        val all = getFinanceSnapshot(context).expenses
+        val next = all.filterNot { it.id == id }
+        if (next.size == all.size) return false
+        saveExpenses(context, next)
+        return true
+    }
+
+    private fun saveExpenses(context: Context, expenses: List<ExpenseEntry>) {
+        val arr = JSONArray()
+        expenses.forEach { e ->
+            arr.put(
+                JSONObject()
+                    .put("id", e.id)
+                    .put("title", e.title)
+                    .put("amount", e.amount)
+                    .put("category", e.category)
+                    .put("timestampMs", e.timestampMs)
+            )
+        }
+        prefs(context).edit().putString(KEY_FIN_EXPENSES_JSON, arr.toString()).apply()
+        bumpVersion()
+    }
+
+    fun setBudget(context: Context, monthlyBudget: Double) {
+        prefs(context).edit().putFloat(KEY_FIN_BUDGET, monthlyBudget.coerceAtLeast(0.0).toFloat()).apply()
+        bumpVersion()
+    }
+
+    fun setSavingsTarget(context: Context, target: Double) {
+        prefs(context).edit().putFloat(KEY_FIN_SAVINGS_TARGET, target.coerceAtLeast(0.0).toFloat()).apply()
+        bumpVersion()
+    }
+
+    fun setSavingsCurrent(context: Context, current: Double) {
+        prefs(context).edit().putFloat(KEY_FIN_SAVINGS_CURRENT, current.coerceAtLeast(0.0).toFloat()).apply()
+        bumpVersion()
+    }
+
+    // ---- Birthday / anniversary countdown ----
+    fun getBirthdayTarget(context: Context): BirthdayTarget {
+        val p = prefs(context)
+        return BirthdayTarget(
+            title = p.getString(KEY_BIRTHDAY_TITLE, "") ?: "",
+            dayOfMonth = p.getInt(KEY_BIRTHDAY_DAY, 0),
+            month = p.getInt(KEY_BIRTHDAY_MONTH, 0),
+            year = p.getInt(KEY_BIRTHDAY_YEAR, 0)
+        )
+    }
+
+    fun setBirthdayTarget(context: Context, title: String, dayOfMonth: Int, month: Int, year: Int = 0) {
+        prefs(context).edit()
+            .putString(KEY_BIRTHDAY_TITLE, title.trim().take(32))
+            .putInt(KEY_BIRTHDAY_DAY, dayOfMonth)
+            .putInt(KEY_BIRTHDAY_MONTH, month)
+            .putInt(KEY_BIRTHDAY_YEAR, year)
+            .apply()
+        bumpVersion()
+    }
+
+    fun clearBirthdayTarget(context: Context) {
+        prefs(context).edit()
+            .remove(KEY_BIRTHDAY_TITLE)
+            .remove(KEY_BIRTHDAY_DAY)
+            .remove(KEY_BIRTHDAY_MONTH)
+            .remove(KEY_BIRTHDAY_YEAR)
+            .apply()
+        bumpVersion()
+    }
+
+    // ---- Torch state (real torch toggled via CameraManager) ----
+    fun getTorchOn(context: Context): Boolean = prefs(context).getBoolean(KEY_TORCH_ON, false)
+
+    fun setTorchOn(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(KEY_TORCH_ON, on).apply()
         bumpVersion()
     }
 

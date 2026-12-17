@@ -1942,6 +1942,126 @@ object WidgetCatalogRepository {
                 )
             )
         )
+        add(
+            WidgetItem(
+                id = "fin_budget_ring",
+                title = "Budget Ring",
+                category = WidgetCategory.LIFESTYLE,
+                description = "Monthly budget ring with the real amount spent this month.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("finance", "budget", "ring", "spending", "money"),
+                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.CRYSTAL, tintIndex = 3, cornerRadiusDp = 28)
+            )
+        )
+        add(
+            WidgetItem(
+                id = "fin_spend_bar",
+                title = "Monthly Spend",
+                category = WidgetCategory.LIFESTYLE,
+                description = "Wide bar tile with real spending this month against your budget.",
+                sizeType = WidgetSizeType.WIDE_4x1,
+                isNewRelease = true,
+                tags = listOf("finance", "spend", "bar", "monthly", "money"),
+                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.CRYSTAL, tintIndex = 3, cornerRadiusDp = 28)
+            )
+        )
+        add(
+            WidgetItem(
+                id = "fin_savings_target",
+                title = "Savings Target",
+                category = WidgetCategory.LIFESTYLE,
+                description = "Savings goal progress with saved and target amounts.",
+                sizeType = WidgetSizeType.MEDIUM_4x2,
+                isNewRelease = true,
+                tags = listOf("finance", "savings", "goal", "progress", "money"),
+                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.CRYSTAL, tintIndex = 3, cornerRadiusDp = 28)
+            )
+        )
+        add(
+            WidgetItem(
+                id = "fin_quick_add",
+                title = "Quick Add Expense",
+                category = WidgetCategory.LIFESTYLE,
+                description = "One-tap shortcut that opens the add-expense form in the app.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("finance", "expense", "quick", "add", "shortcut"),
+                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.CRYSTAL, tintIndex = 3, cornerRadiusDp = 28)
+            )
+        )
+        add(
+            WidgetItem(
+                id = "health_water_ring",
+                title = "Water Intake",
+                category = WidgetCategory.LIFESTYLE,
+                description = "Hydration ring with a real + button to log a glass of water.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("health", "water", "hydration", "ring", "plus"),
+                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.CRYSTAL, tintIndex = 4, cornerRadiusDp = 28)
+            )
+        )
+        add(
+            WidgetItem(
+                id = "health_activity_summary",
+                title = "Activity Summary",
+                category = WidgetCategory.LIFESTYLE,
+                description = "Steps and hydration summary built from real activity data.",
+                sizeType = WidgetSizeType.MEDIUM_4x2,
+                isNewRelease = true,
+                tags = listOf("health", "activity", "steps", "water", "summary"),
+                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.CRYSTAL, tintIndex = 4, cornerRadiusDp = 28)
+            )
+        )
+        add(
+            WidgetItem(
+                id = "util_calculator",
+                title = "Calculator Shortcut",
+                category = WidgetCategory.LIFESTYLE,
+                description = "Opens the built-in calculator directly from the home screen.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("utility", "calculator", "math", "shortcut"),
+                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.CRYSTAL, tintIndex = 0, cornerRadiusDp = 28)
+            )
+        )
+        add(
+            WidgetItem(
+                id = "util_qr_scanner",
+                title = "QR Scanner Shortcut",
+                category = WidgetCategory.LIFESTYLE,
+                description = "Opens the app scanner screen to scan QR and barcode codes.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("utility", "qr", "barcode", "scanner", "shortcut"),
+                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.CRYSTAL, tintIndex = 0, cornerRadiusDp = 28)
+            )
+        )
+        add(
+            WidgetItem(
+                id = "util_torch",
+                title = "Torch Toggle",
+                category = WidgetCategory.LIFESTYLE,
+                description = "Toggles the device torch on and off with one tap.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("utility", "torch", "flashlight", "toggle", "light"),
+                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.NEON_EDGE, tintIndex = 0, secondaryTintIndex = 2),
+            )
+        )
+        add(
+            WidgetItem(
+                id = "util_birthday_countdown",
+                title = "Birthday Countdown",
+                category = WidgetCategory.LIFESTYLE,
+                description = "Countdown in days to your birthday or anniversary date.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("utility", "birthday", "anniversary", "countdown", "date"),
+                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.CRYSTAL, tintIndex = 5, cornerRadiusDp = 28)
+            )
+        )
     }
 
     fun findById(id: String): WidgetItem? = allWidgets.find { it.id == id }

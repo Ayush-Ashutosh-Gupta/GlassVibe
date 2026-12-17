@@ -4,8 +4,11 @@ import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.os.SystemClock
+import android.widget.Toast
 import android.view.KeyEvent
 import com.aagstudios.glassvibe.live.GlassVibeLiveManager
 import com.aagstudios.glassvibe.repository.GameProgressRepository
@@ -58,6 +61,18 @@ class GlassWidgetActionReceiver : BroadcastReceiver() {
             ACTION_WATER_SUB -> {
                 UserPreferencesRepository.addWaterMl(context, -250)
                 refreshSharedStateTargets(context, appWidgetId)
+            }
+            ACTION_TORCH_TOGGLE -> {
+                val wantOn = !UserPreferencesRepository.getTorchOn(context)
+                val result = setTorchState(context, wantOn)
+                if (result == TorchResult.OK) {
+                    UserPreferencesRepository.setTorchOn(context, wantOn)
+                    refreshSharedStateTargets(context, appWidgetId)
+                } else if (result == TorchResult.UNSUPPORTED) {
+                    runCatching {
+                        Toast.makeText(context, "Torch is not available on this device", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
             ACTION_LIQUID_LEVEL_UP, ACTION_LIQUID_LEVEL_DOWN -> {
                 val delta = if (action == ACTION_LIQUID_LEVEL_UP) 0.12f else -0.12f
@@ -352,6 +367,31 @@ class GlassWidgetActionReceiver : BroadcastReceiver() {
         WidgetMotionService.ensureRunning(context)
     }
 
+    private enum class TorchResult { OK, UNSUPPORTED, FAILED }
+
+    private fun setTorchState(context: Context, on: Boolean): TorchResult {
+        return runCatching {
+            val manager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
+                ?: return TorchResult.UNSUPPORTED
+            val ids = manager.cameraIdList
+            var target: String? = null
+            var backWithFlash: String? = null
+            for (id in ids) {
+                val chars = manager.getCameraCharacteristics(id)
+                val hasFlash = chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                if (!hasFlash) continue
+                if (target == null) target = id
+                if (chars.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK) {
+                    backWithFlash = id
+                    break
+                }
+            }
+            val cameraId = backWithFlash ?: target ?: return TorchResult.UNSUPPORTED
+            manager.setTorchMode(cameraId, on)
+            TorchResult.OK
+        }.getOrElse { if (it is SecurityException) TorchResult.FAILED else TorchResult.FAILED }
+    }
+
     private fun refreshSharedStateTargets(context: Context, appWidgetId: Int) {
         refreshTarget(context, appWidgetId)
         if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
@@ -379,6 +419,7 @@ class GlassWidgetActionReceiver : BroadcastReceiver() {
         const val ACTION_STOPWATCH_RESET = "com.aagstudios.glassvibe.widgets.ACTION_STOPWATCH_RESET"
         const val ACTION_POMODORO_TOGGLE = "com.aagstudios.glassvibe.widgets.ACTION_POMODORO_TOGGLE"
         const val ACTION_POMODORO_RESET = "com.aagstudios.glassvibe.widgets.ACTION_POMODORO_RESET"
+        const val ACTION_TORCH_TOGGLE = "com.aagstudios.glassvibe.widgets.ACTION_TORCH_TOGGLE"
         const val ACTION_TOGGLE_REMINDER = "com.aagstudios.glassvibe.widgets.ACTION_TOGGLE_REMINDER"
         const val ACTION_MEDIA_PREV = "com.aagstudios.glassvibe.widgets.ACTION_MEDIA_PREV"
         const val ACTION_MEDIA_PLAY_PAUSE = "com.aagstudios.glassvibe.widgets.ACTION_MEDIA_PLAY_PAUSE"
