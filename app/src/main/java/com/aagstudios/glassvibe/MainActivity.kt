@@ -114,6 +114,7 @@ import com.aagstudios.glassvibe.ui.screens.InstalledWidgetsModalSheet
 import com.aagstudios.glassvibe.ui.screens.PinDialogState
 import com.aagstudios.glassvibe.ui.screens.PinStatusAlertDialog
 import com.aagstudios.glassvibe.ui.screens.ProfileScreen
+import com.aagstudios.glassvibe.ui.screens.QuickToolsScreen
 import com.aagstudios.glassvibe.ui.screens.StudioScreen
 import com.aagstudios.glassvibe.ui.screens.ThemeStudioScreen
 import com.aagstudios.glassvibe.ui.screens.WidgetsLibraryScreen
@@ -143,6 +144,7 @@ sealed class AppOverlayDestination {
     data object LiquidLab : AppOverlayDestination()
     data object ThemeStudio : AppOverlayDestination()
     data object Ambient : AppOverlayDestination()
+    data class QuickTools(val tool: String) : AppOverlayDestination()
     data object AiRemix : AppOverlayDestination()
     data class ActiveGame(val game: GameDefinition) : AppOverlayDestination()
 }
@@ -169,6 +171,7 @@ private val OverlayDestinationSaver: Saver<androidx.compose.runtime.MutableState
             is AppOverlayDestination.LiquidLab -> listOf("liquidLab")
             is AppOverlayDestination.ThemeStudio -> listOf("themeStudio")
             is AppOverlayDestination.Ambient -> listOf("ambient")
+            is AppOverlayDestination.QuickTools -> listOf("quick", dest.tool)
             is AppOverlayDestination.AiRemix -> listOf("aiRemix")
             is AppOverlayDestination.ActiveGame -> listOf("game", dest.game.id)
         }
@@ -179,6 +182,7 @@ private val OverlayDestinationSaver: Saver<androidx.compose.runtime.MutableState
                 "liquidLab" -> AppOverlayDestination.LiquidLab
                 "themeStudio" -> AppOverlayDestination.ThemeStudio
                 "ambient" -> AppOverlayDestination.Ambient
+                "quick" -> AppOverlayDestination.QuickTools(saved.getOrElse(1) { "calculator" })
                 "aiRemix" -> AppOverlayDestination.AiRemix
                 "game" -> {
                     val gid: String = saved.getOrElse(1) { "" }
@@ -197,6 +201,7 @@ class MainActivity : ComponentActivity() {
     private var deepLinkWidgetId by mutableStateOf<String?>(null)
     private var deepLinkGameId by mutableStateOf<String?>(null)
     private var deepLinkOpenAmbient by mutableStateOf(false)
+    private var deepLinkQuickTool by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -251,11 +256,13 @@ class MainActivity : ComponentActivity() {
                         initialOpenWidgetId = deepLinkWidgetId,
                         initialOpenGameId = deepLinkGameId,
                         initialOpenAmbient = deepLinkOpenAmbient,
+                        initialOpenQuickTool = deepLinkQuickTool,
                         onClearDeepLink = {
                             deepLinkAppWidgetId = null
                             deepLinkWidgetId = null
                             deepLinkGameId = null
                             deepLinkOpenAmbient = false
+                            deepLinkQuickTool = null
                         }
                     )
                 }
@@ -272,6 +279,10 @@ class MainActivity : ComponentActivity() {
         if (intent == null) return
         if (intent.getBooleanExtra(GlassVibeLiveActionReceiver.EXTRA_OPEN_AMBIENT, false)) {
             deepLinkOpenAmbient = true
+        }
+        val quickTool = intent.getStringExtra(BaseGlassWidgetProvider.EXTRA_OPEN_QUICK_TOOL)
+        if (!quickTool.isNullOrBlank()) {
+            deepLinkQuickTool = quickTool
         }
         val gameId = intent.getStringExtra(BaseGlassWidgetProvider.EXTRA_OPEN_GAME_ID)
         if (!gameId.isNullOrBlank()) {
@@ -298,6 +309,7 @@ fun GlassVibeApp(
     initialOpenWidgetId: String? = null,
     initialOpenGameId: String? = null,
     initialOpenAmbient: Boolean = false,
+    initialOpenQuickTool: String? = null,
     onClearDeepLink: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -469,6 +481,7 @@ fun GlassVibeApp(
         is AppOverlayDestination.LiquidLab -> true
         is AppOverlayDestination.ThemeStudio -> false
         is AppOverlayDestination.Ambient -> false
+        is AppOverlayDestination.QuickTools -> false
         is AppOverlayDestination.AiRemix -> false
         is AppOverlayDestination.ActiveGame -> overlay.game.usesSensors
         else -> {
@@ -503,9 +516,12 @@ fun GlassVibeApp(
     }
 
     // Deep-link handling for Ambient, home-screen game launchers, and widget instances
-    LaunchedEffect(initialOpenAmbient, initialOpenGameId, initialOpenAppWidgetId, initialOpenWidgetId) {
+    LaunchedEffect(initialOpenAmbient, initialOpenQuickTool, initialOpenGameId, initialOpenAppWidgetId, initialOpenWidgetId) {
         if (initialOpenAmbient) {
             overlayDestination = AppOverlayDestination.Ambient
+            onClearDeepLink()
+        } else if (!initialOpenQuickTool.isNullOrBlank()) {
+            overlayDestination = AppOverlayDestination.QuickTools(initialOpenQuickTool)
             onClearDeepLink()
         } else if (!initialOpenGameId.isNullOrBlank()) {
             GameRegistry.findById(initialOpenGameId)?.let { targetGame ->
@@ -702,6 +718,13 @@ fun GlassVibeApp(
             AmbientScreen(
                 liveSystemData = liveSystemData,
                 onExit = { overlayDestination = AppOverlayDestination.None }
+            )
+        }
+
+        is AppOverlayDestination.QuickTools -> {
+            QuickToolsScreen(
+                initialTool = overlay.tool,
+                onBack = { overlayDestination = AppOverlayDestination.None }
             )
         }
 

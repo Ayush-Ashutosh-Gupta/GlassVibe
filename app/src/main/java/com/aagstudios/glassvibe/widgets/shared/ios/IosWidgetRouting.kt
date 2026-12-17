@@ -106,9 +106,29 @@ object IosWidgetRouting {
         "focus_session"
     )
 
+    val FINANCE_IDS: Set<String> = setOf(
+        "fin_budget_ring",
+        "fin_spend_bar",
+        "fin_savings_target",
+        "fin_quick_add"
+    )
+
+    val HEALTH_IDS: Set<String> = setOf(
+        "health_water_ring",
+        "health_activity_summary"
+    )
+
+    val UTILITY_IDS: Set<String> = setOf(
+        "util_calculator",
+        "util_qr_scanner",
+        "util_torch",
+        "util_birthday_countdown"
+    )
+
     val ALL_IDS: Set<String> =
         CLOCK_IDS + DATE_IDS + CALENDAR_IDS + PRODUCTIVITY_IDS + WEATHER_IDS + BATTERY_IDS + SYSTEM_IDS +
-            VITALS_IDS + MUSIC_IDS + TIMER_IDS + STOPWATCH_IDS + FOCUS_IDS
+            VITALS_IDS + MUSIC_IDS + TIMER_IDS + STOPWATCH_IDS + FOCUS_IDS +
+            FINANCE_IDS + HEALTH_IDS + UTILITY_IDS
 
     fun isKitWidget(widgetId: String?): Boolean = widgetId != null && widgetId in ALL_IDS
 
@@ -137,6 +157,12 @@ object IosWidgetRouting {
     fun isStopwatch(widgetId: String?): Boolean = widgetId != null && widgetId in STOPWATCH_IDS
 
     fun isFocus(widgetId: String?): Boolean = widgetId != null && widgetId in FOCUS_IDS
+
+    fun isFinance(widgetId: String?): Boolean = widgetId != null && widgetId in FINANCE_IDS
+
+    fun isHealth(widgetId: String?): Boolean = widgetId != null && widgetId in HEALTH_IDS
+
+    fun isUtility(widgetId: String?): Boolean = widgetId != null && widgetId in UTILITY_IDS
 
     /**
      * Kit widgets always render as one full composite bitmap on the home screen, so the

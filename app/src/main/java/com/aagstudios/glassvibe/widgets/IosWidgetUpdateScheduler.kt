@@ -47,9 +47,15 @@ object IosWidgetUpdateScheduler {
         if (IosWidgetRouting.isWeather(widgetId)) return Cadence.HALF_HOUR
         if (widgetId == "clock_analog_glass") return Cadence.SECONDS_1
         if (widgetId == "clock_countdown" || widgetId == "prod_countdown_event" ||
-            widgetId == "cal_today_card" || widgetId == "cal_week_strip" || widgetId == "cal_month_grid"
+            widgetId == "cal_today_card" || widgetId == "cal_week_strip" || widgetId == "cal_month_grid" ||
+            widgetId == "util_birthday_countdown"
         ) {
             return Cadence.MIDNIGHT
+        }
+        if (IosWidgetRouting.isFinance(widgetId) || IosWidgetRouting.isHealth(widgetId) ||
+            IosWidgetRouting.isUtility(widgetId)
+        ) {
+            return Cadence.QUARTER_HOUR
         }
         if (widgetId == "prod_todo" || widgetId == "prod_next_task" ||
             widgetId == "prod_quick_notes" || widgetId == "prod_note_card" || widgetId == "prod_pinned_note"

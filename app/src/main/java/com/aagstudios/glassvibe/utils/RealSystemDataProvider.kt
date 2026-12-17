@@ -14,6 +14,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.ConnectivityManager
@@ -41,7 +43,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.aagstudios.glassvibe.model.BirthdayTarget
 import com.aagstudios.glassvibe.model.CountdownTimerState
+import com.aagstudios.glassvibe.model.FinanceSnapshot
 import com.aagstudios.glassvibe.model.InstalledAppShortcut
 import com.aagstudios.glassvibe.model.ProductivitySnapshot
 import com.aagstudios.glassvibe.model.RealCryptoInfo
@@ -175,7 +179,11 @@ data class RealSystemDataState(
     val stopwatch: StopwatchState = StopwatchState(),
     val weather: RealWeatherInfo = RealWeatherInfo(),
     val crypto: RealCryptoInfo = RealCryptoInfo(),
-    val productivity: ProductivitySnapshot = ProductivitySnapshot()
+    val productivity: ProductivitySnapshot = ProductivitySnapshot(),
+    val finance: FinanceSnapshot = FinanceSnapshot(),
+    val birthday: BirthdayTarget = BirthdayTarget(),
+    val torchOn: Boolean = false,
+    val torchSupported: Boolean = false
 )
 
 object RealSystemDataProvider {
@@ -830,8 +838,31 @@ object RealSystemDataProvider {
             stopwatch = UserPreferencesRepository.getStopwatchState(context),
             weather = UserPreferencesRepository.getCachedWeather(context),
             crypto = UserPreferencesRepository.getCachedCrypto(context),
-            productivity = UserPreferencesRepository.getProductivitySnapshot(context, hasAct)
+            productivity = UserPreferencesRepository.getProductivitySnapshot(context, hasAct),
+            finance = UserPreferencesRepository.getFinanceSnapshot(context),
+            birthday = UserPreferencesRepository.getBirthdayTarget(context),
+            torchOn = UserPreferencesRepository.getTorchOn(context),
+            torchSupported = isTorchSupported(context)
         )
+    }
+
+    /** True only when the device really exposes a camera flash unit. */
+    fun isTorchSupported(context: Context): Boolean {
+        return try {
+            val appCtx = context.applicationContext ?: context
+            if (!appCtx.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)) return false
+            val cm = appCtx.getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return false
+            val ids = cm.cameraIdList
+            ids.any { id ->
+                val ch = cm.getCameraCharacteristics(id)
+                ch.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true &&
+                    ch.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+            } || ids.any { id ->
+                cm.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            }
+        } catch (_: Throwable) {
+            false
+        }
     }
 }
 
@@ -902,7 +933,11 @@ fun rememberLiveSystemData(): State<RealSystemDataState> {
                         productivity = UserPreferencesRepository.getProductivitySnapshot(
                             context,
                             RealSystemDataProvider.hasActivityRecognitionPermission(context)
-                        )
+                        ),
+                        finance = UserPreferencesRepository.getFinanceSnapshot(context),
+                        birthday = UserPreferencesRepository.getBirthdayTarget(context),
+                        torchOn = UserPreferencesRepository.getTorchOn(context),
+                        torchSupported = RealSystemDataProvider.isTorchSupported(context)
                     )
                 }
                 handler.postDelayed(this, 1000L)

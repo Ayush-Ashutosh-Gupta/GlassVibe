@@ -45,6 +45,9 @@ object IosWidgetDrawer {
             IosWidgetRouting.isMusic(id) -> IosMediaWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isTimer(id) || IosWidgetRouting.isStopwatch(id) || IosWidgetRouting.isFocus(id) ->
                 IosTimeWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isFinance(id) -> IosFinanceWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isHealth(id) -> IosHealthWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isUtility(id) -> IosUtilityWidgets.draw(canvas, frame, id, customization, sysData)
             else -> Unit
         }
         IosKit.drawCredit(canvas, width.toFloat(), height.toFloat(), tokens)
@@ -61,6 +64,7 @@ object IosWidgetDrawer {
         "timer_digits",
         "stopwatch_digits",
         "focus_session",
-        "prod_focus_timer"
+        "prod_focus_timer",
+        "health_water_ring"
     )
 }

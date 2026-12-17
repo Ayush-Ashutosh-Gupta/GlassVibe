@@ -296,5 +296,6 @@ abstract class BaseGlassWidgetProvider(
         const val EXTRA_OPEN_APP_WIDGET_ID = "open_app_widget_id"
         const val EXTRA_OPEN_WIDGET_ID = "open_widget_id"
         const val EXTRA_OPEN_GAME_ID = "open_game_id"
+        const val EXTRA_OPEN_QUICK_TOOL = "open_quick_tool"
     }
 }

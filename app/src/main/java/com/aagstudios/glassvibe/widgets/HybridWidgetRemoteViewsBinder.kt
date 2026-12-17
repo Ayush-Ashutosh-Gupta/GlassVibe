@@ -117,6 +117,14 @@ object HybridWidgetRemoteViewsBinder {
                 buildActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_MEDIA_PLAY_PAUSE, slot = 17)
             IosWidgetRouting.isKitWidget(widget.id) && (widget.id == "music_playlist_shortcut" || widget.id == "music_app_launch") ->
                 buildMusicAppPendingIntent(context, appWidgetId, openPending)
+            IosWidgetRouting.isKitWidget(widget.id) && widget.id == "util_torch" ->
+                buildActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_TORCH_TOGGLE, slot = 51)
+            IosWidgetRouting.isKitWidget(widget.id) && widget.id == "fin_quick_add" ->
+                buildQuickToolPendingIntent(context, appWidgetId, "expense", openPending)
+            IosWidgetRouting.isKitWidget(widget.id) && widget.id == "util_calculator" ->
+                buildQuickToolPendingIntent(context, appWidgetId, "calculator", openPending)
+            IosWidgetRouting.isKitWidget(widget.id) && widget.id == "util_qr_scanner" ->
+                buildQuickToolPendingIntent(context, appWidgetId, "scan", openPending)
             widget.category == WidgetCategory.GAMES && widget.gameId != null && !cap.hasInteractiveRemoteControls ->
                 buildLaunchGamePendingIntent(context, appWidgetId, widget.gameId)
             isLiquidWidget -> sloshPending
@@ -125,7 +133,7 @@ object HybridWidgetRemoteViewsBinder {
         views.setOnClickPendingIntent(R.id.widget_root, rootPending)
 
         if (widget.category == WidgetCategory.MUSIC || widget.category == WidgetCategory.CLOCKS ||
-            widget.category == WidgetCategory.CALENDAR
+            widget.category == WidgetCategory.CALENDAR || IosWidgetDrawer.hasOverlayControls(widget.id)
         ) {
             bindKitOverlayControls(context, views, appWidgetId, widget, sysData, tokens)
         }
@@ -1824,8 +1832,39 @@ object HybridWidgetRemoteViewsBinder {
                 )
                 setButton(R.id.widget_kit_btn_right, null)
             }
+            "health_water_ring" -> {
+                setButton(R.id.widget_kit_btn_left, null)
+                setButton(
+                    R.id.widget_kit_btn_center,
+                    Btn("+", action(GlassWidgetActionReceiver.ACTION_WATER_ADD, 50))
+                )
+                setButton(R.id.widget_kit_btn_right, null)
+            }
             else -> views.setViewVisibility(R.id.widget_kit_controls, View.GONE)
         }
+    }
+
+    private fun buildQuickToolPendingIntent(
+        context: Context,
+        appWidgetId: Int,
+        tool: String,
+        fallback: PendingIntent
+    ): PendingIntent {
+        return runCatching {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                action = "com.aagstudios.glassvibe.action.OPEN_QUICK_TOOL"
+                data = Uri.parse("glassvibe://widget/$appWidgetId/quick/$tool")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(BaseGlassWidgetProvider.EXTRA_OPEN_APP_WIDGET_ID, appWidgetId)
+                putExtra(BaseGlassWidgetProvider.EXTRA_OPEN_QUICK_TOOL, tool)
+            }
+            PendingIntent.getActivity(
+                context,
+                appWidgetId * 100 + 20,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }.getOrDefault(fallback)
     }
 
     private fun buildCalendarOpenPendingIntent(
