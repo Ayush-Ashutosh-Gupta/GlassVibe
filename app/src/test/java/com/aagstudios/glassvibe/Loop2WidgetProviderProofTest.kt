@@ -98,7 +98,7 @@ class Loop2WidgetProviderProofTest {
         (size.targetCols * factor) to (size.targetRows * 85)
 
     @Test
-    fun `every one of 116 widgets renders real data in preview mode and home mode and preview matches home`() {
+    fun `every one of 139 widgets renders real data in preview mode and home mode and preview matches home`() {
         val sys = RealSystemDataProvider.snapshotAll(context)
         val widgets = WidgetCatalogRepository.allWidgets
         assertEquals(139, widgets.size)
@@ -121,11 +121,8 @@ class Loop2WidgetProviderProofTest {
                 assertTrue("home empty ${widget.id}", home.width > 0 && home.height > 0)
                 assertEquals("preview size must equal home size ${widget.id}", preview.width, home.width)
                 assertEquals("preview height must equal home height ${widget.id}", preview.height, home.height)
-                // Same drawer draws both, except native-interactive modes intentionally
-                // skip some text/buttons (e.g. pomodoro). So: same size, and home must not be
-                // blank OR fully-equal is not required. Real blank check = sampled opaque content.
-                assertTrue("preview fingerprint must equal home fingerprint ${widget.id} (strict modes equal, pomodoro-type widgets differ by design)",
-                    fingerprint(preview) == fingerprint(home) || widget.id in setOf("prod_pomodoro", "prod_focus_timer"))
+                assertEquals("preview fingerprint must equal home fingerprint ${widget.id}",
+                    fingerprint(preview), fingerprint(home))
                 assertTrue("widget ${widget.id} home content blank (${countOpaque(home)} opaque px)",
                     countOpaque(home) > 4)
                 // Background layer must also render and differ from a different widget in most cases.
@@ -248,7 +245,9 @@ class Loop2WidgetProviderProofTest {
                 // Robolectric returns the compiled int (0x3); accept int or named form.
                 assertTrue("$name resizeMode=${attrs["resizeMode"]}",
                     attrs["resizeMode"] in setOf("horizontal|vertical", "3", "0x3"))
-                if (name == "GlassIconsWidgetProvider") {
+                if (name == "GlassGamesWidgetProvider") {
+                    assertEquals("$name turn-based widget must not schedule periodic updates", "0", attrs["updatePeriodMillis"])
+                } else if (name == "GlassIconsWidgetProvider") {
                     assertTrue("$name updatePeriodMillis=${attrs["updatePeriodMillis"]}",
                         attrs["updatePeriodMillis"] in setOf("0", "1800000"))
                 } else {

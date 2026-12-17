@@ -302,7 +302,7 @@ class IosKitWidgetPhase7Test {
 
     @Test
     fun routingCatalogProviderAndZeroTicking() {
-        assertEquals(100, IosWidgetRouting.ALL_IDS.size)
+        assertEquals(139, IosWidgetRouting.ALL_IDS.size)
         val id = GlassIconsWidgetProvider.WIDGET_ID
         assertTrue(id in IosWidgetRouting.ALL_IDS)
         assertTrue(IosWidgetRouting.isShortcut(id))

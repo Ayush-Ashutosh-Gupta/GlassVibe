@@ -81,7 +81,7 @@ class IosKitWidgetPhase6Test {
         assertEquals(expectedGames, games)
         assertEquals(22, IosGameEngine.GAME_KEY_BY_WIDGET.size)
         assertEquals(games, IosGameEngine.GAME_KEY_BY_WIDGET.keys)
-        assertEquals(100, IosWidgetRouting.ALL_IDS.size)
+        assertEquals(139, IosWidgetRouting.ALL_IDS.size)
         assertTrue(IosWidgetRouting.ALL_IDS.containsAll(games))
 
         val widgetById = WidgetCatalogRepository.allWidgets.associateBy { it.id }

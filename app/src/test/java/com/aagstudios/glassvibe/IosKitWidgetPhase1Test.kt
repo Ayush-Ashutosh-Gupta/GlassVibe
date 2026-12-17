@@ -80,24 +80,32 @@ class IosKitWidgetPhase1Test {
         val phase2 = IosWidgetRouting.BATTERY_IDS + IosWidgetRouting.SYSTEM_IDS + IosWidgetRouting.VITALS_IDS
         assertEquals(16, phase2.size)
         val phase3 = IosWidgetRouting.CALENDAR_IDS + IosWidgetRouting.PRODUCTIVITY_IDS
-        assertEquals(12, phase3.size)
+        assertEquals(17, phase3.size)
         val phase4 = IosWidgetRouting.MUSIC_IDS + IosWidgetRouting.TIMER_IDS +
             IosWidgetRouting.STOPWATCH_IDS + IosWidgetRouting.FOCUS_IDS
-        assertEquals(15, phase4.size)
+        assertEquals(16, phase4.size)
         val phase5 = IosWidgetRouting.FINANCE_IDS + IosWidgetRouting.HEALTH_IDS + IosWidgetRouting.UTILITY_IDS
         assertEquals(10, phase5.size)
         val phase6 = IosWidgetRouting.GAME_IDS
         assertEquals(22, phase6.size)
+        val phase8 = IosWidgetRouting.LIQUID_IDS + IosWidgetRouting.LIFESTYLE_IDS + IosWidgetRouting.DECORATIVE_IDS
+        assertEquals(34, phase8.size)
+        assertTrue(IosWidgetRouting.LIQUID_IDS.size == 10)
+        assertTrue(IosWidgetRouting.LIFESTYLE_IDS.size == 14)
+        assertTrue(IosWidgetRouting.DECORATIVE_IDS.size == 10)
         val phase7 = IosWidgetRouting.SHORTCUT_IDS
         assertEquals(1, phase7.size)
-        assertEquals(all.toSet() + phase2 + phase3 + phase4 + phase5 + phase6 + phase7, IosWidgetRouting.ALL_IDS)
-        assertEquals(100, IosWidgetRouting.ALL_IDS.size)
+        val union = all.toSet() + phase2 + phase3 + phase4 + phase5 + phase6 + phase7 + phase8
+        assertEquals("ALL_IDS must equal the union of every phase set", union, IosWidgetRouting.ALL_IDS)
+        val catalogIds = WidgetCatalogRepository.allWidgets.map { it.id }.toSet()
+        assertEquals("Every catalog widget must route to the kit", catalogIds, IosWidgetRouting.ALL_IDS)
+        assertEquals(139, IosWidgetRouting.ALL_IDS.size)
         for (id in all) {
             assertTrue("$id missing from catalog", WidgetCatalogRepository.allWidgets.any { it.id == id })
             assertTrue("$id must force full canvas", IosWidgetRouting.forceFullCanvas(id))
         }
-        assertFalse(IosWidgetRouting.isKitWidget("prod_pomodoro"))
-        assertFalse(IosWidgetRouting.forceFullCanvas("prod_pomodoro"))
+        assertTrue(IosWidgetRouting.isKitWidget("prod_pomodoro"))
+        assertTrue(IosWidgetRouting.forceFullCanvas("prod_pomodoro"))
     }
 
     @Test
@@ -216,7 +224,14 @@ class IosKitWidgetPhase1Test {
             if (id in setOf("clock_analog_glass", "clock_countdown", "prod_countdown_event")) continue
             assertEquals("$id cadence", IosWidgetUpdateScheduler.Cadence.MINUTE, IosWidgetUpdateScheduler.cadenceFor(id))
         }
-        assertNull(IosWidgetUpdateScheduler.cadenceFor("prod_pomodoro"))
+        assertEquals(IosWidgetUpdateScheduler.Cadence.MINUTE, IosWidgetUpdateScheduler.cadenceFor("prod_pomodoro"))
+        assertEquals(IosWidgetUpdateScheduler.Cadence.QUARTER_HOUR, IosWidgetUpdateScheduler.cadenceFor("liquid_mercury_level"))
+        assertEquals(IosWidgetUpdateScheduler.Cadence.MINUTE, IosWidgetUpdateScheduler.cadenceFor("deco_crystal_clock"))
+        assertEquals(IosWidgetUpdateScheduler.Cadence.MIDNIGHT, IosWidgetUpdateScheduler.cadenceFor("deco_aurora_glass"))
+        assertEquals(IosWidgetUpdateScheduler.Cadence.MINUTE, IosWidgetUpdateScheduler.cadenceFor("life_dynamic_bar"))
+        assertEquals(IosWidgetUpdateScheduler.Cadence.QUARTER_HOUR, IosWidgetUpdateScheduler.cadenceFor("life_water_tracker"))
+        assertEquals(IosWidgetUpdateScheduler.Cadence.HALF_HOUR, IosWidgetUpdateScheduler.cadenceFor("life_daily_progress"))
+        assertNull(IosWidgetUpdateScheduler.cadenceFor("game_2048_play"))
         assertNull(IosWidgetUpdateScheduler.cadenceFor("clock"))
     }
 

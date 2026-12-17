@@ -224,7 +224,8 @@ fun ProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 920.dp)
-                .align(Alignment.TopCenter),
+                .align(Alignment.TopCenter)
+                .testTag("profile_list"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topClearance, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -420,7 +421,7 @@ fun ProfileScreen(
                 }
             }
 
-            // 4. Colour Themes & Appearance (Monochrome is the default)
+            // 4. Colour Themes & Appearance (Violet is the default)
             item {
                 GlassSectionHeader(title = "Colour Themes & Appearance")
                 Spacer(modifier = Modifier.height(10.dp))

@@ -56,6 +56,32 @@ class IosFrame(
 object IosKit {
     const val CREDIT_TEXT = "AAG Studios - AAG AI Maniac Builder"
 
+    // Rendering happens on widget worker threads; one scratch paint/rect per thread avoids
+    // allocating a new Paint and RectF for every panel, glow, arc and line.
+    private val scratchPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val scratchRect = ThreadLocal.withInitial { RectF() }
+    private val creditPaint = ThreadLocal.withInitial { TextPaint(Paint.ANTI_ALIAS_FLAG) }
+
+    // Shaders are immutable before draw, so identical geometry+colour reuses the native shader.
+    private data class ShaderKey(
+        val kind: Int,
+        val c1: Int,
+        val c2: Int,
+        val c3: Int,
+        val a: Float,
+        val b: Float,
+        val c: Float,
+        val d: Float
+    )
+
+    private val shaderCache = object : LinkedHashMap<ShaderKey, Shader>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ShaderKey, Shader>?): Boolean = size > 64
+    }
+
+    @Synchronized
+    private fun cachedShader(key: ShaderKey, create: () -> Shader): Shader =
+        shaderCache.getOrPut(key, create)
+
     private val MONTH_NAMES = arrayOf(
         "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December"
@@ -122,13 +148,14 @@ object IosKit {
         val unit = minOf(width, height)
         val hPad = (unit * 0.085f).coerceIn(8f, 26f)
         val vPad = minOf(height * 0.125f, unit * 0.085f).coerceIn(6f, 24f)
-        val p = paint(
-            size = size,
-            color = WidgetVisualTokens.withAlpha(tokens.fgMuted, 128),
-            typeface = tokens.regularTypeface,
-            align = tokens.paintAlign,
-            letterSpacing = 0.015f
-        )
+        val p = creditPaint.get()!!
+        p.reset()
+        p.isAntiAlias = true
+        p.color = WidgetVisualTokens.withAlpha(tokens.fgMuted, 128)
+        p.textSize = size
+        p.typeface = tokens.regularTypeface
+        p.textAlign = tokens.paintAlign
+        p.letterSpacing = 0.015f
         val x = tokens.alignedX(hPad, width - hPad)
         val baseline = height - vPad * 0.62f
         text(canvas, CREDIT_TEXT, x, baseline, (width - hPad * 2f).coerceAtLeast(10f), p)
@@ -148,27 +175,34 @@ object IosKit {
             WidgetVisualTokens.blendColors(tokens.cardInnerSurface, accentTint, 0.22f)
         } else tokens.cardInnerSurface
         val top = WidgetVisualTokens.blendColors(base, Color.WHITE, if (tokens.isDark) 0.14f else 0.42f)
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            if (fillAlpha < 0.999f) alpha = (255f * fillAlpha.coerceIn(0f, 1f)).toInt()
-            shader = LinearGradient(
+        val fill = scratchPaint.get()!!
+        fill.reset()
+        fill.isAntiAlias = true
+        fill.style = Paint.Style.FILL
+        if (fillAlpha < 0.999f) fill.alpha = (255f * fillAlpha.coerceIn(0f, 1f)).toInt()
+        fill.shader = cachedShader(
+            ShaderKey(0, top, base, 0, rect.left, rect.top, 0f, rect.bottom)
+        ) {
+            LinearGradient(
                 rect.left, rect.top, rect.left, rect.bottom,
                 top, base, Shader.TileMode.CLAMP
             )
         }
         IosCornerPath.draw(canvas, rect, radius, fill)
-        val rimStroke = strokeWidth
-        val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            this.strokeWidth = rimStroke
-            shader = LinearGradient(
+        fill.reset()
+        fill.isAntiAlias = true
+        fill.style = Paint.Style.STROKE
+        fill.strokeWidth = strokeWidth
+        val rimColor = WidgetVisualTokens.withAlpha(if (accentTint != null) accentTint else Color.WHITE, if (tokens.isDark) 96 else 190)
+        fill.shader = cachedShader(
+            ShaderKey(1, rimColor, tokens.pillBorder, 0, rect.left, rect.top, rect.right, rect.bottom)
+        ) {
+            LinearGradient(
                 rect.left, rect.top, rect.right, rect.bottom,
-                WidgetVisualTokens.withAlpha(if (accentTint != null) accentTint else Color.WHITE, if (tokens.isDark) 96 else 190),
-                tokens.pillBorder,
-                Shader.TileMode.CLAMP
+                rimColor, tokens.pillBorder, Shader.TileMode.CLAMP
             )
         }
-        IosCornerPath.draw(canvas, rect, radius, rim)
+        IosCornerPath.draw(canvas, rect, radius, fill)
     }
 
     fun defaultPanelRadius(rect: RectF): Float =
@@ -177,9 +211,14 @@ object IosKit {
     /** Soft circular glow / highlight disc used behind hero numbers and icons. */
     fun glowDisc(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Int, alpha: Float = 0.22f) {
         if (radius <= 1f) return
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            shader = android.graphics.RadialGradient(
+        val p = scratchPaint.get()!!
+        p.reset()
+        p.isAntiAlias = true
+        p.style = Paint.Style.FILL
+        p.shader = cachedShader(
+            ShaderKey(2, color, (255f * alpha).toInt().coerceIn(0, 255), 0, cx, cy, radius, 0f)
+        ) {
+            android.graphics.RadialGradient(
                 cx, cy, radius,
                 intArrayOf(
                     WidgetVisualTokens.withAlpha(color, (255f * alpha).toInt().coerceIn(0, 255)),
@@ -231,23 +270,26 @@ object IosKit {
         color: Int
     ) {
         if (radius <= 1f || strokeWidth <= 0.2f || sweep == 0f) return
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            this.strokeWidth = strokeWidth
-            this.color = color
-            strokeCap = Paint.Cap.ROUND
-        }
-        val rect = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+        val p = scratchPaint.get()!!
+        p.reset()
+        p.isAntiAlias = true
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = strokeWidth
+        p.color = color
+        p.strokeCap = Paint.Cap.ROUND
+        val rect = scratchRect.get()!!
+        rect.set(cx - radius, cy - radius, cx + radius, cy + radius)
         canvas.drawArc(rect, start, sweep, false, p)
     }
 
     fun line(canvas: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, color: Int, width: Float) {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = width
-            this.color = color
-            strokeCap = Paint.Cap.ROUND
-        }
+        val p = scratchPaint.get()!!
+        p.reset()
+        p.isAntiAlias = true
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = width
+        p.color = color
+        p.strokeCap = Paint.Cap.ROUND
         canvas.drawLine(x1, y1, x2, y2, p)
     }
 

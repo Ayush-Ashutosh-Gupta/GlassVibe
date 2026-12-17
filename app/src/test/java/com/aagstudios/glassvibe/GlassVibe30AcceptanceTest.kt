@@ -87,9 +87,9 @@ class GlassVibe30AcceptanceTest {
     }
 
     @Test
-    fun `all 105 widgets render cleanly across all 5 size types under RemoteViews pixel cap`() {
+    fun `all 139 widgets render cleanly across all 5 size types under RemoteViews pixel cap`() {
         val widgets = WidgetCatalogRepository.allWidgets
-        assertTrue("Expected at least 105 widgets, got ${widgets.size}", widgets.size >= 105)
+        assertTrue("Expected at least 139 widgets, got ${widgets.size}", widgets.size >= 139)
 
         val sys = RealSystemDataProvider.snapshotAll(context)
         widgets.forEach { widget ->

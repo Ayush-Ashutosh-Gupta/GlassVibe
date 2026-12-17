@@ -98,14 +98,21 @@ object IosGlassIconRenderer {
         }
     }
 
+    private var sampleCacheDensity = -1
+    private var sampleCache: Bitmap? = null
+
     @Synchronized
     fun sampleBitmap(context: Context): Bitmap? {
+        val density = context.resources.displayMetrics.densityDpi
+        sampleCache?.let { if (sampleCacheDensity == density) return it }
         return try {
             val d = ContextCompat.getDrawable(context, R.drawable.ic_glass_icon_sample)
             val bmp = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
             d?.setBounds(0, 0, 144, 144)
             d?.draw(c)
+            sampleCacheDensity = density
+            sampleCache = bmp
             bmp
         } catch (_: Exception) {
             null

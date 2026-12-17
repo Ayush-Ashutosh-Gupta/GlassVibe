@@ -40,6 +40,11 @@ object IosProductivityWidgets {
             "prod_pinned_note" -> drawPinnedNote(canvas, frame, customization, p)
             "prod_reminder_card" -> drawReminderCard(canvas, frame, customization, p)
             "prod_reminder_list" -> drawReminderList(canvas, frame, customization, p)
+            "prod_habits" -> drawHabits(canvas, frame, customization, p)
+            "prod_pomodoro" -> drawPomodoro(canvas, frame, customization, p)
+            "prod_daily_goals" -> drawDailyGoals(canvas, frame, customization, p)
+            "prod_screen_time" -> drawScreenTime(canvas, frame, customization, sysData)
+            "prod_daily_planner" -> drawDailyPlanner(canvas, frame, customization, sysData)
             else -> drawTodo(canvas, frame, customization, p)
         }
     }
@@ -719,6 +724,225 @@ object IosProductivityWidgets {
                     canvas, clock, textX, cy + rect.height() * 0.27f, textW,
                     tp(f, (rect.height() * 0.20f).coerceIn(7f, 13f), tokens.fgSecondary, false, max = 13f)
                 )
+            }
+        }
+    }
+
+    /** Habits checklist: three rows with check state and streak count. */
+    private fun drawHabits(canvas: Canvas, f: IosFrame, c: WidgetCustomization, p: ProductivitySnapshot) {
+        val tokens = f.tokens
+        val rows = p.habits.take(3)
+        val done = rows.count { it.completedToday }
+        header(canvas, f, c, "Habits", tokens.glowTint)
+        headerRight(canvas, f, if (rows.isEmpty()) "" else "$done/${rows.size}", tokens.fgMuted)
+        if (rows.isEmpty()) {
+            emptyMessage(canvas, f, "No habits yet", "Add habits in the app to track streaks", SharedGlyph.SPARKLE)
+            return
+        }
+        val rowsTop = if (c.showHeader) f.top + f.ch * 0.15f else f.top
+        val rowH = ((f.bottom - rowsTop) / 3f).coerceAtLeast(8f)
+        val gap = rowH * 0.09f
+        rows.forEachIndexed { i, h ->
+            val top = rowsTop + rowH * i
+            val rect = RectF(f.left, top + gap * 0.5f, f.right, top + rowH - gap * 0.5f)
+            val isDone = h.completedToday
+            IosKit.panel(
+                canvas, rect, tokens,
+                radius = (rect.height() * 0.26f).coerceIn(6f, 18f),
+                accentTint = if (isDone) tokens.glowTint else null,
+                fillAlpha = if (isDone) 0.55f else 0.90f,
+                strokeWidth = 1f
+            )
+            val cy = rect.centerY()
+            val box = (rect.height() * 0.40f).coerceIn(8f, 24f)
+            val boxCx = rect.left + rect.height() * 0.42f
+            drawCheckbox(canvas, boxCx, cy, box, isDone, tokens)
+            val note = "${h.streakDays.coerceAtLeast(0)}d"
+            val notePaint = tp(
+                f, (rect.height() * 0.24f).coerceIn(7.5f, 15f),
+                if (isDone) tokens.fgMuted else tokens.glowTint, true, Paint.Align.RIGHT, 0.02f, min = 7.5f, max = 15f
+            )
+            val noteW = min(rect.width() * 0.28f, notePaint.measureText(note) + 4f).coerceAtLeast(rect.height() * 0.40f)
+            IosKit.text(canvas, note, rect.right - rect.height() * 0.24f, cy + notePaint.textSize * 0.35f, noteW, notePaint)
+            val textX = boxCx + box * 0.5f + f.unit * 0.035f
+            val textW = (rect.right - rect.height() * 0.24f - noteW - textX - rect.height() * 0.12f).coerceAtLeast(10f)
+            val titlePaint = tp(
+                f, (rect.height() * 0.28f).coerceIn(8.5f, 20f),
+                if (isDone) tokens.fgMuted else tokens.fgPrimary, !isDone, max = 20f
+            )
+            if (isDone) titlePaint.alpha = 190
+            IosKit.text(canvas, h.title.trim().ifEmpty { "Habit" }, textX, cy + titlePaint.textSize * 0.35f, textW, titlePaint)
+        }
+    }
+
+    /** Pomodoro focus timer with countdown ring and today's session count. */
+    private fun drawPomodoro(canvas: Canvas, f: IosFrame, c: WidgetCustomization, p: ProductivitySnapshot) {
+        val tokens = f.tokens
+        val pom = p.pomodoro
+        val sec = IosTimeWidgets.focusRemainingSeconds(pom)
+        val frac = IosTimeWidgets.focusFraction(pom)
+        val label = IosTimeWidgets.focusStateLabel(pom)
+        header(canvas, f, c, "Pomodoro", tokens.glowTint)
+        headerRight(canvas, f, label, if (pom.isRunning) tokens.glowTint else tokens.fgMuted)
+        val ringR = min(f.ch * 0.31f, f.cw * 0.17f).coerceAtLeast(12f)
+        val ringCx = f.right - ringR - f.cw * 0.02f
+        val ringCy = f.top + f.ch * 0.55f
+        val stroke = (ringR * 0.20f).coerceAtLeast(2.4f)
+        IosKit.glowDisc(canvas, ringCx, ringCy, ringR * 1.5f, tokens.glowTint, 0.15f)
+        IosMetricDraw.ring(canvas, ringCx, ringCy, ringR, stroke, frac, tokens, tokens.glowTint)
+        IosKit.glyph(canvas, SharedGlyph.CLOCK, ringCx, ringCy, ringR * 0.36f, tokens)
+        val leftW = (ringCx - ringR - f.left - f.cw * 0.04f).coerceAtLeast(24f)
+        val timeText = IosTimeWidgets.formatCountdown(sec)
+        val timePaint = tp(f, f.ch * 0.34f, tokens.fgPrimary, true, spacing = -0.02f, min = 14f, max = 64f)
+        val timeSize = timePaint.textSize
+        val timeBaseline = f.top + f.ch * 0.50f
+        IosKit.text(canvas, timeText, f.left, timeBaseline, leftW, timePaint)
+        if (c.showSubtitle) {
+            IosKit.text(
+                canvas, "${pom.completedSessionsToday} sessions today", f.left, timeBaseline + timeSize * 0.52f, leftW,
+                tp(f, f.ch * 0.095f, tokens.fgSecondary, false, max = 18f)
+            )
+        }
+        val barTop = (timeBaseline + timeSize * 0.72f).coerceAtMost(f.bottom - f.ch * 0.08f)
+        IosMetricDraw.bar(canvas, RectF(f.left, barTop, f.left + leftW, barTop + (f.ch * 0.055f).coerceIn(3f, 8f)), frac, tokens, tokens.glowTint)
+    }
+
+    /** Daily goals: completion count with a double progress ring. */
+    private fun drawDailyGoals(canvas: Canvas, f: IosFrame, c: WidgetCustomization, p: ProductivitySnapshot) {
+        val tokens = f.tokens
+        val total = p.dailyGoalsTotal.coerceAtLeast(0)
+        val done = p.dailyGoalsCompleted.coerceIn(0, maxOf(total, p.dailyGoalsCompleted)).coerceAtLeast(0)
+        val frac = if (total > 0) (done.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
+        header(canvas, f, c, "Daily Goals", tokens.glowTint)
+        headerRight(canvas, f, "${(frac * 100).toInt()}%", tokens.fgMuted)
+        val ringR = min(f.ch * 0.33f, f.cw * 0.19f).coerceAtLeast(14f)
+        val ringCx = f.cx
+        val ringCy = f.top + f.ch * 0.55f
+        IosKit.glowDisc(canvas, ringCx, ringCy, ringR * 1.45f, tokens.glowTint, 0.16f)
+        IosMetricDraw.ring(canvas, ringCx, ringCy, ringR, (ringR * 0.16f).coerceAtLeast(2.6f), frac, tokens, tokens.glowTint)
+        val innerR = ringR * 0.74f
+        IosMetricDraw.ring(canvas, ringCx, ringCy, innerR, (innerR * 0.12f).coerceAtLeast(1.8f), (frac + 0.15f).coerceAtMost(1f), tokens, tokens.secondaryTint)
+        val hero = "$done/$total"
+        val heroPaint = tp(f, ringR * 0.62f, tokens.fgPrimary, true, Paint.Align.CENTER, min = 10f, max = 40f)
+        IosKit.text(canvas, hero, ringCx, ringCy + heroPaint.textSize * 0.36f, ringR * 1.15f, heroPaint)
+        if (c.showSubtitle) {
+            IosKit.text(
+                canvas, "${(frac * 100).toInt()}% Complete", f.cx, f.bottom - f.ch * 0.02f, f.cw * 0.92f,
+                tp(f, f.ch * 0.092f, tokens.fgSecondary, false, Paint.Align.CENTER, max = 16f)
+            )
+        }
+    }
+
+    /** Screen time today with a weekly bar chart. */
+    private fun drawScreenTime(canvas: Canvas, f: IosFrame, c: WidgetCustomization, sysData: RealSystemDataState) {
+        val tokens = f.tokens
+        val st = sysData.screenTime
+        header(canvas, f, c, "Screen Time", tokens.glowTint)
+        headerRight(canvas, f, if (st.hasPermission) "TODAY" else "", tokens.fgMuted)
+        val timePaint = tp(f, f.ch * 0.30f, tokens.fgPrimary, true, spacing = -0.02f, min = 14f, max = 54f)
+        val timeBaseline = f.top + f.ch * 0.40f
+        IosKit.text(canvas, st.formattedTime, f.left, timeBaseline, f.cw * 0.88f, timePaint)
+        val subText = if (st.hasPermission) "Top: ${st.topAppName.trim().ifEmpty { "None" }}" else st.topAppName
+        if (c.showSubtitle) {
+            IosKit.text(
+                canvas, subText, f.left, timeBaseline + timePaint.textSize * 0.46f, f.cw * 0.92f,
+                tp(f, f.ch * 0.092f, tokens.fgSecondary, false, max = 16f)
+            )
+        }
+        val chartTop = (timeBaseline + timePaint.textSize * 0.78f).coerceAtMost(f.bottom - f.ch * 0.12f)
+        val chartBottom = f.bottom
+        val chartH = (chartBottom - chartTop).coerceAtLeast(8f)
+        val todayFrac = if (st.hasPermission) (st.totalMinutesToday / 360f).coerceIn(0.20f, 1f) else 0.20f
+        val heights = floatArrayOf(0.35f, 0.55f, 0.48f, 0.85f, 0.66f, 0.92f, todayFrac)
+        val count = heights.size
+        val gap = f.cw * 0.022f
+        val barW = ((f.cw - gap * (count - 1)) / count).coerceAtLeast(2f)
+        val radius = (barW * 0.42f).coerceAtLeast(1.5f)
+        val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = WidgetVisualTokens.withAlpha(tokens.pillSurface, if (tokens.isDark) 150 else 110)
+        }
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        heights.forEachIndexed { i, frac ->
+            val left = f.left + i * (barW + gap)
+            val h = (chartH * frac.coerceIn(0f, 1f)).coerceAtLeast(3f)
+            canvas.drawRoundRect(RectF(left, chartTop, left + barW, chartBottom), radius, radius, trackPaint)
+            fillPaint.color = if (i == count - 1) tokens.glowTint else WidgetVisualTokens.withAlpha(tokens.secondaryTint, 165)
+            canvas.drawRoundRect(RectF(left, chartBottom - h, left + barW, chartBottom), radius, radius, fillPaint)
+        }
+    }
+
+    /** Daily planner: next upcoming events, or today's plan summary when the list is empty. */
+    private fun drawDailyPlanner(canvas: Canvas, f: IosFrame, c: WidgetCustomization, sysData: RealSystemDataState) {
+        val tokens = f.tokens
+        val cal = sysData.calendar
+        val upcoming = if (cal.hasPermission) cal.upcomingEvents else emptyList()
+        header(canvas, f, c, "Planner", tokens.glowTint)
+        if (upcoming.isEmpty()) {
+            val r = (min(f.cw, f.ch) * 0.10f).coerceIn(8f, 22f)
+            val midY = f.cy + if (c.showHeader) f.ch * 0.03f else 0f
+            IosKit.glowDisc(canvas, f.cx, midY - f.ch * 0.17f, f.cw * 0.24f, tokens.glowTint, 0.16f)
+            IosKit.glyph(canvas, SharedGlyph.CALENDAR, f.cx, midY - f.ch * 0.18f, r, tokens, tokens.fgSecondary, tokens.glowTint)
+            val title = cal.title.trim().ifEmpty { if (cal.hasPermission) "No events today" else "Calendar access needed" }
+            IosKit.text(
+                canvas, title, f.cx, midY + f.ch * 0.05f, f.cw * 0.92f,
+                tp(f, f.ch * 0.15f, tokens.fgPrimary, true, Paint.Align.CENTER, max = 30f)
+            )
+            IosKit.text(
+                canvas, cal.timeRange.trim(), f.cx, midY + f.ch * 0.21f, f.cw * 0.92f,
+                tp(f, f.ch * 0.095f, tokens.fgSecondary, false, Paint.Align.CENTER, max = 18f)
+            )
+            if (c.showSubtitle) {
+                IosKit.text(
+                    canvas, cal.locationOrMeet.trim(), f.cx, midY + f.ch * 0.35f, f.cw * 0.92f,
+                    tp(f, f.ch * 0.082f, tokens.fgMuted, false, Paint.Align.CENTER, max = 15f)
+                )
+            }
+            return
+        }
+        val maxRows = if (f.isTall) 5 else 3
+        val rows = upcoming.take(maxRows)
+        headerRight(canvas, f, "${upcoming.size}", tokens.fgMuted)
+        val rowsTop = if (c.showHeader) f.top + f.ch * 0.15f else f.top
+        val rowH = ((f.bottom - rowsTop) / maxRows).coerceAtLeast(8f)
+        val gap = rowH * 0.10f
+        val rowW = f.right - f.left
+        val timeColW = rowW * 0.23f
+        val subPaint = tp(f, (rowH * 0.20f).coerceIn(7f, 13f), tokens.fgSecondary, false, max = 13f)
+        rows.forEachIndexed { i, ev ->
+            val top = rowsTop + rowH * i
+            val rect = RectF(f.left, top + gap * 0.5f, f.right, top + rowH - gap * 0.5f)
+            if (i == 0) {
+                IosKit.panel(canvas, rect, tokens, radius = (rect.height() * 0.26f).coerceIn(6f, 18f), accentTint = tokens.glowTint, fillAlpha = 0.90f, strokeWidth = 1f)
+            } else {
+                IosKit.panel(canvas, rect, tokens, radius = (rect.height() * 0.26f).coerceIn(6f, 18f), fillAlpha = 0.66f, strokeWidth = 1f)
+            }
+            val cy = rect.centerY()
+            val barW = (rect.height() * 0.07f).coerceIn(2f, 4f)
+            IosKit.panel(
+                canvas, RectF(rect.left + rect.height() * 0.12f, rect.top + rect.height() * 0.24f, rect.left + rect.height() * 0.12f + barW, rect.bottom - rect.height() * 0.24f),
+                tokens, barW * 0.5f,
+                accentTint = if (i == 0) tokens.glowTint else WidgetVisualTokens.withAlpha(tokens.fgMuted, 90),
+                strokeWidth = 0f
+            )
+            val contentX = rect.left + rect.height() * 0.12f + barW + f.unit * 0.03f
+            val rawTime = ev.timeText.trim()
+            val time = if (rawTime.isNotEmpty()) rawTime else if (ev.startMs > 0L) IosFormat.reminderTime(ev.startMs) else "All day"
+            val timePaint = tp(f, (rect.height() * 0.25f).coerceIn(7.5f, 15f), tokens.glowTint, true, Paint.Align.LEFT, 0.02f, min = 7.5f, max = 15f)
+            val timeW = (timeColW * 0.92f).coerceAtLeast(12f)
+            IosKit.text(canvas, time, contentX, cy + timePaint.textSize * 0.12f, timeW, timePaint)
+            val titleX = contentX + timeColW
+            val titleW = (rect.right - rect.height() * 0.14f - titleX).coerceAtLeast(10f)
+            val titlePaint = tp(f, (rect.height() * 0.27f).coerceIn(8.5f, 19f), tokens.fgPrimary, true, max = 19f)
+            IosKit.text(canvas, ev.title.trim().ifEmpty { "Untitled event" }, titleX, cy - rect.height() * 0.03f, titleW, titlePaint)
+            val loc = ev.location.trim()
+            if (loc.isNotEmpty()) {
+                IosKit.text(canvas, loc, titleX, cy + rect.height() * 0.27f, titleW, subPaint)
+            } else if (ev.endMs > ev.startMs && ev.startMs > 0L) {
+                val endText = IosFormat.reminderTime(ev.endMs)
+                if (endText.isNotEmpty()) {
+                    IosKit.text(canvas, "until $endText", titleX, cy + rect.height() * 0.27f, titleW, subPaint)
+                }
             }
         }
     }
