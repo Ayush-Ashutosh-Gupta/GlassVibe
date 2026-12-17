@@ -46,6 +46,8 @@ object IosWidgetUpdateScheduler {
         if (!IosWidgetRouting.isKitWidget(widgetId)) return null
         // Turn-based and tap games never tick: they redraw only when the user taps.
         if (IosWidgetRouting.isGame(widgetId)) return null
+        // Glass app shortcuts are static icons: redraw only on config/package changes.
+        if (IosWidgetRouting.isShortcut(widgetId)) return null
         if (IosWidgetRouting.isWeather(widgetId)) return Cadence.HALF_HOUR
         if (widgetId == "clock_analog_glass") return Cadence.SECONDS_1
         if (widgetId == "clock_countdown" || widgetId == "prod_countdown_event" ||

@@ -21,6 +21,7 @@ import com.aagstudios.glassvibe.widgets.GlassCalendarWidgetProvider
 import com.aagstudios.glassvibe.widgets.GlassClockWidgetProvider
 import com.aagstudios.glassvibe.widgets.GlassDecorativeWidgetProvider
 import com.aagstudios.glassvibe.widgets.GlassGamesWidgetProvider
+import com.aagstudios.glassvibe.widgets.GlassIconsWidgetProvider
 import com.aagstudios.glassvibe.widgets.GlassLiquidBatteryWidgetProvider
 import com.aagstudios.glassvibe.widgets.GlassMusicWidgetProvider
 import com.aagstudios.glassvibe.widgets.GlassQuickLauncherWidgetProvider
@@ -236,7 +237,7 @@ class GlassWidgetSystemTest {
     }
 
     @Test
-    fun `all ten widget providers execute updateInstance and bind per-instance configs cleanly`() {
+    fun `all eleven widget providers execute updateInstance and bind per-instance configs cleanly`() {
         val mgr = AppWidgetManager.getInstance(context)
         val providers = listOf(
             GlassClockWidgetProvider() to WidgetCategory.CLOCKS,
@@ -248,7 +249,8 @@ class GlassWidgetSystemTest {
             GlassScreenTimeWidgetProvider() to WidgetCategory.LIQUID,
             GlassQuickLauncherWidgetProvider() to WidgetCategory.LIFESTYLE,
             GlassDecorativeWidgetProvider() to WidgetCategory.DECORATIVE,
-            GlassGamesWidgetProvider() to WidgetCategory.GAMES
+            GlassGamesWidgetProvider() to WidgetCategory.GAMES,
+            GlassIconsWidgetProvider() to WidgetCategory.LIFESTYLE
         )
 
         providers.forEachIndexed { idx, (provider, category) ->

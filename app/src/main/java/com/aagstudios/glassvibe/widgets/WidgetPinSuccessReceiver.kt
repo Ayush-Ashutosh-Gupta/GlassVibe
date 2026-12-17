@@ -116,6 +116,15 @@ class WidgetPinSuccessReceiver : BroadcastReceiver() {
             return
         }
 
+        val isShortcut = providerName == GlassIconsWidgetProvider::class.java.simpleName
+        if (isShortcut) {
+            val shortcutDraft = com.aagstudios.glassvibe.widgets.shared.ios.IosShortcutStore.consumePinDraft(context, pinToken)
+                ?: com.aagstudios.glassvibe.widgets.shared.ios.IosShortcutStore.consumeDraft(context, providerName)
+            if (shortcutDraft != null) {
+                com.aagstudios.glassvibe.widgets.shared.ios.IosShortcutStore.save(context, appWidgetId, shortcutDraft)
+            }
+        }
+
         val appWidgetManager = AppWidgetManager.getInstance(context)
         val renderOk = if (appWidgetManager != null) {
             GlassWidgetFlowTicker.updateSingleWidget(
@@ -134,8 +143,10 @@ class WidgetPinSuccessReceiver : BroadcastReceiver() {
             false
         }
 
-        GlassWidgetFlowTicker.ensureRefreshJobScheduled(context)
-        WidgetMotionService.ensureRunning(context)
+        if (!isShortcut) {
+            GlassWidgetFlowTicker.ensureRefreshJobScheduled(context)
+            WidgetMotionService.ensureRunning(context)
+        }
 
         WidgetPinEventBus.emit(
             PinOutcome(

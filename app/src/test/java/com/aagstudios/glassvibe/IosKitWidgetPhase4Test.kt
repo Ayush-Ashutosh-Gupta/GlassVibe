@@ -77,7 +77,7 @@ class IosKitWidgetPhase4Test {
         assertEquals(expectedTimer.toSet(), IosWidgetRouting.TIMER_IDS)
         assertEquals(expectedStopwatch.toSet(), IosWidgetRouting.STOPWATCH_IDS)
         assertEquals(expectedFocus.toSet(), IosWidgetRouting.FOCUS_IDS)
-        assertEquals(99, IosWidgetRouting.ALL_IDS.size)
+        assertEquals(100, IosWidgetRouting.ALL_IDS.size)
         assertTrue(IosWidgetRouting.ALL_IDS.containsAll(phase4))
 
         val widgetById = WidgetCatalogRepository.allWidgets.associateBy { it.id }

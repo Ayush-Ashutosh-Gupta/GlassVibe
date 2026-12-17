@@ -801,7 +801,6 @@ object RealSystemDataProvider {
                 }
                 .distinctBy { it.packageName }
                 .sortedBy { it.label.lowercase() }
-                .take(40)
                 .toList()
         } catch (_: Exception) {
             emptyList()

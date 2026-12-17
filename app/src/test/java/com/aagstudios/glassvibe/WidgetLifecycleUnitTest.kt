@@ -90,7 +90,7 @@ class WidgetLifecycleUnitTest {
             assertTrue("Label for $cat must be non-blank", label.isNotBlank())
             assertTrue("Duplicate picker label for $cat", seenLabels.add(label))
         }
-        assertEquals(10, AppWidgetPinHelper.allProviderClasses.size)
+        assertEquals(11, AppWidgetPinHelper.allProviderClasses.size)
     }
 
     @Test

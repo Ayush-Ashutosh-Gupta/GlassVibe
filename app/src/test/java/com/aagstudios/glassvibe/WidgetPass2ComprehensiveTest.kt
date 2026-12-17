@@ -18,6 +18,7 @@ import com.aagstudios.glassvibe.widgets.GlassCalendarWidgetProvider
 import com.aagstudios.glassvibe.widgets.GlassClockWidgetProvider
 import com.aagstudios.glassvibe.widgets.GlassDecorativeWidgetProvider
 import com.aagstudios.glassvibe.widgets.GlassGamesWidgetProvider
+import com.aagstudios.glassvibe.widgets.GlassIconsWidgetProvider
 import com.aagstudios.glassvibe.widgets.GlassLiquidBatteryWidgetProvider
 import com.aagstudios.glassvibe.widgets.GlassMusicWidgetProvider
 import com.aagstudios.glassvibe.widgets.GlassQuickLauncherWidgetProvider
@@ -77,7 +78,8 @@ class WidgetPass2ComprehensiveTest {
             ProviderSpec(GlassScreenTimeWidgetProvider(), WidgetCategory.LIQUID, R.xml.glass_screentime_widget_info),
             ProviderSpec(GlassQuickLauncherWidgetProvider(), WidgetCategory.LIFESTYLE, R.xml.glass_quick_launcher_widget_info),
             ProviderSpec(GlassDecorativeWidgetProvider(), WidgetCategory.DECORATIVE, R.xml.glass_decorative_widget_info),
-            ProviderSpec(GlassGamesWidgetProvider(), WidgetCategory.GAMES, R.xml.glass_games_widget_info)
+            ProviderSpec(GlassGamesWidgetProvider(), WidgetCategory.GAMES, R.xml.glass_games_widget_info),
+            ProviderSpec(GlassIconsWidgetProvider(), WidgetCategory.LIFESTYLE, R.xml.glass_icons_widget_info)
         )
     }
 
@@ -94,9 +96,9 @@ class WidgetPass2ComprehensiveTest {
     }
 
     @Test
-    fun `all 10 widget providers are declared in manifest with valid configure and appwidget metadata XML`() {
-        assertEquals(10, AppWidgetPinHelper.allProviderClasses.size)
-        assertEquals(10, allProviderSpecs.size)
+    fun `all 11 widget providers are declared in manifest with valid configure and appwidget metadata XML`() {
+        assertEquals(11, AppWidgetPinHelper.allProviderClasses.size)
+        assertEquals(11, allProviderSpecs.size)
 
         val pm = context.packageManager
         for (spec in allProviderSpecs) {
@@ -128,7 +130,7 @@ class WidgetPass2ComprehensiveTest {
     }
 
     @Test
-    fun `all 10 providers support multiple independent customized instances, resizing, ticker refresh, and delete cleanup`() {
+    fun `all 11 providers support multiple independent customized instances, resizing, ticker refresh, and delete cleanup`() {
         val mgr = AppWidgetManager.getInstance(context)
         val shadowMgr = Shadows.shadowOf(mgr)
 

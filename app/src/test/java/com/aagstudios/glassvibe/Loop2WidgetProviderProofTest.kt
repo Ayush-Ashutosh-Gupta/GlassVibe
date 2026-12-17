@@ -101,7 +101,7 @@ class Loop2WidgetProviderProofTest {
     fun `every one of 116 widgets renders real data in preview mode and home mode and preview matches home`() {
         val sys = RealSystemDataProvider.snapshotAll(context)
         val widgets = WidgetCatalogRepository.allWidgets
-        assertEquals(138, widgets.size)
+        assertEquals(139, widgets.size)
         val failures = mutableListOf<String>()
 
         widgets.forEach { widget ->
@@ -207,14 +207,14 @@ class Loop2WidgetProviderProofTest {
     }
 
     @Test
-    fun `all 10 providers bind and update through launcher path`() {
+    fun `all 11 providers bind and update through launcher path`() {
         val mgr = AppWidgetManager.getInstance(context)
         val shadowMgr = Shadows.shadowOf(mgr)
         val pm = context.packageManager
         val sys = RealSystemDataProvider.snapshotAll(context)
         val failures = mutableListOf<String>()
 
-        assertEquals(10, AppWidgetPinHelper.allProviderClasses.size)
+        assertEquals(11, AppWidgetPinHelper.allProviderClasses.size)
         assertEquals(10, WidgetCategory.entries.size)
 
         AppWidgetPinHelper.allProviderClasses.forEach { providerClass ->
@@ -248,7 +248,12 @@ class Loop2WidgetProviderProofTest {
                 // Robolectric returns the compiled int (0x3); accept int or named form.
                 assertTrue("$name resizeMode=${attrs["resizeMode"]}",
                     attrs["resizeMode"] in setOf("horizontal|vertical", "3", "0x3"))
-                assertEquals("$name updatePeriodMillis", "1800000", attrs["updatePeriodMillis"])
+                if (name == "GlassIconsWidgetProvider") {
+                    assertTrue("$name updatePeriodMillis=${attrs["updatePeriodMillis"]}",
+                        attrs["updatePeriodMillis"] in setOf("0", "1800000"))
+                } else {
+                    assertEquals("$name updatePeriodMillis", "1800000", attrs["updatePeriodMillis"])
+                }
                 assertEquals("$name configure", "com.aagstudios.glassvibe.widgets.WidgetConfigureActivity", attrs["configure"])
                 assertTrue("$name needs previewLayout", !attrs["previewLayout"].isNullOrBlank())
                 assertTrue("$name needs initialLayout", !attrs["initialLayout"].isNullOrBlank())

@@ -56,6 +56,15 @@ object IosWidgetDrawer {
                 customization,
                 IosGameStore.load(context, appWidgetId, id) ?: IosGameEngine.idle(id)
             )
+            IosWidgetRouting.isShortcut(id) -> IosShortcutWidgets.draw(
+                canvas,
+                frame,
+                id,
+                appWidgetId,
+                widget.title,
+                customization,
+                context
+            )
             else -> Unit
         }
         IosKit.drawCredit(canvas, width.toFloat(), height.toFloat(), tokens)

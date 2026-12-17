@@ -228,6 +228,31 @@
                 android:resource="@xml/glass_games_widget_info" />
         </receiver>
 
+        <receiver
+            android:name="com.aagstudios.glassvibe.widgets.GlassIconsWidgetProvider"
+            android:exported="true"
+            android:label="GlassVibe Glass Icons">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_ENABLED" />
+                <action android:name="android.appwidget.action.APPWIDGET_DELETED" />
+                <action android:name="android.appwidget.action.APPWIDGET_DISABLED" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.CONFIGURATION_CHANGED" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_ADDED" />
+                <action android:name="android.intent.action.PACKAGE_REMOVED" />
+                <action android:name="android.intent.action.PACKAGE_REPLACED" />
+                <data android:scheme="package" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/glass_icons_widget_info" />
+        </receiver>
+
         <!-- Pin Callback & Interactive Widget Actions -->
         <receiver
             android:name="com.aagstudios.glassvibe.widgets.WidgetPinSuccessReceiver"

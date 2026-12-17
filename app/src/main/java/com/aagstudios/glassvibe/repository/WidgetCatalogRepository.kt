@@ -2282,6 +2282,18 @@ object WidgetCatalogRepository {
                 defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.CRYSTAL, tintIndex = 5, cornerRadiusDp = 28)
             )
         )
+        add(
+            WidgetItem(
+                id = "shortcut_glass_icon",
+                title = "Glass App Icon",
+                category = WidgetCategory.LIFESTYLE,
+                description = "Any installed app icon remade as glass, in 7 styles. Tap to open the real app.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isNewRelease = true,
+                tags = listOf("shortcut", "icon", "app", "launcher", "glass icon", "apps"),
+                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.CRYSTAL, tintIndex = 5, cornerRadiusDp = 28)
+            )
+        )
     }
 
     fun findById(id: String): WidgetItem? = allWidgets.find { it.id == id }
