@@ -86,8 +86,10 @@ class IosKitWidgetPhase1Test {
         assertEquals(15, phase4.size)
         val phase5 = IosWidgetRouting.FINANCE_IDS + IosWidgetRouting.HEALTH_IDS + IosWidgetRouting.UTILITY_IDS
         assertEquals(10, phase5.size)
-        assertEquals(all.toSet() + phase2 + phase3 + phase4 + phase5, IosWidgetRouting.ALL_IDS)
-        assertEquals(77, IosWidgetRouting.ALL_IDS.size)
+        val phase6 = IosWidgetRouting.GAME_IDS
+        assertEquals(22, phase6.size)
+        assertEquals(all.toSet() + phase2 + phase3 + phase4 + phase5 + phase6, IosWidgetRouting.ALL_IDS)
+        assertEquals(99, IosWidgetRouting.ALL_IDS.size)
         for (id in all) {
             assertTrue("$id missing from catalog", WidgetCatalogRepository.allWidgets.any { it.id == id })
             assertTrue("$id must force full canvas", IosWidgetRouting.forceFullCanvas(id))

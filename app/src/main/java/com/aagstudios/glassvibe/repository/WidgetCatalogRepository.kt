@@ -1756,7 +1756,7 @@ object WidgetCatalogRepository {
         )
 
         // ============================================================
-        // J. INTERACTIVE & LAUNCHER GAME WIDGETS (10 distinct designs)
+        // J. INTERACTIVE GAME WIDGETS (22 playable games)
         // ============================================================
         add(
             WidgetItem(
@@ -1938,6 +1938,226 @@ object WidgetCatalogRepository {
                     glassStyle = GlassStyle.LIQUID,
                     tintIndex = 4,
                     secondaryTintIndex = 8,
+                    viscosity = FluidViscosity.WATER
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "game_widget_sliding",
+                title = "Sliding Puzzle",
+                category = WidgetCategory.GAMES,
+                description = "Tap the tile next to the empty slot to slide the 3×3 board back into order.",
+                sizeType = WidgetSizeType.MEDIUM_4x2,
+                isNewRelease = true,
+                gameId = "game_sliding",
+                tags = listOf("game", "sliding", "puzzle", "tiles", "interactive"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.PRISM,
+                    tintIndex = 6,
+                    secondaryTintIndex = 3
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "game_widget_color_match",
+                title = "Color Match",
+                category = WidgetCategory.GAMES,
+                description = "Tap the color that matches the ink, not the word, and beat the clock.",
+                sizeType = WidgetSizeType.MEDIUM_4x2,
+                isNewRelease = true,
+                gameId = "game_colormatch",
+                tags = listOf("game", "color", "match", "speed", "interactive"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.CRYSTAL,
+                    tintIndex = 3,
+                    secondaryTintIndex = 4
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "game_widget_blocks",
+                title = "Block Puzzle",
+                category = WidgetCategory.GAMES,
+                description = "Drop blocks into a column and clear full rows on your home screen.",
+                sizeType = WidgetSizeType.MEDIUM_4x2,
+                isNewRelease = true,
+                gameId = "game_blocks",
+                tags = listOf("game", "blocks", "puzzle", "rows", "interactive"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.FROSTED,
+                    tintIndex = 0,
+                    secondaryTintIndex = 6
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "game_widget_pipes",
+                title = "Pipes",
+                category = WidgetCategory.GAMES,
+                description = "Rotate each pipe piece to line up every connection and check your work.",
+                sizeType = WidgetSizeType.MEDIUM_4x2,
+                isNewRelease = true,
+                gameId = "game_pipes",
+                tags = listOf("game", "pipes", "rotate", "puzzle", "interactive"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.PRISM,
+                    tintIndex = 1,
+                    secondaryTintIndex = 5
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "game_widget_liquid_pour",
+                title = "Liquid Pour",
+                category = WidgetCategory.GAMES,
+                description = "Pour between three jugs to measure exactly 4 units and win.",
+                sizeType = WidgetSizeType.MEDIUM_4x2,
+                isLiquid = true,
+                isNewRelease = true,
+                gameId = "aqua_liquid_pour",
+                tags = listOf("game", "liquid", "pour", "jug", "aqua", "interactive"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.LIQUID,
+                    tintIndex = 4,
+                    secondaryTintIndex = 1,
+                    viscosity = FluidViscosity.WATER
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "game_widget_fill_glass",
+                title = "Fill Glass",
+                category = WidgetCategory.GAMES,
+                description = "Tap Start, then Stop when the glass reaches the line for a perfect fill.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isLiquid = true,
+                isNewRelease = true,
+                gameId = "aqua_fill_glass",
+                tags = listOf("game", "fill", "glass", "timing", "aqua", "interactive"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.LIQUID,
+                    tintIndex = 4,
+                    secondaryTintIndex = 2,
+                    viscosity = FluidViscosity.WATER
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "game_widget_color_mix",
+                title = "Color Mix",
+                category = WidgetCategory.GAMES,
+                description = "Mix red, green and blue to match the target color swatch.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isLiquid = true,
+                isNewRelease = true,
+                gameId = "aqua_color_mix",
+                tags = listOf("game", "color", "mix", "rgb", "aqua", "interactive"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.LIQUID,
+                    tintIndex = 5,
+                    secondaryTintIndex = 3,
+                    viscosity = FluidViscosity.WATER
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "game_widget_water_ripple",
+                title = "Water Ripple",
+                category = WidgetCategory.GAMES,
+                description = "Tap to start the ripple, then tap Stop when the ring peaks.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isLiquid = true,
+                isNewRelease = true,
+                gameId = "aqua_water_ripple",
+                tags = listOf("game", "ripple", "timing", "aqua", "interactive"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.LIQUID,
+                    tintIndex = 4,
+                    secondaryTintIndex = 6,
+                    viscosity = FluidViscosity.WATER
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "game_widget_ball_maze",
+                title = "Ball Maze",
+                category = WidgetCategory.GAMES,
+                description = "Guide the ball through the glass maze to the goal without hitting walls.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isLiquid = true,
+                isNewRelease = true,
+                gameId = "aqua_ball_maze",
+                tags = listOf("game", "ball", "maze", "moves", "aqua", "interactive"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.LIQUID,
+                    tintIndex = 1,
+                    secondaryTintIndex = 4,
+                    viscosity = FluidViscosity.WATER
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "game_widget_liquid_balance",
+                title = "Liquid Balance",
+                category = WidgetCategory.GAMES,
+                description = "Tilt the balance left and right until the level settles at zero.",
+                sizeType = WidgetSizeType.MEDIUM_4x2,
+                isLiquid = true,
+                isNewRelease = true,
+                gameId = "aqua_liquid_balance",
+                tags = listOf("game", "balance", "tilt", "aqua", "interactive"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.LIQUID,
+                    tintIndex = 4,
+                    secondaryTintIndex = 5,
+                    viscosity = FluidViscosity.WATER
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "game_widget_bubble_escape",
+                title = "Bubble Escape",
+                category = WidgetCategory.GAMES,
+                description = "Switch lanes and step forward to dodge obstacles and escape.",
+                sizeType = WidgetSizeType.SMALL_2x2,
+                isLiquid = true,
+                isNewRelease = true,
+                gameId = "aqua_bubble_escape",
+                tags = listOf("game", "bubble", "escape", "lanes", "aqua", "interactive"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.LIQUID,
+                    tintIndex = 2,
+                    secondaryTintIndex = 4,
+                    viscosity = FluidViscosity.WATER
+                )
+            )
+        )
+        add(
+            WidgetItem(
+                id = "game_widget_sort_layers",
+                title = "Sort Layers",
+                category = WidgetCategory.GAMES,
+                description = "Swap neighboring glass layers until all four are in order.",
+                sizeType = WidgetSizeType.MEDIUM_4x2,
+                isLiquid = true,
+                isNewRelease = true,
+                gameId = "aqua_sort_layers",
+                tags = listOf("game", "sort", "layers", "swap", "aqua", "interactive"),
+                defaultCustomization = WidgetCustomization(
+                    glassStyle = GlassStyle.LIQUID,
+                    tintIndex = 3,
+                    secondaryTintIndex = 6,
                     viscosity = FluidViscosity.WATER
                 )
             )

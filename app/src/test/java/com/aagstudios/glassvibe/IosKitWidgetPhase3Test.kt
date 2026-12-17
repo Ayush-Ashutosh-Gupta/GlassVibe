@@ -66,7 +66,7 @@ class IosKitWidgetPhase3Test {
     fun routingCoversEveryPhase3WidgetAndForcesFullCanvas() {
         assertEquals(expectedCalendar.toSet(), IosWidgetRouting.CALENDAR_IDS)
         assertEquals(expectedProductivity.toSet(), IosWidgetRouting.PRODUCTIVITY_IDS)
-        assertEquals(77, IosWidgetRouting.ALL_IDS.size)
+        assertEquals(99, IosWidgetRouting.ALL_IDS.size)
         assertTrue(IosWidgetRouting.ALL_IDS.containsAll(phase3))
         val widgetById = WidgetCatalogRepository.allWidgets.associateBy { it.id }
         for (id in phase3) {

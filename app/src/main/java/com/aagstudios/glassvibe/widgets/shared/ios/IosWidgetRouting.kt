@@ -125,10 +125,35 @@ object IosWidgetRouting {
         "util_birthday_countdown"
     )
 
+    val GAME_IDS: Set<String> = setOf(
+        "game_widget_2048",
+        "game_widget_tictactoe",
+        "game_widget_nummerge",
+        "game_widget_sudoku",
+        "game_widget_memory",
+        "game_widget_water_sort",
+        "game_widget_bubble_pop",
+        "game_widget_reaction",
+        "game_widget_daily_puzzle",
+        "game_widget_perfect_pour",
+        "game_widget_sliding",
+        "game_widget_color_match",
+        "game_widget_blocks",
+        "game_widget_pipes",
+        "game_widget_liquid_pour",
+        "game_widget_fill_glass",
+        "game_widget_color_mix",
+        "game_widget_water_ripple",
+        "game_widget_ball_maze",
+        "game_widget_liquid_balance",
+        "game_widget_bubble_escape",
+        "game_widget_sort_layers"
+    )
+
     val ALL_IDS: Set<String> =
         CLOCK_IDS + DATE_IDS + CALENDAR_IDS + PRODUCTIVITY_IDS + WEATHER_IDS + BATTERY_IDS + SYSTEM_IDS +
             VITALS_IDS + MUSIC_IDS + TIMER_IDS + STOPWATCH_IDS + FOCUS_IDS +
-            FINANCE_IDS + HEALTH_IDS + UTILITY_IDS
+            FINANCE_IDS + HEALTH_IDS + UTILITY_IDS + GAME_IDS
 
     fun isKitWidget(widgetId: String?): Boolean = widgetId != null && widgetId in ALL_IDS
 
@@ -163,6 +188,8 @@ object IosWidgetRouting {
     fun isHealth(widgetId: String?): Boolean = widgetId != null && widgetId in HEALTH_IDS
 
     fun isUtility(widgetId: String?): Boolean = widgetId != null && widgetId in UTILITY_IDS
+
+    fun isGame(widgetId: String?): Boolean = widgetId != null && widgetId in GAME_IDS
 
     /**
      * Kit widgets always render as one full composite bitmap on the home screen, so the
