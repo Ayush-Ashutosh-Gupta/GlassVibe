@@ -35,6 +35,10 @@ import com.aagstudios.glassvibe.widgets.HybridWidgetRemoteViewsBinder
 import com.aagstudios.glassvibe.widgets.PinRequestResult
 import com.aagstudios.glassvibe.widgets.WidgetBitmapCache
 import com.aagstudios.glassvibe.widgets.WidgetMiniGameStore
+import com.aagstudios.glassvibe.widgets.shared.ios.IosGameEngine
+import com.aagstudios.glassvibe.widgets.shared.ios.IosGameState
+import com.aagstudios.glassvibe.widgets.shared.ios.IosGameStore
+import com.aagstudios.glassvibe.widgets.shared.ios.IosGameWidgets
 import com.aagstudios.glassvibe.widgets.WidgetPinSuccessReceiver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -384,25 +388,37 @@ class GlassWidgetSystemTest {
         GlassWidgetStore.saveInstance(context, 952, "game_widget_tictactoe", WidgetCustomization(), 200, 200, sync = true)
         GlassWidgetStore.saveInstance(context, 953, "game_widget_water_sort", WidgetCustomization(), 200, 200, sync = true)
 
-        WidgetMiniGameStore.clearWidget(context, 951)
-        WidgetMiniGameStore.clearWidget(context, 952)
-        WidgetMiniGameStore.clearWidget(context, 953)
+        IosGameStore.clearWidget(context, 951)
+        IosGameStore.clearWidget(context, 952)
+        IosGameStore.clearWidget(context, 953)
 
-        // Tap cell 4 on Tic-Tac-Toe widget 951 only
-        receiver.onReceive(
-            context,
-            Intent(GlassWidgetActionReceiver.ACTION_GAME_CELL_TAP).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 951)
-                putExtra(GlassWidgetActionReceiver.EXTRA_WIDGET_ID, "game_widget_tictactoe")
-                putExtra(GlassWidgetActionReceiver.EXTRA_ITEM_INDEX, 4)
-            }
-        )
-        val s951 = WidgetMiniGameStore.getTicTacToe(context, 951)
-        val s952 = WidgetMiniGameStore.getTicTacToe(context, 952)
-        assertEquals("X", s951.cells[4])
-        assertEquals("", s952.cells[4])
+        fun tap(id: Int, widgetId: String, index: Int) {
+            receiver.onReceive(
+                context,
+                Intent(GlassWidgetActionReceiver.ACTION_GAME_CELL_TAP).apply {
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    putExtra(GlassWidgetActionReceiver.EXTRA_WIDGET_ID, widgetId)
+                    putExtra(GlassWidgetActionReceiver.EXTRA_ITEM_INDEX, index)
+                }
+            )
+        }
 
-        // Reset 951 clears board back to empty
+        // Root tap starts Tic-Tac-Toe widget 951 only.
+        tap(951, "game_widget_tictactoe", -1)
+        val s951 = IosGameStore.load(context, 951, "game_widget_tictactoe")
+        assertNotNull(s951)
+        assertTrue(s951!!.started)
+        assertEquals(0, s951.moves)
+        assertNull(IosGameStore.load(context, 952, "game_widget_tictactoe"))
+
+        // Overlay ◀ moves the cursor on widget 951 only.
+        val cursorBefore = s951.cursor
+        tap(951, "game_widget_tictactoe", 0)
+        val moved = IosGameStore.load(context, 951, "game_widget_tictactoe")!!
+        assertNotEquals(cursorBefore, moved.cursor)
+        assertNull(IosGameStore.load(context, 952, "game_widget_tictactoe"))
+
+        // Reset starts a fresh round and keeps best score.
         receiver.onReceive(
             context,
             Intent(GlassWidgetActionReceiver.ACTION_GAME_RESET).apply {
@@ -410,40 +426,37 @@ class GlassWidgetSystemTest {
                 putExtra(GlassWidgetActionReceiver.EXTRA_WIDGET_ID, "game_widget_tictactoe")
             }
         )
-        assertTrue(WidgetMiniGameStore.getTicTacToe(context, 951).cells.all { it.isEmpty() })
+        val reset = IosGameStore.load(context, 951, "game_widget_tictactoe")!!
+        assertTrue(reset.started)
+        assertEquals(0, reset.moves)
+        assertEquals(moved.seed + 1, reset.seed)
 
-        // Preload Aqua Sort on 953 one pour away from non-trivial move (do not win to avoid async slosh goAsync)
-        WidgetMiniGameStore.saveAquaSort(
-            context,
-            953,
-            AquaSortWidgetState(
-                tubes = listOf(listOf(0, 1), listOf(1), listOf(2, 2, 0), emptyList()),
-                level = 1
-            )
-        )
-        receiver.onReceive(
-            context,
-            Intent(GlassWidgetActionReceiver.ACTION_GAME_CELL_TAP).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 953)
-                putExtra(GlassWidgetActionReceiver.EXTRA_WIDGET_ID, "game_widget_water_sort")
-                putExtra(GlassWidgetActionReceiver.EXTRA_ITEM_INDEX, 0)
+        // Aqua Sort on 953: start with a root tap, then make one overlay pour.
+        tap(953, "game_widget_water_sort", -1)
+        val started = IosGameStore.load(context, 953, "game_widget_water_sort")
+        assertNotNull(started)
+        assertEquals(IosGameEngine.STATUS_PLAYING, started!!.status)
+        val labels = IosGameWidgets.choices(started).drop(1).take(3)
+        var pourIndex = -1
+        var expected: IosGameState? = null
+        for (i in labels.indices) {
+            val next = IosGameEngine.tap(started, i, 0L)
+            if (IosGameEngine.encode(next) != IosGameEngine.encode(started)) {
+                pourIndex = i
+                expected = next
+                break
             }
-        )
-        assertEquals(0, WidgetMiniGameStore.getAquaSort(context, 953).selectedTube)
-        receiver.onReceive(
-            context,
-            Intent(GlassWidgetActionReceiver.ACTION_GAME_CELL_TAP).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 953)
-                putExtra(GlassWidgetActionReceiver.EXTRA_WIDGET_ID, "game_widget_water_sort")
-                putExtra(GlassWidgetActionReceiver.EXTRA_ITEM_INDEX, 1)
-            }
-        )
-        val poured = WidgetMiniGameStore.getAquaSort(context, 953)
-        assertEquals(listOf(1, 1), poured.tubes[1])
+        }
+        assertTrue("water sort must offer a pour", pourIndex >= 0)
+        tap(953, "game_widget_water_sort", pourIndex)
+        val poured = IosGameStore.load(context, 953, "game_widget_water_sort")!!
         assertEquals(1, poured.moves)
+        assertEquals(IosGameEngine.encode(expected!!), IosGameEngine.encode(poured))
 
-        // Provider delete removes per-widget mini-game persistence
+        // Provider delete removes per-widget game state.
         GlassGamesWidgetProvider().onDeleted(context, intArrayOf(951, 952, 953))
-        assertEquals(0, WidgetMiniGameStore.getAquaSort(context, 953).moves)
+        assertNull(IosGameStore.load(context, 951, "game_widget_tictactoe"))
+        assertNull(IosGameStore.load(context, 953, "game_widget_water_sort"))
     }
+
 }

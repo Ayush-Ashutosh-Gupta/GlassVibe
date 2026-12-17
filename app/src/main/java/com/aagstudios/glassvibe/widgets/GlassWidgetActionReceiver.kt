@@ -16,6 +16,9 @@ import com.aagstudios.glassvibe.repository.NetworkDataRepository
 import com.aagstudios.glassvibe.repository.UserPreferencesRepository
 import com.aagstudios.glassvibe.utils.HapticHelper
 import com.aagstudios.glassvibe.utils.RealSystemDataProvider
+import com.aagstudios.glassvibe.widgets.shared.ios.IosGameEngine
+import com.aagstudios.glassvibe.widgets.shared.ios.IosGameStore
+import com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetRouting
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -224,6 +227,37 @@ class GlassWidgetActionReceiver : BroadcastReceiver() {
         index: Int
     ) {
         var triggerSlosh = false
+        if (IosWidgetRouting.isGame(widgetId)) {
+            val cur = IosGameStore.load(context, appWidgetId, widgetId) ?: IosGameEngine.idle(widgetId)
+            val now = SystemClock.elapsedRealtime()
+            val next = if (action == ACTION_GAME_RESET) {
+                val seed = if (cur.seed == 0L) IosGameEngine.seedFor(widgetId, now) else cur.seed + 1
+                IosGameEngine.start(widgetId, seed, now, maxOf(cur.best, cur.score))
+            } else {
+                IosGameEngine.tap(cur, index, now)
+            }
+            IosGameStore.save(context, appWidgetId, next)
+            if (cur.started && cur.status == IosGameEngine.STATUS_PLAYING &&
+                next.status != IosGameEngine.STATUS_PLAYING
+            ) {
+                GameProgressRepository.recordGameResult(
+                    context = context,
+                    gameId = IosGameEngine.gameIdFor(widgetId),
+                    score = next.score,
+                    won = next.status == IosGameEngine.STATUS_WON
+                )
+            }
+            triggerSlosh = next.status == IosGameEngine.STATUS_WON &&
+                !(cur.started && cur.status == IosGameEngine.STATUS_WON)
+            refreshTarget(context, appWidgetId)
+            if (triggerSlosh) {
+                val pendingResult: PendingResult? = goAsync()
+                GlassWidgetFlowTicker.triggerSloshBurst(context, appWidgetId) {
+                    runCatching { pendingResult?.finish() }
+                }
+            }
+            return
+        }
         when (widgetId) {
             "game_widget_tictactoe" -> {
                 val cur = WidgetMiniGameStore.getTicTacToe(context, appWidgetId)

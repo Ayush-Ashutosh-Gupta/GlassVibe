@@ -48,13 +48,22 @@ object IosWidgetDrawer {
             IosWidgetRouting.isFinance(id) -> IosFinanceWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isHealth(id) -> IosHealthWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isUtility(id) -> IosUtilityWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isGame(id) -> IosGameWidgets.draw(
+                canvas,
+                frame,
+                id,
+                widget.title,
+                customization,
+                IosGameStore.load(context, appWidgetId, id) ?: IosGameEngine.idle(id)
+            )
             else -> Unit
         }
         IosKit.drawCredit(canvas, width.toFloat(), height.toFloat(), tokens)
     }
 
     /** Widgets that carry real RemoteViews overlay buttons (play/pause, start/reset, lap). */
-    fun hasOverlayControls(widgetId: String): Boolean = widgetId in OVERLAY_IDS
+    fun hasOverlayControls(widgetId: String): Boolean =
+        widgetId in OVERLAY_IDS || IosWidgetRouting.isGame(widgetId)
 
     private val OVERLAY_IDS = setOf(
         "music_now_playing",

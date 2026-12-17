@@ -23,6 +23,9 @@ import com.aagstudios.glassvibe.utils.RealSystemDataState
 import com.aagstudios.glassvibe.widgets.shared.SharedRenderMode
 import com.aagstudios.glassvibe.widgets.shared.WidgetCapabilitySpec
 import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
+import com.aagstudios.glassvibe.widgets.shared.ios.IosGameEngine
+import com.aagstudios.glassvibe.widgets.shared.ios.IosGameStore
+import com.aagstudios.glassvibe.widgets.shared.ios.IosGameWidgets
 import com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetDrawer
 import com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetRouting
 import java.util.Calendar
@@ -63,7 +66,8 @@ object HybridWidgetRemoteViewsBinder {
         bypassCache: Boolean = false
     ): RemoteViews {
         val custom = instanceConfig.customization
-        val layoutId = layoutForCategory(widget.category)
+        val layoutId = if (IosWidgetRouting.isGame(widget.id)) R.layout.widget_hybrid_games_kit
+        else layoutForCategory(widget.category)
         val views = RemoteViews(context.packageName, layoutId)
         views.setViewVisibility(R.id.widget_placeholder_container, View.GONE)
 
@@ -109,6 +113,8 @@ object HybridWidgetRemoteViewsBinder {
         val openPending = buildOpenPendingIntent(context, appWidgetId, widget)
         val sloshPending = buildActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_SLOSH, slot = 11)
         val rootPending = when {
+            IosWidgetRouting.isGame(widget.id) ->
+                buildGameActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_GAME_CELL_TAP, -1, widget.id, slot = 60)
             IosWidgetRouting.isKitWidget(widget.id) && (widget.id == "prod_todo" || widget.id == "prod_next_task") ->
                 buildActionPendingIntent(context, appWidgetId, GlassWidgetActionReceiver.ACTION_TODO_NEXT, slot = 15)
             IosWidgetRouting.isKitWidget(widget.id) && (widget.id == "prod_reminder_card" || widget.id == "prod_reminder_list") ->
@@ -1760,6 +1766,39 @@ object HybridWidgetRemoteViewsBinder {
 
         val playing = sysData.media.isPlaying
         val playLabel = if (playing) "\u23F8" else "\u25B6"
+
+        if (IosWidgetRouting.isGame(widget.id)) {
+            val state = IosGameStore.load(context, appWidgetId, widget.id)
+                ?: IosGameEngine.idle(widget.id)
+            val labels = IosGameWidgets.choices(state).drop(1).take(3)
+            val ids = intArrayOf(
+                R.id.widget_kit_btn_left,
+                R.id.widget_kit_btn_center,
+                R.id.widget_kit_btn_right
+            )
+            for (i in 0..2) {
+                val label = labels.getOrNull(i)
+                if (label == null) {
+                    setButton(ids[i], null)
+                } else {
+                    setButton(
+                        ids[i],
+                        Btn(
+                            label.label,
+                            buildGameActionPendingIntent(
+                                context,
+                                appWidgetId,
+                                GlassWidgetActionReceiver.ACTION_GAME_CELL_TAP,
+                                i,
+                                widget.id,
+                                slot = 61 + i
+                            )
+                        )
+                    )
+                }
+            }
+            return
+        }
 
         when (widget.id) {
             "music_now_playing" -> {

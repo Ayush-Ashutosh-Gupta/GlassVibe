@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Bundle
 import com.aagstudios.glassvibe.model.WidgetCategory
 import com.aagstudios.glassvibe.utils.RealSystemDataProvider
+import com.aagstudios.glassvibe.widgets.shared.ios.IosGameStore
 
 abstract class BaseGlassWidgetProvider(
     private val category: WidgetCategory,
@@ -96,6 +97,7 @@ abstract class BaseGlassWidgetProvider(
             GlassWidgetLogger.info(context, simpleName, "onDeleted", appWidgetId)
             GlassWidgetStore.deleteInstance(context, appWidgetId)
             WidgetMiniGameStore.clearWidget(context, appWidgetId)
+            IosGameStore.clearWidget(context, appWidgetId)
             IosWidgetUpdateScheduler.cancel(context, appWidgetId)
         }
     }
@@ -137,6 +139,7 @@ abstract class BaseGlassWidgetProvider(
                 )
                 GlassWidgetStore.deleteInstance(context, oldWidgetIds[i])
                 WidgetMiniGameStore.migrateWidget(context, oldWidgetIds[i], newWidgetIds[i])
+                IosGameStore.migrateWidget(context, oldWidgetIds[i], newWidgetIds[i])
                 IosWidgetUpdateScheduler.cancel(context, oldWidgetIds[i])
                 IosWidgetUpdateScheduler.schedule(context, newWidgetIds[i])
                 GlassWidgetLogger.info(

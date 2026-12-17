@@ -1,5 +1,7 @@
 package com.aagstudios.glassvibe.widgets
 
+import com.aagstudios.glassvibe.widgets.shared.ios.IosGameStore
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -682,7 +684,7 @@ object GlassWidgetBitmapRenderer {
             WidgetCategory.LIQUID -> "${sys.battery.levelPercent}_${sys.productivity.waterMl}_${sys.screenTime.totalMinutesToday}_${sys.productivity.pomodoroSecondsLeft / 60}_$dataVersion"
             WidgetCategory.LIFESTYLE -> "${sys.clock.localTime}_${sys.battery.levelPercent}_${sys.weather.tempCelsius.roundToInt()}_${sys.productivity.stepsToday}_${sys.productivity.stepCountToday}_${sys.productivity.hasActivityPermission}_${sys.productivity.stepsGoal}_${sys.productivity.waterMl}_${sys.productivity.waterGoalMl}_${sys.productivity.dailyGoalsCompleted}_${sys.productivity.dailyGoalsTotal}_${sys.crypto.btcUsd.toInt()}_${sys.media.isMusicActive}_$dataVersion"
             WidgetCategory.DECORATIVE -> "${sys.clock.localTime}_${sys.clock.localDate}_${sys.calendar.dayOfMonth}_$dataVersion"
-            WidgetCategory.GAMES -> "${widget.gameId}_${dataVersion}_${GameProgressRepository.progressVersion.value}_${WidgetMiniGameStore.storeVersion}_${sys.clock.localDate}"
+            WidgetCategory.GAMES -> "${widget.gameId}_${dataVersion}_${GameProgressRepository.progressVersion.value}_${WidgetMiniGameStore.storeVersion}_${IosGameStore.storeVersion()}_${sys.clock.localDate}"
         }
     }
 

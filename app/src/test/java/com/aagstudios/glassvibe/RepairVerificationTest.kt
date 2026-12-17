@@ -35,6 +35,7 @@ import com.aagstudios.glassvibe.ui.screens.PinDialogState
 import com.aagstudios.glassvibe.ui.screens.PinStatusAlertDialog
 import com.aagstudios.glassvibe.ui.theme.MyApplicationTheme
 import com.aagstudios.glassvibe.widgets.GlassWidgetActionReceiver
+import com.aagstudios.glassvibe.widgets.shared.ios.IosGameStore
 import com.aagstudios.glassvibe.widgets.GlassWidgetBitmapRenderer
 import com.aagstudios.glassvibe.widgets.GlassWidgetStore
 import com.aagstudios.glassvibe.widgets.PinOutcome
@@ -100,7 +101,7 @@ class RepairVerificationTest {
         val appWidgetId = 710
         GlassWidgetStore.saveInstance(context, appWidgetId, tttWidget.id, tttWidget.defaultCustomization, 240, 240, sync = true)
 
-        val beforeVersion = WidgetMiniGameStore.storeVersion
+        val beforeVersion = IosGameStore.storeVersion()
         val bmpBefore = GlassWidgetBitmapRenderer.renderSharedContentLayer(
             context = context,
             appWidgetId = appWidgetId,
@@ -120,7 +121,7 @@ class RepairVerificationTest {
         }
         receiver.onReceive(context, tapIntent)
 
-        assertTrue(WidgetMiniGameStore.storeVersion > beforeVersion)
+        assertTrue(IosGameStore.storeVersion() > beforeVersion)
         val bmpAfter = GlassWidgetBitmapRenderer.renderSharedContentLayer(
             context = context,
             appWidgetId = appWidgetId,
