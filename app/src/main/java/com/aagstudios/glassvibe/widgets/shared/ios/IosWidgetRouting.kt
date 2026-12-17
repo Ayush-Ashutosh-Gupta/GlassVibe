@@ -36,7 +36,12 @@ object IosWidgetRouting {
         "prod_note_card",
         "prod_pinned_note",
         "prod_reminder_card",
-        "prod_reminder_list"
+        "prod_reminder_list",
+        "prod_habits",
+        "prod_pomodoro",
+        "prod_daily_goals",
+        "prod_screen_time",
+        "prod_daily_planner"
     )
 
     val WEATHER_IDS: Set<String> = setOf(
@@ -103,7 +108,51 @@ object IosWidgetRouting {
 
     val FOCUS_IDS: Set<String> = setOf(
         "prod_focus_timer",
-        "focus_session"
+        "focus_session",
+        "prod_pomodoro"
+    )
+
+    val LIQUID_IDS: Set<String> = setOf(
+        "liquid_battery_cell",
+        "liquid_screen_time_beaker",
+        "liquid_hydro_flask",
+        "liquid_mana_orb",
+        "liquid_mercury_level",
+        "liquid_lava_lamp",
+        "liquid_zen_ripple",
+        "liquid_physics_telemetry",
+        "liquid_hourglass",
+        "liquid_prism_chamber"
+    )
+
+    val LIFESTYLE_IDS: Set<String> = setOf(
+        "life_photo_frame",
+        "life_photo_spotlight",
+        "life_daily_quote",
+        "life_motivation",
+        "life_water_tracker",
+        "life_crypto_btc",
+        "life_crypto_multi",
+        "life_app_launcher",
+        "life_quick_shortcuts",
+        "life_dynamic_bar",
+        "life_greeting_card",
+        "life_breathing_calm",
+        "life_personal_info",
+        "life_daily_progress"
+    )
+
+    val DECORATIVE_IDS: Set<String> = setOf(
+        "deco_aurora_glass",
+        "deco_crystal_clock",
+        "deco_liquid_glass_card",
+        "deco_gradient_typo",
+        "deco_minimal_quote",
+        "deco_abstract_art",
+        "deco_digital_art",
+        "deco_transparent_photo",
+        "deco_ambient_color",
+        "deco_elegant_date"
     )
 
     val FINANCE_IDS: Set<String> = setOf(
@@ -157,7 +206,8 @@ object IosWidgetRouting {
     val ALL_IDS: Set<String> =
         CLOCK_IDS + DATE_IDS + CALENDAR_IDS + PRODUCTIVITY_IDS + WEATHER_IDS + BATTERY_IDS + SYSTEM_IDS +
             VITALS_IDS + MUSIC_IDS + TIMER_IDS + STOPWATCH_IDS + FOCUS_IDS +
-            FINANCE_IDS + HEALTH_IDS + UTILITY_IDS + GAME_IDS + SHORTCUT_IDS
+            FINANCE_IDS + HEALTH_IDS + UTILITY_IDS + GAME_IDS + SHORTCUT_IDS +
+            LIQUID_IDS + LIFESTYLE_IDS + DECORATIVE_IDS
 
     fun isKitWidget(widgetId: String?): Boolean = widgetId != null && widgetId in ALL_IDS
 
@@ -196,6 +246,12 @@ object IosWidgetRouting {
     fun isGame(widgetId: String?): Boolean = widgetId != null && widgetId in GAME_IDS
 
     fun isShortcut(widgetId: String?): Boolean = widgetId != null && widgetId in SHORTCUT_IDS
+
+    fun isLiquid(widgetId: String?): Boolean = widgetId != null && widgetId in LIQUID_IDS
+
+    fun isLifestyle(widgetId: String?): Boolean = widgetId != null && widgetId in LIFESTYLE_IDS
+
+    fun isDecorative(widgetId: String?): Boolean = widgetId != null && widgetId in DECORATIVE_IDS
 
     /**
      * Kit widgets always render as one full composite bitmap on the home screen, so the

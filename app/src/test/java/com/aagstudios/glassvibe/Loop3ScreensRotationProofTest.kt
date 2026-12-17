@@ -411,17 +411,13 @@ class Loop3ScreensRotationProofTest {
         composeRule.onNodeWithTag("nav_tab_profile").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("profile_screen").assertIsDisplayed()
-        // Button sits far down a LazyColumn. Repeatedly swipe the profile list up
-        // until the button composes, then click it (single swipe may not reach it).
-        var entry = composeRule.onAllNodesWithTag("profile_customize_live_button").fetchSemanticsNodes().isNotEmpty()
-        var attempts = 0
-        while (!entry && attempts < 12) {
-            runCatching { composeRule.onNodeWithTag("profile_screen").performTouchInput { swipeUp() } }
-            composeRule.waitForIdle()
-            entry = composeRule.onAllNodesWithTag("profile_customize_live_button").fetchSemanticsNodes().isNotEmpty()
-            attempts++
-        }
-        assertTrue("profile must offer live customization entry (attempts=$attempts)", entry)
+        // Button sits far down the profile LazyColumn: scroll the list to it.
+        composeRule.onNodeWithTag("profile_list")
+            .performScrollToNode(hasTestTag("profile_customize_live_button"))
+        composeRule.waitForIdle()
+        val entry = composeRule.onAllNodesWithTag("profile_customize_live_button")
+            .fetchSemanticsNodes().isNotEmpty()
+        assertTrue("profile must offer live customization entry", entry)
         composeRule.onNodeWithTag("profile_customize_live_button").performClick()
         composeRule.waitForIdle()
     }

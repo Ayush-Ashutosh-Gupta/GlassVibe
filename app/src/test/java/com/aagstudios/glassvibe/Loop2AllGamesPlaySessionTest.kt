@@ -143,12 +143,20 @@ class Loop2AllGamesPlaySessionTest {
     @Test fun `game_sliding real session - tap aligned tile changes_moves then pause resume exit`() {
         open("game_sliding")
         composeTestRule.onNodeWithText("Moves: 0", substring = true).assertIsDisplayed()
-        // Tap every visible tile number once; at least one is next to the gap and must slide.
-        (1..8).forEach { n ->
-            runCatching { composeTestRule.onNodeWithText(n.toString()).performClick() }
+        // Tap every visible tile number once (board is 3x3, 4x4 or 5x5); at least one is next to the gap.
+        var slidNow = false
+        for (n in 1..24) {
+            val clicked = runCatching { composeTestRule.onNodeWithText(n.toString()).performClick() }.isSuccess
+            if (!clicked) continue
             composeTestRule.mainClock.advanceTimeBy(200L)
+            if (runCatching { composeTestRule.onNodeWithText("Moves: ", substring = true).assertExists() }.isSuccess &&
+                composeTestRule.onAllNodesWithText("Moves: 0", substring = true).fetchSemanticsNodes().isEmpty()
+            ) {
+                slidNow = true
+                break
+            }
         }
-        val slid = (1..8).any { n ->
+        val slid = slidNow || (1..24).any { n ->
             runCatching { composeTestRule.onNodeWithText("Moves: $n", substring = true).assertExists() }.isSuccess
         }
         assertTrue("sliding tap must move a tile (Moves stayed 0)", slid)

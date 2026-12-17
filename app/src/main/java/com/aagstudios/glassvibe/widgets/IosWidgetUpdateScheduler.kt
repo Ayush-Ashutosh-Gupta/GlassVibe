@@ -72,6 +72,17 @@ object IosWidgetUpdateScheduler {
             return Cadence.QUARTER_HOUR
         }
         if (IosWidgetRouting.isSystem(widgetId)) return Cadence.HALF_HOUR
+        if (IosWidgetRouting.isLiquid(widgetId)) return Cadence.QUARTER_HOUR
+        if (IosWidgetRouting.isDecorative(widgetId)) {
+            return if (widgetId == "deco_crystal_clock") Cadence.MINUTE else Cadence.MIDNIGHT
+        }
+        if (IosWidgetRouting.isLifestyle(widgetId)) {
+            return when (widgetId) {
+                "life_dynamic_bar" -> Cadence.MINUTE
+                "life_water_tracker" -> Cadence.QUARTER_HOUR
+                else -> Cadence.HALF_HOUR
+            }
+        }
         return Cadence.MINUTE
     }
 

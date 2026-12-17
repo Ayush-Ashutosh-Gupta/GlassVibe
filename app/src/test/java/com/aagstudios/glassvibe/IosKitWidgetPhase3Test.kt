@@ -58,7 +58,8 @@ class IosKitWidgetPhase3Test {
     )
     private val expectedProductivity = listOf(
         "prod_next_task", "prod_note_card", "prod_pinned_note", "prod_reminder_list",
-        "prod_todo", "prod_quick_notes", "prod_reminder_card"
+        "prod_todo", "prod_quick_notes", "prod_reminder_card",
+        "prod_habits", "prod_pomodoro", "prod_daily_goals", "prod_screen_time", "prod_daily_planner"
     )
     private val phase3 = expectedCalendar + expectedProductivity
 
@@ -66,7 +67,7 @@ class IosKitWidgetPhase3Test {
     fun routingCoversEveryPhase3WidgetAndForcesFullCanvas() {
         assertEquals(expectedCalendar.toSet(), IosWidgetRouting.CALENDAR_IDS)
         assertEquals(expectedProductivity.toSet(), IosWidgetRouting.PRODUCTIVITY_IDS)
-        assertEquals(100, IosWidgetRouting.ALL_IDS.size)
+        assertEquals(139, IosWidgetRouting.ALL_IDS.size)
         assertTrue(IosWidgetRouting.ALL_IDS.containsAll(phase3))
         val widgetById = WidgetCatalogRepository.allWidgets.associateBy { it.id }
         for (id in phase3) {
@@ -93,7 +94,7 @@ class IosKitWidgetPhase3Test {
         }
         assertFalse(IosWidgetRouting.isCalendar("battery_liquid"))
         assertFalse(IosWidgetRouting.isProductivity("clock_glass"))
-        assertFalse("prod_pomodoro stays on the legacy path", IosWidgetRouting.isKitWidget("prod_pomodoro"))
+        assertTrue("prod_pomodoro must route to the kit", IosWidgetRouting.isKitWidget("prod_pomodoro"))
     }
 
     @Test

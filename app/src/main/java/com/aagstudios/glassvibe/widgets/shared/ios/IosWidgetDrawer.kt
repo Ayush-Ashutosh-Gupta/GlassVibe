@@ -48,6 +48,9 @@ object IosWidgetDrawer {
             IosWidgetRouting.isFinance(id) -> IosFinanceWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isHealth(id) -> IosHealthWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isUtility(id) -> IosUtilityWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isLiquid(id) -> IosLiquidWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isLifestyle(id) -> IosLifestyleWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isDecorative(id) -> IosDecorativeWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isGame(id) -> IosGameWidgets.draw(
                 canvas,
                 frame,

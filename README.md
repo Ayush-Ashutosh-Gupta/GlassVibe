@@ -2,13 +2,13 @@
 
 A crystal-glass Android app with a large widget collection and built-in games, built to stay light and smooth.
 
-GlassVibe turns your home screen into a calm, premium set of live glass widgets. It ships 105 home-screen widgets across 10 categories, 22 built-in games, five full colour themes, and a crystal-glass interface with blur, sensor-driven liquid physics, and live notifications. The app stays small and fast: glass brushes are cached, blur runs only where the system supports it, and the release build uses minification and resource shrinking.
+GlassVibe turns your home screen into a calm, premium set of live glass widgets. It ships 139 home-screen widgets across 10 categories, 22 built-in games, six full colour themes with dark violet as the default, and a crystal-glass interface with blur, sensor-driven liquid physics, and live notifications. The app stays small and fast: glass brushes are cached, blur runs only where the system supports it, and the release build uses minification and resource shrinking.
 
 ## Features
 
-- **Widgets** - 105 widgets across 10 categories, served by 10 widget providers. Each widget pins to the home screen and updates on its own.
+- **Widgets** - 139 widgets across 10 categories, served by 10 widget providers. Each widget pins to the home screen and updates on its own.
 - **Games** - 22 built-in games with score, pause, resume, and restart. Two of them use device tilt.
-- **Colour themes** - five full palettes (Monochrome default, Ocean, Sunset, Forest, Violet), each with surface, text, accent, highlight, and shadow roles in light and dark ladders. Pick a theme in Profile under "Colour Themes & Appearance", or use the theme strip on Home. A System / Light / Dark mode switch works with every theme; System follows the phone setting.
+- **Colour themes** - six full palettes (Violet default, Midnight Blue, Emerald, Amber Sand, Rose, Graphite), each with surface, text, accent, highlight, and shadow roles in light and dark ladders. Pick a theme in Profile under "Colour Themes & Appearance", or use the theme strip on Home. A System / Light / Dark mode switch works with every theme; System follows the phone setting.
 - **Widgets match the app theme** - the same shared renderer draws the in-app preview and the home-screen widget. Widgets follow the chosen theme and refresh when the theme changes.
 - **Glass blur** - real blur on Android 12 and newer (API 31+), with a plain fallback on older versions.
 - **Sensor tilt** - liquid-physics widgets react to device tilt; some games are controlled by tilting the phone.
@@ -33,17 +33,18 @@ GlassVibe turns your home screen into a calm, premium set of live glass widgets.
 | Lifestyle and Personal | 16 |
 | Decorative Glass | 10 |
 | Game Launchers | 10 |
-| **Total** | **105** |
+| **Total** | **139** |
 
 ### Colour themes
 
 | Theme | Character |
 |---|---|
-| Monochrome | Crystal grey (default) |
-| Ocean | Deep blue / teal |
-| Sunset | Warm amber / rose |
-| Forest | Green / emerald |
-| Violet | Purple / magenta |
+| Violet | Deep violet glass with violet-to-blue accents (default) |
+| Midnight Blue | Deep navy glass with cyan-blue accents |
+| Emerald | Deep green glass with emerald accents |
+| Amber Sand | Warm sand glass with amber accents |
+| Rose | Soft rose glass with pink accents |
+| Graphite | Graphite glass with a violet accent |
 
 ## Widget setup
 

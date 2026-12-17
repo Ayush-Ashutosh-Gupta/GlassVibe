@@ -67,7 +67,7 @@ class IosKitWidgetPhase4Test {
     private val expectedMusic = expectedMedia + "music_app_launch"
     private val expectedTimer = listOf("timer_ring", "timer_digits")
     private val expectedStopwatch = listOf("stopwatch_digits")
-    private val expectedFocus = listOf("prod_focus_timer", "focus_session")
+    private val expectedFocus = listOf("prod_focus_timer", "focus_session", "prod_pomodoro")
     private val phase4 = expectedMusic + expectedTimer + expectedStopwatch + expectedFocus
 
     @Test
@@ -77,7 +77,7 @@ class IosKitWidgetPhase4Test {
         assertEquals(expectedTimer.toSet(), IosWidgetRouting.TIMER_IDS)
         assertEquals(expectedStopwatch.toSet(), IosWidgetRouting.STOPWATCH_IDS)
         assertEquals(expectedFocus.toSet(), IosWidgetRouting.FOCUS_IDS)
-        assertEquals(100, IosWidgetRouting.ALL_IDS.size)
+        assertEquals(139, IosWidgetRouting.ALL_IDS.size)
         assertTrue(IosWidgetRouting.ALL_IDS.containsAll(phase4))
 
         val widgetById = WidgetCatalogRepository.allWidgets.associateBy { it.id }
@@ -125,7 +125,7 @@ class IosKitWidgetPhase4Test {
 
         assertFalse(IosWidgetRouting.isTimer("clock_glass"))
         assertFalse(IosWidgetRouting.isStopwatch("clock_minimal_digital"))
-        assertFalse(IosWidgetRouting.isFocus("prod_pomodoro"))
+        assertTrue(IosWidgetRouting.isFocus("prod_pomodoro"))
     }
 
     @Test
@@ -481,7 +481,8 @@ class IosKitWidgetPhase4Test {
         assertEquals(60, IosTimeWidgets.focusRemainingSeconds(focusEdge))
         assertNotNull(IosTimeWidgets.DRAW_IDS)
         assertEquals(5, IosTimeWidgets.DRAW_IDS.size)
-        assertTrue(IosTimeWidgets.DRAW_IDS.containsAll(expectedTimer + expectedStopwatch + expectedFocus))
+        assertTrue(IosTimeWidgets.DRAW_IDS.containsAll(expectedTimer + expectedStopwatch + (expectedFocus - "prod_pomodoro")))
+        assertFalse(IosTimeWidgets.DRAW_IDS.contains("prod_pomodoro"))
     }
 
     private fun renderSize(size: WidgetSizeType): Pair<Int, Int> = when (size) {

@@ -71,7 +71,7 @@ class IosKitWidgetPhase5Test {
         assertEquals(expectedFinance.toSet(), IosWidgetRouting.FINANCE_IDS)
         assertEquals(expectedHealth.toSet(), IosWidgetRouting.HEALTH_IDS)
         assertEquals(expectedUtility.toSet(), IosWidgetRouting.UTILITY_IDS)
-        assertEquals(100, IosWidgetRouting.ALL_IDS.size)
+        assertEquals(139, IosWidgetRouting.ALL_IDS.size)
         assertTrue(IosWidgetRouting.ALL_IDS.containsAll(phase5))
 
         val widgetById = WidgetCatalogRepository.allWidgets.associateBy { it.id }
