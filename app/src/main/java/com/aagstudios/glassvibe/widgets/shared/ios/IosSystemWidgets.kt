@@ -9,7 +9,6 @@ import com.aagstudios.glassvibe.utils.RealSystemDataState
 import com.aagstudios.glassvibe.utils.SystemHardwareInfo
 import com.aagstudios.glassvibe.widgets.shared.SharedGlyph
 import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
-import kotlin.math.roundToInt
 
 /** Eight independent iOS-style system, storage and network layouts. */
 object IosSystemWidgets {
@@ -59,7 +58,7 @@ object IosSystemWidgets {
         if (!c.showHeader) return
         IosKit.text(
             canvas, text.uppercase(), f.left, f.top + f.ch * 0.085f, f.cw * 0.8f,
-            tp(f, f.ch * 0.095f, f.tokens.fgMuted, true, spacing = 0.14f, min = 7f, max = 14f)
+            tp(f, f.ch * 0.095f, f.tokens.fgSecondary, true, spacing = 0.14f, min = 7f, max = 14f)
         )
     }
 
@@ -135,7 +134,7 @@ object IosSystemWidgets {
             val y = rowTop + rowH * i
             if (rowH < 8f) return@forEachIndexed
             val base = y + rowH * 0.68f
-            IosKit.text(canvas, label, f.left, base, f.cw * 0.36f, tp(f, rowH * 0.40f, tokens.fgMuted, false, min = 7f, max = 15f))
+            IosKit.text(canvas, label, f.left, base, f.cw * 0.36f, tp(f, rowH * 0.40f, tokens.fgSecondary, false, min = 7f, max = 15f))
             IosKit.text(canvas, value, f.right, base, f.cw * 0.60f, tp(f, rowH * 0.42f, tokens.fgPrimary, true, Paint.Align.RIGHT, min = 7f, max = 16f))
         }
     }
@@ -145,11 +144,19 @@ object IosSystemWidgets {
         val tokens = f.tokens
         val usage = h.cpuUsagePercent
         header(canvas, f, c, "CPU")
-        val bigPaint = tp(f, f.ch * 0.44f, tokens.fgPrimary, true, min = 18f, max = 64f)
+        val discR = (minOf(f.cw, f.ch) * 0.115f).coerceIn(12f, 24f)
+        val discCx = f.right - discR
+        val discCy = f.top + discR + f.ch * 0.03f
+        IosKit.glowDisc(canvas, discCx, discCy, discR * 1.35f, tokens.glowTint, if (tokens.isDark) 0.24f else 0.15f)
+        IosKit.glyph(
+            canvas, SharedGlyph.CPU, discCx, discCy, discR * 0.62f, tokens,
+            if (tokens.isDark) tokens.fgPrimary else tokens.glowTint, tokens.glowTint
+        )
+        val bigPaint = tp(f, f.ch * 0.40f, tokens.fgPrimary, true, min = 18f, max = 62f)
         val valueText = IosFormat.cpuLabel(usage)
-        IosKit.text(canvas, valueText, f.left, f.top + f.ch * 0.54f, f.cw * 0.86f, bigPaint)
-        val barTop = f.top + f.ch * 0.64f
-        val barRect = RectF(f.left, barTop, f.right, barTop + (f.ch * 0.07f).coerceIn(5f, 13f))
+        IosKit.text(canvas, valueText, f.left, f.top + f.ch * 0.48f, f.cw * 0.68f, bigPaint)
+        val barTop = f.top + f.ch * 0.60f
+        val barRect = RectF(f.left, barTop, f.right, barTop + (f.ch * 0.075f).coerceIn(5f, 13f))
         IosMetricDraw.bar(canvas, barRect, if (usage == null) null else usage.coerceIn(0, 100) / 100f, tokens, tokens.glowTint)
         val coresText = "${h.cpuCores.coerceAtLeast(1)} cores · ${IosKit.sanitizeLabel(h.primaryAbi, IosFormat.DASH)}"
         IosKit.text(
@@ -206,7 +213,7 @@ object IosSystemWidgets {
             IosKit.text(
                 canvas, if (bars != null) IosFormat.signalLabel(bars) else IosFormat.DASH,
                 f.right, f.top + f.ch * 0.62f, rightBlockW,
-                tp(f, f.ch * 0.11f, tokens.fgMuted, false, Paint.Align.RIGHT, min = 7f, max = 14f)
+                tp(f, f.ch * 0.11f, tokens.fgSecondary, false, Paint.Align.RIGHT, min = 7f, max = 14f)
             )
         }
     }
@@ -217,9 +224,14 @@ object IosSystemWidgets {
         val onWifi = connected(h) && h.transportKind.equals("Wi-Fi", true)
         val accent = if (onWifi) tokens.glowTint else tokens.fgMuted
         header(canvas, f, c, "Wi-Fi")
-        val glyphR = (minOf(f.cw, f.ch) * 0.11f).coerceIn(10f, 26f)
+        val discR = (minOf(f.cw, f.ch) * 0.125f).coerceIn(12f, 26f)
+        val discCx = f.right - discR
+        val discCy = f.top + discR + f.ch * 0.02f
+        if (onWifi) {
+            IosKit.glowDisc(canvas, discCx, discCy, discR * 1.35f, accent, if (tokens.isDark) 0.24f else 0.15f)
+        }
         IosKit.glyph(
-            canvas, SharedGlyph.WIFI, f.right - glyphR, f.top + f.ch * 0.16f, glyphR, tokens,
+            canvas, SharedGlyph.WIFI, discCx, discCy, discR * 0.62f, tokens,
             if (onWifi) (if (tokens.isDark) tokens.fgPrimary else accent) else tokens.fgMuted, accent
         )
         val stateText = when {
@@ -237,9 +249,9 @@ object IosSystemWidgets {
         )
         val bars = IosFormat.signalBars(h.signalBars)
         val barsW = (f.cw * 0.24f).coerceIn(24f, 72f)
-        val barsBottom = f.bottom - f.ch * 0.03f
+        val barsBottom = f.bottom - f.ch * 0.12f
         IosMetricDraw.signalBars(
-            canvas, f.left, barsBottom, barsW, f.ch * 0.15f,
+            canvas, f.left, barsBottom, barsW, (f.ch * 0.13f).coerceAtLeast(8f),
             if (onWifi) bars else null, tokens, accent
         )
         val footerRight = if (onWifi) {
@@ -249,8 +261,8 @@ object IosSystemWidgets {
             IosFormat.speedLabel(h.linkDownKbps)
         }
         IosKit.text(
-            canvas, footerRight, f.right, f.bottom, f.cw * 0.68f,
-            tp(f, f.ch * 0.11f, tokens.fgMuted, false, Paint.Align.RIGHT, min = 7f, max = 15f)
+            canvas, footerRight, f.right, f.bottom - f.ch * 0.01f, f.cw * 0.68f,
+            tp(f, f.ch * 0.11f, tokens.fgSecondary, false, Paint.Align.RIGHT, min = 7f, max = 15f)
         )
     }
 
@@ -284,8 +296,8 @@ object IosSystemWidgets {
         if (c.showSubtitle) {
             val hint = if (dataText == IosFormat.DASH) "Data usage not available" else "Data used since boot"
             IosKit.text(
-                canvas, hint, f.left, f.bottom, f.cw * 0.92f,
-                tp(f, f.ch * 0.105f, tokens.fgMuted, false, min = 7f, max = 14f)
+                canvas, hint, f.left, f.bottom - f.ch * 0.015f, f.cw * 0.92f,
+                tp(f, f.ch * 0.105f, tokens.fgSecondary, false, min = 7f, max = 14f)
             )
         }
     }
@@ -295,7 +307,7 @@ object IosSystemWidgets {
         val tokens = f.tokens
         val h = sys.systemHardware
         val model = IosKit.sanitizeLabel(h.deviceModel, "Android Device")
-        val titleSize = (f.ch * 0.145f).coerceIn(11f, 22f)
+        val titleSize = (f.ch * 0.16f).coerceIn(12f, 24f)
         IosKit.text(
             canvas, model, f.left, f.top + titleSize * 0.95f, f.cw,
             tp(f, titleSize, tokens.fgPrimary, true, min = 10f, max = 22f)
@@ -317,11 +329,11 @@ object IosSystemWidgets {
             val base = y + rowH * 0.66f
             IosKit.text(
                 canvas, label, f.left, base, f.cw * 0.36f,
-                tp(f, rowH * 0.42f, tokens.fgMuted, false, min = 7f, max = 15f)
+                tp(f, rowH * 0.45f, tokens.fgSecondary, false, min = 8f, max = 16f)
             )
             IosKit.text(
                 canvas, value, f.right, base, f.cw * 0.60f,
-                tp(f, rowH * 0.44f, tokens.fgPrimary, true, Paint.Align.RIGHT, min = 7f, max = 16f)
+                tp(f, rowH * 0.47f, tokens.fgPrimary, true, Paint.Align.RIGHT, min = 8f, max = 18f)
             )
             if (index < rows.size - 1) {
                 IosKit.line(canvas, f.left, y + rowH, f.right, y + rowH, divider, 1f)
@@ -366,12 +378,12 @@ object IosSystemWidgets {
                 IosFormat.cpuLabel(h.cpuUsagePercent),
                 "${h.cpuCores.coerceAtLeast(1)} cores",
                 if (h.cpuUsagePercent == null) null else h.cpuUsagePercent.coerceIn(0, 100) / 100f,
-                null,
+                SharedGlyph.CPU,
                 tokens.glowTint
             ),
             Tile(
                 transportLabel(h),
-                "IP ${IosFormat.ipLabel(h.ipAddress)}",
+                IosFormat.ipLabel(h.ipAddress),
                 IosFormat.speedLabel(h.linkDownKbps),
                 null,
                 if (online && h.transportKind.equals("Wi-Fi", true)) SharedGlyph.WIFI else SharedGlyph.GLOBE,
@@ -386,47 +398,52 @@ object IosSystemWidgets {
             val rect = RectF(left, top, left + tileW, top + tileH)
             IosMetricDraw.tile(canvas, rect, tokens, accent = i == 0 || i == 1)
             val pad = (minOf(tileW, tileH) * 0.13f).coerceIn(4f, 14f)
-            IosKit.text(
-                canvas, tile.label, rect.left + pad, rect.top + pad + tileH * 0.09f, tileW - pad * 2f,
-                tp(f, tileH * 0.15f, tokens.fgMuted, true, spacing = 0.10f, min = 6.5f, max = 13f)
-            )
+            val contentW = tileW - pad * 2f
+            val gr = (tileH * 0.13f).coerceIn(6f, 14f)
+            val labelBase = rect.top + pad + tileH * 0.09f
             if (tile.glyph != null) {
-                val gr = (tileH * 0.14f).coerceIn(6f, 14f)
                 IosKit.glyph(
-                    canvas, tile.glyph, rect.right - pad - gr, rect.top + pad + tileH * 0.09f, gr, tokens,
-                    if (online) (if (tokens.isDark) tokens.fgPrimary else tile.accent) else tokens.fgMuted,
+                    canvas, tile.glyph, rect.right - pad - gr, labelBase - tileH * 0.035f, gr, tokens,
+                    if (i == 3 && !online) tokens.fgMuted else (if (tokens.isDark) tokens.fgPrimary else tile.accent),
                     tile.accent
                 )
             }
+            val labelW = if (tile.glyph != null) (contentW - gr * 2f - 4f).coerceAtLeast(10f) else contentW
+            IosKit.text(
+                canvas, if (i == 3) tile.label.uppercase() else tile.label, rect.left + pad, labelBase, labelW,
+                tp(f, tileH * 0.135f, tokens.fgSecondary, true, spacing = 0.10f, min = 6.5f, max = 13f)
+            )
             if (i == 3) {
-                val statusSize = (tileH * 0.26f).coerceIn(10f, 26f)
+                val ipSize = minOf(tileH * 0.20f, contentW * 0.105f).coerceIn(9f, 26f)
                 IosKit.text(
-                    canvas, tile.value, rect.left + pad, rect.top + tileH * 0.56f, tileW - pad * 2f,
-                    tp(f, statusSize, tokens.fgPrimary, true, min = 10f, max = 26f)
-                )
-                IosKit.text(
-                    canvas, tile.sub, rect.left + pad, rect.bottom - pad - tileH * 0.06f, tileW - pad * 2f,
-                    tp(f, tileH * 0.15f, tokens.fgSecondary, false, min = 7f, max = 14f)
+                    canvas, tile.value, rect.left + pad, rect.top + tileH * 0.52f, contentW,
+                    tp(f, ipSize, tokens.fgPrimary, true, min = 9f, max = 26f)
                 )
                 val bars = IosFormat.signalBars(h.signalBars)
-                val barsW = (tileW * 0.22f).coerceAtLeast(16f)
+                val barsW = (contentW * 0.24f).coerceIn(16f, 46f)
+                val barsH = (tileH * 0.12f).coerceIn(8f, 20f)
+                val barsBottom = rect.bottom - pad
                 IosMetricDraw.signalBars(
-                    canvas, rect.right - pad - barsW, rect.top + tileH * 0.58f, barsW, tileH * 0.20f,
+                    canvas, rect.left + pad, barsBottom, barsW, barsH,
                     if (online) bars else null, tokens, netAccent
                 )
-            } else {
-                val valueSize = (tileH * 0.38f).coerceIn(14f, 40f)
                 IosKit.text(
-                    canvas, tile.value, rect.left + pad, rect.top + tileH * 0.62f, tileW - pad * 2f,
-                    tp(f, valueSize, tokens.fgPrimary, true, min = 14f, max = 40f)
+                    canvas, tile.sub, rect.right - pad, barsBottom, (contentW - barsW - 8f).coerceAtLeast(20f),
+                    tp(f, tileH * 0.135f, tokens.fgSecondary, false, Paint.Align.RIGHT, min = 7f, max = 14f)
                 )
-                val barH = (tileH * 0.085f).coerceIn(3.5f, 8f)
+            } else {
+                val valueSize = (tileH * 0.40f).coerceIn(14f, 42f)
+                IosKit.text(
+                    canvas, tile.value, rect.left + pad, rect.top + tileH * 0.57f, contentW,
+                    tp(f, valueSize, tokens.fgPrimary, true, min = 14f, max = 42f)
+                )
+                val barH = (tileH * 0.085f).coerceIn(3.5f, 9f)
                 val barRect = RectF(rect.left + pad, rect.bottom - pad - barH, rect.right - pad, rect.bottom - pad)
                 IosMetricDraw.bar(canvas, barRect, tile.fraction, tokens, tile.accent)
-                val subBase = barRect.top - barH * 0.65f
+                val subBase = barRect.top - barH * 0.85f
                 IosKit.text(
-                    canvas, tile.sub, rect.left + pad, subBase, tileW - pad * 2f,
-                    tp(f, tileH * 0.13f, tokens.fgMuted, false, min = 7f, max = 13f)
+                    canvas, tile.sub, rect.left + pad, subBase, contentW,
+                    tp(f, tileH * 0.13f, tokens.fgSecondary, false, min = 7f, max = 13f)
                 )
             }
         }

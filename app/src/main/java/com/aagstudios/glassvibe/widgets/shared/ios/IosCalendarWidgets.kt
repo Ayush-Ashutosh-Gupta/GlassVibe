@@ -106,6 +106,11 @@ object IosCalendarWidgets {
         return ev.startsInMinutes.coerceAtLeast(0)
     }
 
+    private fun monthYearLabel(model: IosKit.MonthModel): String {
+        val title = model.monthTitle.trim()
+        return if (title.contains(model.year.toString())) title else "$title ${model.year}"
+    }
+
     /** SMALL — today card: large day number, weekday, month and today's event count. */
     private fun drawTodayCard(canvas: Canvas, f: IosFrame, c: WidgetCustomization, cal: CalendarEventInfo) {
         val tokens = f.tokens
@@ -131,12 +136,20 @@ object IosCalendarWidgets {
                 tp(f, f.ch * 0.16f, tokens.fgPrimary, true, spacing = 0.10f, max = 26f)
             )
             IosKit.text(
-                canvas, "${model.monthTitle} ${model.year}", x0, f.top + f.ch * 0.56f, colW,
+                canvas, monthYearLabel(model), x0, f.top + f.ch * 0.56f, colW,
                 tp(f, f.ch * 0.135f, tokens.fgSecondary, false, max = 24f)
             )
+            val firstEvent = if (cal.hasPermission) cal.todayEvents.firstOrNull() else null
+            if (firstEvent != null) {
+                val firstTitle = firstEvent.title.trim().ifEmpty { "Untitled event" }
+                IosKit.text(
+                    canvas, "${eventTime(firstEvent)} · $firstTitle", x0, f.top + f.ch * 0.69f, colW,
+                    tp(f, f.ch * 0.10f, tokens.fgSecondary, false, max = 18f)
+                )
+            }
             IosKit.text(
-                canvas, todayCountLabel(cal.hasPermission, eventCount), x0, f.top + f.ch * 0.80f, colW,
-                tp(f, f.ch * 0.115f, if (eventCount > 0) tokens.fgSecondary else tokens.fgMuted, true, spacing = 0.04f)
+                canvas, todayCountLabel(cal.hasPermission, eventCount), x0, f.top + f.ch * 0.83f, colW,
+                tp(f, f.ch * 0.115f, tokens.fgSecondary, true, spacing = 0.04f)
             )
             return
         }
@@ -157,22 +170,30 @@ object IosCalendarWidgets {
         )
         if (c.showSubtitle) {
             IosKit.text(
-                canvas, model.monthTitle, colX, f.top + f.ch * 0.47f, colW,
+                canvas, monthYearLabel(model), colX, f.top + f.ch * 0.47f, colW,
                 tp(f, f.ch * 0.11f, tokens.fgSecondary, false, min = 7f, max = 18f)
             )
-            IosKit.text(
-                canvas, model.year.toString(), colX, f.top + f.ch * 0.59f, colW,
-                tp(f, f.ch * 0.10f, tokens.fgSecondary, false, min = 7f, max = 16f)
-            )
+            val firstEvent = if (cal.hasPermission) cal.todayEvents.firstOrNull() else null
+            if (firstEvent != null) {
+                IosKit.text(
+                    canvas, eventTime(firstEvent), colX, f.top + f.ch * 0.60f, colW,
+                    tp(f, f.ch * 0.095f, tokens.fgSecondary, true, min = 7f, max = 15f)
+                )
+                val firstTitle = firstEvent.title.trim().ifEmpty { "Untitled event" }
+                IosKit.text(
+                    canvas, firstTitle, colX, f.top + f.ch * 0.72f, colW,
+                    tp(f, f.ch * 0.095f, tokens.fgPrimary, false, min = 7f, max = 15f)
+                )
+            }
         }
         val divY = f.bottom - f.ch * 0.19f
         IosKit.line(
             canvas, f.left, divY, f.right, divY,
-            WidgetVisualTokens.withAlpha(tokens.fgMuted, 45), 1f
+            WidgetVisualTokens.withAlpha(tokens.fgMuted, 55), 1f
         )
         IosKit.text(
             canvas, todayCountLabel(cal.hasPermission, eventCount), f.left, f.bottom - f.ch * 0.035f, f.cw * 0.96f,
-            tp(f, f.ch * 0.085f, if (eventCount > 0) tokens.fgSecondary else tokens.fgMuted, true, spacing = 0.04f, min = 7f, max = 14f)
+            tp(f, f.ch * 0.085f, tokens.fgSecondary, true, spacing = 0.04f, min = 7f, max = 14f)
         )
     }
 
@@ -192,14 +213,14 @@ object IosCalendarWidgets {
         val todayDow = now.get(Calendar.DAY_OF_WEEK)
         val start = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, -(todayDow - 1)) }
 
-        val monthModel = IosKit.monthModel(cal)
+        val currentMonth = now.get(Calendar.MONTH)
         val eventDays = mutableSetOf<Int>()
         if (cal.hasPermission) {
             eventDays.addAll(cal.monthEventDays)
             for (ev in cal.upcomingEvents) {
                 if (ev.startMs > 0L) {
                     val c2 = Calendar.getInstance().apply { timeInMillis = ev.startMs }
-                    if (c2.get(Calendar.YEAR) == todayYear && c2.get(Calendar.MONTH) == now.get(Calendar.MONTH)) {
+                    if (c2.get(Calendar.YEAR) == todayYear && c2.get(Calendar.MONTH) == currentMonth) {
                         eventDays.add(c2.get(Calendar.DAY_OF_MONTH))
                     }
                 }
@@ -208,14 +229,23 @@ object IosCalendarWidgets {
 
         val colW = f.cw / 7f
         val labels = IosKit.weekdayLabels()
-        val showCompactHeader = c.showHeader && !f.isWide
-        if (showCompactHeader) {
-            IosKit.text(
-                canvas, "WEEK ${IosKit.isoWeekNumber()}", f.left, f.top + f.ch * 0.09f, f.cw,
-                tp(f, f.ch * 0.09f, tokens.fgSecondary, true, spacing = 0.30f, min = 7f, max = 13f)
-            )
+        if (c.showHeader) {
+            val topBaseline = f.top + f.ch * 0.115f
+            val titlePaint = tp(f, f.ch * 0.085f, tokens.fgSecondary, true, spacing = 0.14f, min = 7f, max = 13f)
+            if (f.isWide) {
+                val monthModel = IosKit.monthModel(cal)
+                IosKit.text(
+                    canvas, monthYearLabel(monthModel).uppercase(), f.left, topBaseline, f.cw * 0.60f, titlePaint
+                )
+                IosKit.text(
+                    canvas, "WEEK ${IosKit.isoWeekNumber()}", f.right, topBaseline, f.cw * 0.38f,
+                    tp(f, f.ch * 0.085f, tokens.fgSecondary, true, Paint.Align.RIGHT, 0.20f, min = 7f, max = 13f)
+                )
+            } else {
+                IosKit.text(canvas, "WEEK ${IosKit.isoWeekNumber()}", f.left, topBaseline, f.cw, titlePaint)
+            }
         }
-        val topPad = if (showCompactHeader) f.ch * 0.13f else f.ch * 0.05f
+        val topPad = if (c.showHeader) f.ch * 0.17f else f.ch * 0.05f
         val areaTop = f.top + topPad
         val areaH = (f.bottom - areaTop).coerceAtLeast(10f)
         val labelPaint = tp(f, areaH * 0.20f, tokens.fgSecondary, true, Paint.Align.CENTER, 0.06f, min = 7.5f, max = 16f)
@@ -230,46 +260,32 @@ object IosCalendarWidgets {
         val dotY = areaTop + areaH * 0.80f
         val dayPaint = tp(f, numberSize, tokens.fgPrimary, false, Paint.Align.CENTER, 0f, min = 10f, max = 32f)
         val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-        val currentMonth = now.get(Calendar.MONTH)
-        val cursor = start.clone() as Calendar
+        val cursor = start
         for (i in 0 until 7) {
-            val d = cursor
             val cx = f.left + colW * (i + 0.5f)
-            val isToday = d.get(Calendar.YEAR) == todayYear && d.get(Calendar.DAY_OF_YEAR) == todayDay
-            val dowIndex = d.get(Calendar.DAY_OF_WEEK) - 1
-            val dayNum = d.get(Calendar.DAY_OF_MONTH)
+            val isToday = cursor.get(Calendar.YEAR) == todayYear && cursor.get(Calendar.DAY_OF_YEAR) == todayDay
+            val dowIndex = cursor.get(Calendar.DAY_OF_WEEK) - 1
+            val dayNum = cursor.get(Calendar.DAY_OF_MONTH)
             val weekend = dowIndex == 0 || dowIndex == 6
-            val labelColor = when {
-                isToday -> tokens.fgPrimary
-                weekend -> WidgetVisualTokens.withAlpha(tokens.fgSecondary, 230)
-                else -> tokens.fgSecondary
-            }
-            labelPaint.color = labelColor
+            labelPaint.color = if (isToday) tokens.fgPrimary else tokens.fgSecondary
             IosKit.text(canvas, labels[dowIndex], cx, labelBaseline, colW * 0.9f, labelPaint)
             if (isToday) {
-                circlePaint.color = WidgetVisualTokens.withAlpha(tokens.glowTint, 210)
+                circlePaint.color = WidgetVisualTokens.withAlpha(tokens.glowTint, 220)
                 canvas.drawCircle(cx, numberY, circleR, circlePaint)
                 IosKit.text(canvas, dayNum.toString(), cx, numberY + todayPaint.textSize * 0.35f, colW * 0.9f, todayPaint)
             } else {
-                dayPaint.alpha = if (d.get(Calendar.MONTH) == currentMonth) 235 else 140
+                dayPaint.color = if (weekend) tokens.fgSecondary else tokens.fgPrimary
+                dayPaint.alpha = if (cursor.get(Calendar.MONTH) == currentMonth) 235 else 140
                 IosKit.text(canvas, dayNum.toString(), cx, numberY + dayPaint.textSize * 0.35f, colW * 0.9f, dayPaint)
             }
-            val hasEvent = d.get(Calendar.YEAR) == todayYear &&
-                d.get(Calendar.MONTH) == currentMonth &&
+            val hasEvent = cursor.get(Calendar.YEAR) == todayYear &&
+                cursor.get(Calendar.MONTH) == currentMonth &&
                 eventDays.contains(dayNum)
             if (hasEvent) {
                 circlePaint.color = if (isToday) tokens.fgPrimary else tokens.glowTint
                 canvas.drawCircle(cx, dotY, dotR.coerceAtLeast(1.5f), circlePaint)
             }
             cursor.add(Calendar.DAY_OF_MONTH, 1)
-        }
-        dayPaint.alpha = 255
-        // Keep the month title reachable through the content description of the month model.
-        if (monthModel.monthTitle.isBlank() && !cal.hasPermission && f.isWide) {
-            IosKit.text(
-                canvas, "Calendar access needed", f.cx, f.bottom, f.cw * 0.9f,
-                tp(f, f.ch * 0.09f, tokens.fgMuted, false, Paint.Align.CENTER)
-            )
         }
     }
 
@@ -279,10 +295,11 @@ object IosCalendarWidgets {
         val model = IosKit.monthModel(cal)
         val eventDays = if (cal.hasPermission) cal.monthEventDays else emptySet()
 
-        val headerPaint = tp(f, f.ch * 0.075f, tokens.fgPrimary, true, spacing = 0.10f, max = 26f)
-        IosKit.text(canvas, model.monthTitle.uppercase(), f.left, f.top + headerPaint.textSize * 0.95f, f.cw * 0.62f, headerPaint)
-        val yearPaint = tp(f, f.ch * 0.064f, tokens.fgSecondary, true, Paint.Align.RIGHT, 0.10f, max = 22f)
-        IosKit.text(canvas, model.year.toString(), f.right, f.top + yearPaint.textSize * 0.95f, f.cw * 0.30f, yearPaint)
+        val headerPaint = tp(f, f.ch * 0.082f, tokens.fgPrimary, true, spacing = 0.10f, max = 26f)
+        IosKit.text(
+            canvas, monthYearLabel(model).uppercase(), f.left,
+            f.top + headerPaint.textSize * 0.95f, f.cw * 0.92f, headerPaint
+        )
         val headerBottom = f.top + headerPaint.textSize * 0.95f + f.ch * 0.035f
         IosKit.line(
             canvas, f.left, headerBottom, f.right, headerBottom,
@@ -295,8 +312,8 @@ object IosCalendarWidgets {
         val labels = IosKit.weekdayLabels()
         for (i in 0 until 7) {
             val cx = f.left + colW * (i + 0.5f)
-            val color = if (i == 0 || i == 6) WidgetVisualTokens.withAlpha(tokens.fgSecondary, 230) else tokens.fgMuted
-            val p = tp(f, f.ch * 0.048f, color, true, Paint.Align.CENTER, 0.06f, max = 15f)
+            val color = if (i == 0 || i == 6) WidgetVisualTokens.withAlpha(tokens.fgSecondary, 230) else tokens.fgSecondary
+            val p = tp(f, f.ch * 0.05f, color, true, Paint.Align.CENTER, 0.06f, max = 15f)
             IosKit.text(canvas, labels[i], cx, weekdayBaseline, colW * 0.9f, p)
         }
 
@@ -309,7 +326,7 @@ object IosCalendarWidgets {
         val markedPaint = tp(f, dayPaintSize, tokens.fgPrimary, true, Paint.Align.CENTER, 0f, max = 22f)
         val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
-            color = WidgetVisualTokens.withAlpha(tokens.glowTint, 70)
+            color = WidgetVisualTokens.withAlpha(tokens.glowTint, if (tokens.isDark) 175 else 140)
         }
         val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
@@ -352,7 +369,7 @@ object IosCalendarWidgets {
             }
             IosKit.text(
                 canvas, footer, f.left, f.bottom, f.cw * 0.96f,
-                tp(f, f.ch * 0.075f, if (cal.hasPermission) tokens.fgSecondary else tokens.fgMuted, false, min = 7f, max = 14f)
+                tp(f, f.ch * 0.075f, tokens.fgSecondary, false, min = 7f, max = 14f)
             )
         }
     }
@@ -393,7 +410,7 @@ object IosCalendarWidgets {
             if (!cal.hasPermission) {
                 IosKit.text(
                     canvas, "AGENDA", x0, f.top + f.ch * 0.12f, colW,
-                    tp(f, f.ch * 0.075f, tokens.fgMuted, true, spacing = 0.18f, min = 7f, max = 13f)
+                    tp(f, f.ch * 0.075f, tokens.fgSecondary, true, spacing = 0.18f, min = 7f, max = 13f)
                 )
                 IosKit.text(
                     canvas, "Calendar access needed", x0, f.top + f.ch * 0.44f, colW,
@@ -427,7 +444,7 @@ object IosCalendarWidgets {
         val rowsTop = f.top + f.ch * 0.18f
         val rowH = ((f.bottom - rowsTop) / 3f).coerceAtLeast(8f)
         val timeColW = colW * 0.27f
-        val titleX = x0 + timeColW
+        val titleX = x0 + timeColW + f.cw * 0.015f
         val titleW = (f.right - titleX).coerceAtLeast(10f)
         val timePaint = tp(f, f.ch * 0.085f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.02f, min = 7f, max = 16f)
         val titlePaint = tp(f, f.ch * 0.105f, tokens.fgPrimary, true, min = 8f, max = 20f)
@@ -468,7 +485,7 @@ object IosCalendarWidgets {
         if (remaining > 0) {
             IosKit.text(
                 canvas, "+$remaining more", f.right, f.top + f.ch * 0.11f, colW * 0.30f,
-                tp(f, f.ch * 0.075f, tokens.fgMuted, true, Paint.Align.RIGHT, 0.04f, min = 7f, max = 13f)
+                tp(f, f.ch * 0.075f, tokens.fgSecondary, true, Paint.Align.RIGHT, 0.04f, min = 7f, max = 13f)
             )
         }
     }
@@ -481,7 +498,7 @@ object IosCalendarWidgets {
 
         if (event == null) {
             if (!cal.hasPermission) {
-                header(canvas, f, c, "Up next", tokens.fgMuted)
+                header(canvas, f, c, "Up next", tokens.fgSecondary)
                 emptyState(canvas, f, "Calendar access needed", "Tap to allow your events")
             } else {
                 header(canvas, f, c, "Up next", tokens.fgSecondary)
@@ -502,17 +519,22 @@ object IosCalendarWidgets {
             if (c.showHeader) {
                 IosKit.text(
                     canvas, "NEXT UP", f.left, f.top + f.ch * 0.16f, leftW * 0.6f,
-                    tp(f, f.ch * 0.115f, tokens.fgSecondary, true, spacing = 0.16f, min = 7f, max = 16f)
+                    tp(f, f.ch * 0.115f, tokens.fgPrimary, true, spacing = 0.16f, min = 7f, max = 16f)
+                )
+                IosKit.text(
+                    canvas, tag, f.right, f.top + f.ch * 0.15f, leftW * 0.42f,
+                    tp(f, f.ch * 0.095f, tokens.fgSecondary, true, Paint.Align.RIGHT, 0.06f, min = 7f, max = 14f)
                 )
             }
             IosKit.text(canvas, time, f.left, f.top + f.ch * 0.40f, leftW, tp(f, f.ch * 0.15f, tokens.glowTint, true, max = 24f))
-            val titleLines = IosFormat.wrapText(title, tp(f, f.ch * 0.17f, tokens.fgPrimary, true, max = 28f), leftW, 2)
+            val titlePaint = tp(f, f.ch * 0.17f, tokens.fgPrimary, true, max = 28f)
+            val titleLines = IosFormat.wrapText(title, titlePaint, leftW, 2)
             var y = f.top + f.ch * 0.62f
             for (line in titleLines) {
-                IosKit.text(canvas, line, f.left, y, leftW, tp(f, f.ch * 0.17f, tokens.fgPrimary, true, max = 28f))
+                IosKit.text(canvas, line, f.left, y, leftW, titlePaint)
                 y += f.ch * 0.22f
             }
-            if (location.isNotEmpty() && y <= f.bottom) {
+            if (location.isNotEmpty() && y <= f.bottom - f.ch * 0.10f) {
                 IosKit.text(canvas, location, f.right, f.bottom - f.ch * 0.04f, leftW, tp(f, f.ch * 0.10f, tokens.fgSecondary, false, Paint.Align.RIGHT, max = 18f))
             }
             return
@@ -547,7 +569,7 @@ object IosCalendarWidgets {
             val footerBaseline = if (location.isNotEmpty()) f.bottom else f.bottom - f.ch * 0.02f
             IosKit.text(
                 canvas, footerText, f.left, footerBaseline, f.cw * 0.94f,
-                tp(f, f.ch * 0.085f, tokens.fgMuted, false, min = 7f, max = 14f)
+                tp(f, f.ch * 0.085f, tokens.fgSecondary, false, min = 7f, max = 14f)
             )
         }
     }

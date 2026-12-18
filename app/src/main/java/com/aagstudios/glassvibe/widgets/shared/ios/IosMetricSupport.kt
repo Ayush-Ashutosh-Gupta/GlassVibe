@@ -284,6 +284,12 @@ internal object IosFormat {
 /** Shared drawing primitives for rings, bars, battery capsules and signal bars. */
 internal object IosMetricDraw {
 
+    // Per-thread scratch objects: bars, capsules and signal bars draw many times per widget.
+    private val scratchPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val scratchRect = ThreadLocal.withInitial { RectF() }
+    private val scratchRect2 = ThreadLocal.withInitial { RectF() }
+    private val scratchPath = ThreadLocal.withInitial { Path() }
+
     fun ringTrackColor(tokens: WidgetVisualTokens): Int =
         WidgetVisualTokens.withAlpha(tokens.fgMuted, if (tokens.isDark) 72 else 56)
 
@@ -320,20 +326,19 @@ internal object IosMetricDraw {
         tokens: WidgetVisualTokens,
         color: Int = tokens.glowTint
     ) {
-        val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            this.color = WidgetVisualTokens.withAlpha(tokens.fgMuted, if (tokens.isDark) 70 else 52)
-        }
+        val p = scratchPaint.get()!!
+        p.reset()
+        p.isAntiAlias = true
+        p.style = Paint.Style.FILL
+        p.color = WidgetVisualTokens.withAlpha(tokens.fgMuted, if (tokens.isDark) 70 else 52)
         val r = rect.height() * 0.5f
-        canvas.drawRoundRect(rect, r, r, trackPaint)
+        canvas.drawRoundRect(rect, r, r, p)
         if (fraction == null || fraction <= 0.001f) return
         val fillWidth = (rect.width() * fraction.coerceIn(0f, 1f)).coerceAtLeast(rect.height())
-        val fill = RectF(rect.left, rect.top, (rect.left + fillWidth).coerceAtMost(rect.right), rect.bottom)
-        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            this.color = color
-        }
-        canvas.drawRoundRect(fill, r, r, fillPaint)
+        val fill = scratchRect.get()!!
+        fill.set(rect.left, rect.top, (rect.left + fillWidth).coerceAtMost(rect.right), rect.bottom)
+        p.color = color
+        canvas.drawRoundRect(fill, r, r, p)
     }
 
     fun batteryCapsule(
@@ -344,59 +349,49 @@ internal object IosMetricDraw {
         tokens: WidgetVisualTokens,
         color: Int = tokens.glowTint
     ) {
+        val p = scratchPaint.get()!!
+        val body = scratchRect.get()!!
+        val aux = scratchRect2.get()!!
         val stroke = (rect.height() * 0.09f).coerceIn(1.6f, 5f)
-        val body = RectF(rect.left, rect.top, rect.right - rect.height() * 0.24f, rect.bottom)
-        val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = stroke
-            strokeJoin = Paint.Join.ROUND
-            this.color = WidgetVisualTokens.withAlpha(tokens.fgPrimary, if (tokens.isDark) 210 else 190)
-        }
+        body.set(rect.left, rect.top, rect.right - rect.height() * 0.24f, rect.bottom)
+        p.reset()
+        p.isAntiAlias = true
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = stroke
+        p.strokeJoin = Paint.Join.ROUND
+        p.color = WidgetVisualTokens.withAlpha(tokens.fgPrimary, if (tokens.isDark) 210 else 190)
         val radius = body.height() * 0.28f
-        canvas.drawRoundRect(body, radius, radius, outline)
+        canvas.drawRoundRect(body, radius, radius, p)
         val nubW = rect.height() * 0.12f
         val nubH = body.height() * 0.42f
-        val nubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            this.color = WidgetVisualTokens.withAlpha(tokens.fgPrimary, if (tokens.isDark) 210 else 190)
-        }
-        canvas.drawRoundRect(
-            RectF(body.right + stroke * 0.6f, body.centerY() - nubH * 0.5f, body.right + stroke * 0.6f + nubW, body.centerY() + nubH * 0.5f),
-            nubW * 0.5f,
-            nubW * 0.5f,
-            nubPaint
-        )
+        aux.set(body.right + stroke * 0.6f, body.centerY() - nubH * 0.5f, body.right + stroke * 0.6f + nubW, body.centerY() + nubH * 0.5f)
+        p.style = Paint.Style.FILL
+        canvas.drawRoundRect(aux, nubW * 0.5f, nubW * 0.5f, p)
         if (fraction == null) return
         val inner = body.height() * 0.18f
-        val fillRect = RectF(body.left + inner, body.top + inner, body.right - inner, body.bottom - inner)
-        val fullW = fillRect.width()
-        val fillW = (fullW * fraction.coerceIn(0f, 1f)).coerceAtLeast(if (fraction > 0f) fillRect.height() else 0f)
+        aux.set(body.left + inner, body.top + inner, body.right - inner, body.bottom - inner)
+        val fullW = aux.width()
+        val fillW = (fullW * fraction.coerceIn(0f, 1f)).coerceAtLeast(if (fraction > 0f) aux.height() else 0f)
         if (fillW <= 0f) return
-        val fill = RectF(fillRect.left, fillRect.top, fillRect.left + fillW, fillRect.bottom)
-        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            this.color = color
-        }
-        canvas.drawRoundRect(fill, radius * 0.55f, radius * 0.55f, fillPaint)
+        aux.set(aux.left, aux.top, aux.left + fillW, aux.bottom)
+        p.color = color
+        canvas.drawRoundRect(aux, radius * 0.55f, radius * 0.55f, p)
         if (charging) {
             val cx = body.centerX()
             val cy = body.centerY()
-            val boltH = fillRect.height() * 0.9f
+            val boltH = (body.height() - inner * 2f) * 0.9f
             val boltW = boltH * 0.52f
-            val path = Path().apply {
-                moveTo(cx + boltW * 0.18f, cy - boltH * 0.5f)
-                lineTo(cx - boltW * 0.42f, cy + boltH * 0.06f)
-                lineTo(cx - boltW * 0.02f, cy + boltH * 0.06f)
-                lineTo(cx - boltW * 0.18f, cy + boltH * 0.5f)
-                lineTo(cx + boltW * 0.42f, cy - boltH * 0.08f)
-                lineTo(cx + boltW * 0.02f, cy - boltH * 0.08f)
-                close()
-            }
-            val boltPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.FILL
-                this.color = if (tokens.isDark) 0xFFFFFFFF.toInt() else 0xFF101418.toInt()
-            }
-            canvas.drawPath(path, boltPaint)
+            val path = scratchPath.get()!!
+            path.reset()
+            path.moveTo(cx + boltW * 0.18f, cy - boltH * 0.5f)
+            path.lineTo(cx - boltW * 0.42f, cy + boltH * 0.06f)
+            path.lineTo(cx - boltW * 0.02f, cy + boltH * 0.06f)
+            path.lineTo(cx - boltW * 0.18f, cy + boltH * 0.5f)
+            path.lineTo(cx + boltW * 0.42f, cy - boltH * 0.08f)
+            path.lineTo(cx + boltW * 0.02f, cy - boltH * 0.08f)
+            path.close()
+            p.color = if (tokens.isDark) 0xFFFFFFFF.toInt() else 0xFF101418.toInt()
+            canvas.drawPath(path, p)
         }
     }
 
@@ -414,14 +409,17 @@ internal object IosMetricDraw {
         val gap = totalWidth * 0.08f
         val barW = (totalWidth - gap * (count - 1)) / count
         val muted = WidgetVisualTokens.withAlpha(tokens.fgMuted, if (tokens.isDark) 84 else 64)
+        val p = scratchPaint.get()!!
+        p.reset()
+        p.isAntiAlias = true
+        p.style = Paint.Style.FILL
+        p.color = muted
+        val rect = scratchRect.get()!!
         for (i in 0 until count) {
             val h = maxHeight * (0.36f + 0.64f * (i + 1) / count.toFloat())
             val l = left + i * (barW + gap)
-            val rect = RectF(l, bottom - h, l + barW, bottom)
-            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.FILL
-                color = if (bars != null && i < bars) activeColor else muted
-            }
+            rect.set(l, bottom - h, l + barW, bottom)
+            p.color = if (bars != null && i < bars) activeColor else muted
             canvas.drawRoundRect(rect, barW * 0.35f, barW * 0.35f, p)
         }
     }

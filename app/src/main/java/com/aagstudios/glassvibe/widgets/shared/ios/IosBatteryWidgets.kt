@@ -26,7 +26,7 @@ object IosBatteryWidgets {
             "battery_minimal" -> drawMinimal(canvas, frame, customization, battery)
             "battery_health" -> drawHealth(canvas, frame, customization, battery)
             "battery_charging_anim" -> drawCharging(canvas, frame, customization, battery)
-            "battery_stats" -> drawStats(canvas, frame, customization, battery)
+            "battery_stats" -> drawStats(canvas, frame, battery)
             else -> drawLiquid(canvas, frame, customization, battery)
         }
     }
@@ -59,7 +59,7 @@ object IosBatteryWidgets {
         else -> tokens.glowTint
     }
 
-    private fun header(canvas: Canvas, f: IosFrame, c: WidgetCustomization, text: String, color: Int = f.tokens.fgMuted) {
+    private fun header(canvas: Canvas, f: IosFrame, c: WidgetCustomization, text: String, color: Int = f.tokens.fgSecondary) {
         if (!c.showHeader) return
         IosKit.text(
             canvas, text.uppercase(), f.left, f.top + f.ch * 0.085f, f.cw * 0.7f,
@@ -74,25 +74,26 @@ object IosBatteryWidgets {
         val shortHeader = f.isWide || f.isShort
         if (!shortHeader) header(canvas, f, c, "Battery")
         val topSpace = if (shortHeader) 0f else f.ch * 0.13f
-        val ringArea = minOf(f.cw, f.ch - topSpace)
+        val bottomSpace = if (f.isShort) 0f else f.ch * 0.14f
+        val usable = (f.ch - topSpace - bottomSpace).coerceAtLeast(f.ch * 0.4f)
+        val ringArea = minOf(f.cw, usable)
         val cx = f.cx
-        val cy = f.top + topSpace + (f.ch - topSpace) * 0.5f
+        val cy = f.top + topSpace + usable * 0.5f
         val stroke = (ringArea * 0.075f).coerceIn(5f, 18f)
         val radius = (ringArea * 0.5f - stroke * 0.7f).coerceAtLeast(10f)
-        val liquid = WidgetVisualTokens.blendColors(tokens.liquidPrimary, tokens.liquidSecondary, 0.45f)
         IosKit.glowDisc(canvas, cx, cy, radius * 1.42f, accent, if (tokens.isDark) 0.26f else 0.18f)
         IosMetricDraw.ring(canvas, cx, cy, radius, stroke, IosFormat.levelFraction(b), tokens, accent)
         val valuePaint = tp(f, radius * 0.62f, tokens.fgPrimary, true, Paint.Align.CENTER, min = 16f, max = 72f)
         IosKit.text(canvas, IosFormat.levelLabel(b), cx, cy + valuePaint.textSize * 0.30f, radius * 1.72f, valuePaint)
         IosKit.text(
-            canvas, IosFormat.statusLabel(b), cx, cy + radius * 0.94f, radius * 1.7f,
-            tp(f, radius * 0.24f, if (b.isCharging) accent else tokens.fgMuted, true, Paint.Align.CENTER, spacing = 0.04f, min = 7f, max = 15f)
+            canvas, IosFormat.statusLabel(b), cx, cy + radius * 0.62f, radius * 1.7f,
+            tp(f, radius * 0.24f, if (b.isCharging) accent else tokens.fgSecondary, true, Paint.Align.CENTER, spacing = 0.04f, min = 7f, max = 15f)
         )
-        if (!f.isShort && f.ch > ringArea * 0.75f) {
+        if (!f.isShort) {
             val line = "${IosFormat.healthLabel(b)}  ·  ${IosFormat.tempLabel(b)}"
             IosKit.text(
-                canvas, line, cx, f.bottom, f.cw * 0.92f,
-                tp(f, radius * 0.20f, tokens.fgSecondary, false, Paint.Align.CENTER, min = 7f, max = 14f)
+                canvas, line, cx, f.bottom - f.ch * 0.015f, f.cw * 0.92f,
+                tp(f, f.ch * 0.095f, tokens.fgSecondary, false, Paint.Align.CENTER, min = 8f, max = 15f)
             )
         }
     }
@@ -101,34 +102,35 @@ object IosBatteryWidgets {
     private fun drawCircular(canvas: Canvas, f: IosFrame, c: WidgetCustomization, b: BatteryInfo) {
         val tokens = f.tokens
         val accent = if (IosFormat.batteryKnown(b)) tokens.secondaryTint else tokens.fgMuted
-        val radius = (if (f.isWide) minOf(f.ch * 0.34f, f.cw * 0.20f) else minOf(f.cw, f.ch) * 0.29f).coerceAtLeast(14f)
+        val radius = (if (f.isWide) minOf(f.ch * 0.32f, f.cw * 0.17f) else minOf(f.cw, f.ch) * 0.25f).coerceAtLeast(14f)
         val stroke = (radius * 0.16f).coerceIn(4f, 13f)
         val cx = f.left + radius + stroke * 0.5f
         val cy = f.cy
         IosMetricDraw.ring(canvas, cx, cy, radius, stroke, IosFormat.levelFraction(b), tokens, accent)
         val valuePaint = tp(f, radius * 0.66f, tokens.fgPrimary, true, Paint.Align.CENTER, min = 13f, max = 56f)
         IosKit.text(canvas, IosFormat.levelLabel(b), cx, cy + valuePaint.textSize * 0.30f, radius * 1.8f, valuePaint)
-        val colLeft = cx + radius + stroke * 0.5f + f.cw * 0.07f
+        val colLeft = cx + radius + stroke * 0.5f + f.cw * 0.05f
         val colW = (f.right - colLeft).coerceAtLeast(20f)
-        val statusY = f.top + f.ch * 0.30f
         if (c.showHeader) {
             IosKit.text(
-                canvas, "BATTERY", colLeft, f.top + f.ch * 0.08f, colW,
-                tp(f, f.ch * 0.09f, tokens.fgMuted, true, spacing = 0.12f, min = 7f, max = 14f)
+                canvas, "BATTERY", colLeft, f.top + f.ch * 0.10f, colW,
+                tp(f, f.ch * 0.09f, tokens.fgSecondary, true, spacing = 0.12f, min = 7f, max = 14f)
             )
         }
+        val statusSize = minOf(f.ch * 0.16f, colW * 0.19f).coerceAtLeast(9f)
         IosKit.text(
-            canvas, IosFormat.statusLabel(b), colLeft, statusY + f.ch * 0.06f, colW,
-            tp(f, f.ch * 0.16f, tokens.fgPrimary, true, min = 10f, max = 26f)
+            canvas, IosFormat.statusLabel(b), colLeft, f.top + f.ch * 0.36f, colW,
+            tp(f, statusSize, tokens.fgPrimary, true, min = 9f, max = 26f)
         )
+        val infoSize = minOf(f.ch * 0.13f, colW * 0.15f).coerceAtLeast(7.5f)
         IosKit.text(
             canvas, "Health ${IosFormat.healthLabel(b)}", colLeft, f.top + f.ch * 0.62f, colW,
-            tp(f, f.ch * 0.13f, tokens.fgSecondary, false, min = 8f, max = 19f)
+            tp(f, infoSize, tokens.fgSecondary, false, min = 7.5f, max = 19f)
         )
         if (c.showSubtitle) {
             IosKit.text(
-                canvas, "Temp ${IosFormat.tempLabel(b)}", colLeft, f.top + f.ch * 0.82f, colW,
-                tp(f, f.ch * 0.13f, tokens.fgMuted, false, min = 8f, max = 19f)
+                canvas, "Temp ${IosFormat.tempLabel(b)}", colLeft, f.top + f.ch * 0.84f, colW,
+                tp(f, infoSize, tokens.fgSecondary, false, min = 7.5f, max = 19f)
             )
         }
     }
@@ -154,7 +156,7 @@ object IosBatteryWidgets {
         if (c.showSubtitle) {
             IosKit.text(
                 canvas, IosFormat.tempLabel(b), f.right, f.top + f.ch * 0.62f, rightW,
-                tp(f, f.ch * 0.15f, tokens.fgMuted, false, Paint.Align.RIGHT, min = 8f, max = 18f)
+                tp(f, f.ch * 0.15f, tokens.fgSecondary, false, Paint.Align.RIGHT, min = 8f, max = 18f)
             )
         }
     }
@@ -166,7 +168,7 @@ object IosBatteryWidgets {
         header(canvas, f, c, "Battery Health")
         val bigPaint = tp(f, f.ch * 0.30f, tokens.fgPrimary, true, max = 52f, min = 14f)
         IosKit.text(canvas, IosFormat.healthLabel(b), f.left, f.top + f.ch * 0.42f, f.cw * 0.60f, bigPaint)
-        val statusPaint = tp(f, f.ch * 0.115f, accent, true, Paint.Align.RIGHT, spacing = 0.04f, min = 8f, max = 16f)
+        val statusPaint = tp(f, f.ch * 0.115f, if (b.isCharging) accent else tokens.fgSecondary, true, Paint.Align.RIGHT, spacing = 0.04f, min = 8f, max = 16f)
         IosKit.text(canvas, IosFormat.statusLabel(b), f.right, f.top + f.ch * 0.25f, f.cw * 0.38f, statusPaint)
         IosKit.text(
             canvas, IosFormat.levelLabel(b), f.right, f.top + f.ch * 0.42f, f.cw * 0.34f,
@@ -185,7 +187,7 @@ object IosBatteryWidgets {
             val y = rowsTop + rowH * index
             if (y + rowH > f.bottom + 2f) return@forEachIndexed
             val base = y + rowH * 0.62f
-            IosKit.text(canvas, label, f.left, base, f.cw * 0.55f, tp(f, rowH * 0.42f, tokens.fgMuted, false, min = 7f, max = 15f))
+            IosKit.text(canvas, label, f.left, base, f.cw * 0.55f, tp(f, rowH * 0.42f, tokens.fgSecondary, false, min = 7f, max = 15f))
             IosKit.text(canvas, value, f.right, base, f.cw * 0.42f, tp(f, rowH * 0.44f, tokens.fgPrimary, true, Paint.Align.RIGHT, min = 7f, max = 16f))
             if (index < rows.size - 1) {
                 IosKit.line(canvas, f.left, y + rowH, f.right, y + rowH, divider, 1f)
@@ -208,7 +210,7 @@ object IosBatteryWidgets {
         }
         IosKit.text(
             canvas, stateText, f.left, f.top + f.ch * 0.20f, leftW,
-            tp(f, f.ch * 0.105f, if (b.isCharging) accent else tokens.fgMuted, true, spacing = 0.12f, min = 7f, max = 15f)
+            tp(f, f.ch * 0.105f, if (b.isCharging) accent else tokens.fgSecondary, true, spacing = 0.12f, min = 7f, max = 15f)
         )
         if (f.isWide) {
             val colLeft = f.left + f.cw * 0.42f
@@ -220,17 +222,21 @@ object IosBatteryWidgets {
                 "CURRENT" to IosFormat.currentLabel(b),
                 "TEMP" to IosFormat.tempLabel(b)
             )
-            val cellW = colW / cells.size
+            val weights = floatArrayOf(0.26f, 0.42f, 0.32f)
+            val gap = colW * 0.04f
+            var x = colLeft
             cells.forEachIndexed { i, (label, value) ->
-                val x = colLeft + i * cellW
+                val cellW = colW * weights[i] - gap
                 IosKit.text(
-                    canvas, label, x, f.top + f.ch * 0.52f, cellW - 4f,
-                    tp(f, f.ch * 0.085f, tokens.fgMuted, true, spacing = 0.10f, min = 6.5f, max = 12f)
+                    canvas, label, x, f.top + f.ch * 0.52f, cellW,
+                    tp(f, f.ch * 0.085f, tokens.fgSecondary, true, spacing = 0.10f, min = 6.5f, max = 12f)
                 )
+                val valueSize = minOf(f.ch * 0.14f, cellW * 0.22f).coerceAtLeast(8f)
                 IosKit.text(
-                    canvas, value, x, f.top + f.ch * 0.74f, cellW - 4f,
-                    tp(f, f.ch * 0.14f, tokens.fgPrimary, true, min = 8f, max = 19f)
+                    canvas, value, x, f.top + f.ch * 0.74f, cellW,
+                    tp(f, valueSize, tokens.fgPrimary, true, min = 8f, max = 19f)
                 )
+                x += colW * weights[i]
             }
         } else {
             val barRect = RectF(f.left, f.bottom - f.ch * 0.20f, f.right, f.bottom - f.ch * 0.12f)
@@ -239,7 +245,7 @@ object IosBatteryWidgets {
     }
 
     /** battery_stats: 2x2 metric tiles. */
-    private fun drawStats(canvas: Canvas, f: IosFrame, c: WidgetCustomization, b: BatteryInfo) {
+    private fun drawStats(canvas: Canvas, f: IosFrame, b: BatteryInfo) {
         val tokens = f.tokens
         val accent = levelColor(b, tokens)
         val gap = (minOf(f.cw, f.ch) * 0.05f).coerceIn(4f, 12f)
@@ -264,9 +270,9 @@ object IosBatteryWidgets {
             val pad = (minOf(tileW, tileH) * 0.14f).coerceIn(5f, 16f)
             IosKit.text(
                 canvas, label, rect.left + pad, rect.top + pad + tileH * 0.12f, tileW - pad * 2f,
-                tp(f, tileH * 0.13f, tokens.fgMuted, true, spacing = 0.10f, min = 6.5f, max = 13f)
+                tp(f, tileH * 0.13f, tokens.fgSecondary, true, spacing = 0.10f, min = 6.5f, max = 13f)
             )
-            val valuePaint = tp(f, tileH * 0.34f, if (hero) accent else tokens.fgPrimary, true, min = 11f, max = 38f)
+            val valuePaint = tp(f, tileH * 0.34f, tokens.fgPrimary, true, min = 11f, max = 38f)
             IosKit.text(
                 canvas, value, rect.left + pad, rect.bottom - pad - tileH * 0.06f, tileW - pad * 2f, valuePaint
             )
@@ -277,9 +283,6 @@ object IosBatteryWidgets {
                     tp(f, tileH * 0.12f, tokens.fgSecondary, false, Paint.Align.RIGHT, min = 6.5f, max = 12f)
                 )
             }
-        }
-        if (c.showSubtitle && f.isWide && f.right - f.left > 0f) {
-            // Wide layouts already read naturally in the 2x2 grid; no extra row.
         }
     }
 }

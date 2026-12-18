@@ -208,6 +208,211 @@ object SharedIconDrawer {
         }
     }
 
+    // Per-thread scratch paints, paths and rect: glyphs are drawn many times per widget.
+    private val glyphFill = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val glyphStroke = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val glyphPathA = ThreadLocal.withInitial { Path() }
+    private val glyphPathB = ThreadLocal.withInitial { Path() }
+    private val glyphRect = ThreadLocal.withInitial { RectF() }
+
+    private fun contrastDetail(color: Int): Int {
+        val lum = (Color.red(color) * 0.299f + Color.green(color) * 0.587f + Color.blue(color) * 0.114f) / 255f
+        return if (lum > 0.58f) 0xFF12161C.toInt() else Color.WHITE
+    }
+
+    private fun drawFootprint(canvas: Canvas, x: Float, y: Float, r: Float, fill: Paint?, stroke: Paint?) {
+        val rect = glyphRect.get()!!
+        rect.set(x - r * 0.23f, y - r * 0.12f, x + r * 0.23f, y + r * 0.56f)
+        if (fill != null) canvas.drawOval(rect, fill)
+        if (stroke != null) canvas.drawOval(rect, stroke)
+        if (fill != null) canvas.drawCircle(x, y - r * 0.30f, r * 0.19f, fill)
+        if (stroke != null) canvas.drawCircle(x, y - r * 0.30f, r * 0.19f, stroke)
+    }
+
+    private fun drawExtendedGlyph(
+        canvas: Canvas,
+        glyph: SharedGlyph,
+        cx: Float,
+        cy: Float,
+        r: Float,
+        iconStyle: IconStyleOption,
+        useFill: Boolean,
+        useStroke: Boolean,
+        fillPaint: Paint,
+        strokePaint: Paint,
+        detailColor: Int,
+        pA: Path,
+        pB: Path,
+        rect: RectF
+    ) {
+        when (glyph) {
+            SharedGlyph.CALENDAR -> {
+                rect.set(cx - r * 0.72f, cy - r * 0.46f, cx + r * 0.72f, cy + r * 0.76f)
+                if (useFill) canvas.drawRoundRect(rect, r * 0.20f, r * 0.20f, fillPaint)
+                if (useStroke) canvas.drawRoundRect(rect, r * 0.20f, r * 0.20f, strokePaint)
+                strokePaint.color = detailColor
+                canvas.drawLine(cx - r * 0.72f, cy - r * 0.10f, cx + r * 0.72f, cy - r * 0.10f, strokePaint)
+                canvas.drawLine(cx - r * 0.34f, cy - r * 0.78f, cx - r * 0.34f, cy - r * 0.34f, strokePaint)
+                canvas.drawLine(cx + r * 0.34f, cy - r * 0.78f, cx + r * 0.34f, cy - r * 0.34f, strokePaint)
+                fillPaint.color = detailColor
+                fillPaint.style = Paint.Style.FILL
+                for (row in 0..1) {
+                    for (col in -1..1) {
+                        canvas.drawCircle(cx + col * r * 0.34f, cy + r * (0.16f + row * 0.30f), r * 0.095f, fillPaint)
+                    }
+                }
+            }
+            SharedGlyph.FOOTSTEPS -> {
+                drawFootprint(canvas, cx - r * 0.33f, cy + r * 0.12f, r, if (useFill) fillPaint else null, if (useStroke) strokePaint else null)
+                drawFootprint(canvas, cx + r * 0.33f, cy - r * 0.12f, r, if (useFill) fillPaint else null, if (useStroke) strokePaint else null)
+            }
+            SharedGlyph.GLOBE -> {
+                val gr = r * 0.74f
+                if (useFill) canvas.drawCircle(cx, cy, gr, fillPaint)
+                if (useStroke) canvas.drawCircle(cx, cy, gr, strokePaint)
+                strokePaint.color = detailColor
+                rect.set(cx - gr * 0.46f, cy - gr, cx + gr * 0.46f, cy + gr)
+                canvas.drawOval(rect, strokePaint)
+                val lat = gr * 0.42f
+                val halfW = kotlin.math.sqrt(gr * gr - lat * lat)
+                canvas.drawLine(cx - halfW, cy - lat, cx + halfW, cy - lat, strokePaint)
+                canvas.drawLine(cx - halfW, cy + lat, cx + halfW, cy + lat, strokePaint)
+            }
+            SharedGlyph.CPU -> {
+                val half = r * 0.44f
+                rect.set(cx - half, cy - half, cx + half, cy + half)
+                val corner = r * 0.16f
+                if (useFill) canvas.drawRoundRect(rect, corner, corner, fillPaint)
+                if (useStroke) canvas.drawRoundRect(rect, corner, corner, strokePaint)
+                strokePaint.color = detailColor
+                for (o in floatArrayOf(-0.24f, 0f, 0.24f)) {
+                    val d = r * o
+                    canvas.drawLine(cx + d, cy - half, cx + d, cy - r * 0.78f, strokePaint)
+                    canvas.drawLine(cx + d, cy + half, cx + d, cy + r * 0.78f, strokePaint)
+                    canvas.drawLine(cx - half, cy + d, cx - r * 0.78f, cy + d, strokePaint)
+                    canvas.drawLine(cx + half, cy + d, cx + r * 0.78f, cy + d, strokePaint)
+                }
+                val inner = r * 0.18f
+                rect.set(cx - inner, cy - inner, cx + inner, cy + inner)
+                canvas.drawRoundRect(rect, r * 0.05f, r * 0.05f, strokePaint)
+            }
+            SharedGlyph.TROPHY -> {
+                pA.reset()
+                pA.moveTo(cx - r * 0.44f, cy - r * 0.66f)
+                pA.lineTo(cx + r * 0.44f, cy - r * 0.66f)
+                pA.cubicTo(cx + r * 0.44f, cy - r * 0.20f, cx + r * 0.24f, cy + r * 0.06f, cx, cy + r * 0.06f)
+                pA.cubicTo(cx - r * 0.24f, cy + r * 0.06f, cx - r * 0.44f, cy - r * 0.20f, cx - r * 0.44f, cy - r * 0.66f)
+                pA.close()
+                if (useFill) canvas.drawPath(pA, fillPaint)
+                if (useStroke) canvas.drawPath(pA, strokePaint)
+                strokePaint.color = detailColor
+                rect.set(cx - r * 0.74f, cy - r * 0.56f, cx - r * 0.18f, cy - r * 0.02f)
+                canvas.drawArc(rect, 90f, 180f, false, strokePaint)
+                rect.set(cx + r * 0.18f, cy - r * 0.56f, cx + r * 0.74f, cy - r * 0.02f)
+                canvas.drawArc(rect, -90f, 180f, false, strokePaint)
+                canvas.drawLine(cx, cy + r * 0.06f, cx, cy + r * 0.46f, strokePaint)
+                canvas.drawLine(cx - r * 0.34f, cy + r * 0.64f, cx + r * 0.34f, cy + r * 0.64f, strokePaint)
+            }
+            SharedGlyph.SPARKLE -> {
+                val sr = r * 0.74f
+                pA.reset()
+                pA.moveTo(cx, cy - sr)
+                pA.quadTo(cx + sr * 0.20f, cy - sr * 0.20f, cx + sr, cy)
+                pA.quadTo(cx + sr * 0.20f, cy + sr * 0.20f, cx, cy + sr)
+                pA.quadTo(cx - sr * 0.20f, cy + sr * 0.20f, cx - sr, cy)
+                pA.quadTo(cx - sr * 0.20f, cy - sr * 0.20f, cx, cy - sr)
+                pA.close()
+                if (useFill) canvas.drawPath(pA, fillPaint)
+                if (useStroke) canvas.drawPath(pA, strokePaint)
+                val sx = cx + r * 0.60f
+                val sy = cy - r * 0.56f
+                val ss = r * 0.28f
+                pB.reset()
+                pB.moveTo(sx, sy - ss)
+                pB.quadTo(sx + ss * 0.20f, sy - ss * 0.20f, sx + ss, sy)
+                pB.quadTo(sx + ss * 0.20f, sy + ss * 0.20f, sx, sy + ss)
+                pB.quadTo(sx - ss * 0.20f, sy + ss * 0.20f, sx - ss, sy)
+                pB.quadTo(sx - ss * 0.20f, sy - ss * 0.20f, sx, sy - ss)
+                pB.close()
+                if (useFill) canvas.drawPath(pB, fillPaint)
+                if (useStroke) canvas.drawPath(pB, strokePaint)
+            }
+            SharedGlyph.GAMEPAD -> {
+                rect.set(cx - r * 0.86f, cy - r * 0.44f, cx + r * 0.86f, cy + r * 0.44f)
+                val corner = r * 0.44f
+                if (useFill) canvas.drawRoundRect(rect, corner, corner, fillPaint)
+                if (useStroke) canvas.drawRoundRect(rect, corner, corner, strokePaint)
+                strokePaint.color = detailColor
+                canvas.drawLine(cx - r * 0.54f, cy, cx - r * 0.26f, cy, strokePaint)
+                canvas.drawLine(cx - r * 0.40f, cy - r * 0.14f, cx - r * 0.40f, cy + r * 0.14f, strokePaint)
+                fillPaint.color = detailColor
+                fillPaint.style = Paint.Style.FILL
+                canvas.drawCircle(cx + r * 0.28f, cy - r * 0.12f, r * 0.085f, fillPaint)
+                canvas.drawCircle(cx + r * 0.48f, cy + r * 0.10f, r * 0.085f, fillPaint)
+            }
+            SharedGlyph.SPEAKER -> {
+                pA.reset()
+                pA.moveTo(cx - r * 0.62f, cy - r * 0.24f)
+                pA.lineTo(cx - r * 0.30f, cy - r * 0.24f)
+                pA.lineTo(cx + r * 0.06f, cy - r * 0.58f)
+                pA.lineTo(cx + r * 0.06f, cy + r * 0.58f)
+                pA.lineTo(cx - r * 0.30f, cy + r * 0.24f)
+                pA.lineTo(cx - r * 0.62f, cy + r * 0.24f)
+                pA.close()
+                if (useFill) canvas.drawPath(pA, fillPaint)
+                if (useStroke) canvas.drawPath(pA, strokePaint)
+                strokePaint.color = detailColor
+                rect.set(cx - r * 0.52f, cy - r * 0.42f, cx + r * 0.34f, cy + r * 0.42f)
+                canvas.drawArc(rect, -44f, 88f, false, strokePaint)
+                rect.set(cx - r * 0.76f, cy - r * 0.68f, cx + r * 0.60f, cy + r * 0.68f)
+                canvas.drawArc(rect, -44f, 88f, false, strokePaint)
+            }
+            SharedGlyph.SHIELD -> {
+                pA.reset()
+                pA.moveTo(cx, cy - r * 0.84f)
+                pA.cubicTo(cx + r * 0.30f, cy - r * 0.66f, cx + r * 0.54f, cy - r * 0.60f, cx + r * 0.64f, cy - r * 0.54f)
+                pA.lineTo(cx + r * 0.64f, cy + r * 0.04f)
+                pA.cubicTo(cx + r * 0.64f, cy + r * 0.46f, cx + r * 0.34f, cy + r * 0.70f, cx, cy + r * 0.86f)
+                pA.cubicTo(cx - r * 0.34f, cy + r * 0.70f, cx - r * 0.64f, cy + r * 0.46f, cx - r * 0.64f, cy + r * 0.04f)
+                pA.lineTo(cx - r * 0.64f, cy - r * 0.54f)
+                pA.cubicTo(cx - r * 0.54f, cy - r * 0.60f, cx - r * 0.30f, cy - r * 0.66f, cx, cy - r * 0.84f)
+                pA.close()
+                if (useFill) canvas.drawPath(pA, fillPaint)
+                if (useStroke) canvas.drawPath(pA, strokePaint)
+                strokePaint.color = detailColor
+                pB.reset()
+                pB.moveTo(cx - r * 0.26f, cy + r * 0.02f)
+                pB.lineTo(cx - r * 0.06f, cy + r * 0.24f)
+                pB.lineTo(cx + r * 0.30f, cy - r * 0.20f)
+                canvas.drawPath(pB, strokePaint)
+            }
+            SharedGlyph.FLAME -> {
+                pA.reset()
+                pA.moveTo(cx + r * 0.04f, cy - r * 0.88f)
+                pA.cubicTo(cx + r * 0.20f, cy - r * 0.48f, cx + r * 0.68f, cy - r * 0.26f, cx + r * 0.62f, cy + r * 0.22f)
+                pA.cubicTo(cx + r * 0.58f, cy + r * 0.62f, cx + r * 0.28f, cy + r * 0.84f, cx, cy + r * 0.84f)
+                pA.cubicTo(cx - r * 0.36f, cy + r * 0.84f, cx - r * 0.66f, cy + r * 0.54f, cx - r * 0.62f, cy + r * 0.16f)
+                pA.cubicTo(cx - r * 0.60f, cy - r * 0.12f, cx - r * 0.40f, cy - r * 0.16f, cx - r * 0.34f, cy - r * 0.44f)
+                pA.cubicTo(cx - r * 0.30f, cy - r * 0.20f, cx - r * 0.14f, cy - r * 0.18f, cx - r * 0.12f, cy - r * 0.40f)
+                pA.cubicTo(cx - r * 0.10f, cy - r * 0.62f, cx - r * 0.04f, cy - r * 0.76f, cx + r * 0.04f, cy - r * 0.88f)
+                pA.close()
+                if (useFill) canvas.drawPath(pA, fillPaint)
+                if (useStroke) canvas.drawPath(pA, strokePaint)
+                strokePaint.color = detailColor
+                pB.reset()
+                pB.moveTo(cx, cy + r * 0.56f)
+                pB.cubicTo(cx + r * 0.26f, cy + r * 0.34f, cx + r * 0.16f, cy + r * 0.02f, cx, cy - r * 0.14f)
+                pB.cubicTo(cx - r * 0.16f, cy + r * 0.02f, cx - r * 0.26f, cy + r * 0.34f, cx, cy + r * 0.56f)
+                pB.close()
+                canvas.drawPath(pB, strokePaint)
+            }
+            else -> {
+                if (useFill) canvas.drawCircle(cx, cy, r * 0.40f, fillPaint)
+                canvas.drawCircle(cx, cy, r * 0.40f, strokePaint)
+            }
+        }
+    }
+
     fun drawGlyph(
         canvas: Canvas,
         glyph: SharedGlyph,
@@ -219,20 +424,30 @@ object SharedIconDrawer {
         secondaryColor: Int
     ) {
         val strokeW = (radius * 0.16f).coerceIn(1.2f, 3.5f)
-        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            color = when (iconStyle) {
-                IconStyleOption.DUOTONE -> WidgetVisualTokens.withAlpha(primaryColor, 95)
-                IconStyleOption.MINIMAL -> WidgetVisualTokens.withAlpha(primaryColor, 185)
-                else -> primaryColor
-            }
+        val fillPaint = glyphFill.get()!!
+        fillPaint.reset()
+        fillPaint.isAntiAlias = true
+        fillPaint.style = Paint.Style.FILL
+        fillPaint.color = when (iconStyle) {
+            IconStyleOption.DUOTONE -> WidgetVisualTokens.withAlpha(primaryColor, 95)
+            IconStyleOption.MINIMAL -> WidgetVisualTokens.withAlpha(primaryColor, 185)
+            else -> primaryColor
         }
-        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = strokeW
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-            color = if (iconStyle == IconStyleOption.DUOTONE) secondaryColor else primaryColor
+        val strokePaint = glyphStroke.get()!!
+        strokePaint.reset()
+        strokePaint.isAntiAlias = true
+        strokePaint.style = Paint.Style.STROKE
+        strokePaint.strokeWidth = strokeW
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        strokePaint.strokeJoin = Paint.Join.ROUND
+        strokePaint.color = if (iconStyle == IconStyleOption.DUOTONE) secondaryColor else primaryColor
+        val pA = glyphPathA.get()!!
+        val pB = glyphPathB.get()!!
+        val rect = glyphRect.get()!!
+        val detailColor = when (iconStyle) {
+            IconStyleOption.FILLED -> contrastDetail(primaryColor)
+            IconStyleOption.DUOTONE -> secondaryColor
+            else -> primaryColor
         }
         val useFill = iconStyle == IconStyleOption.FILLED || iconStyle == IconStyleOption.DUOTONE
         val useStroke = iconStyle == IconStyleOption.OUTLINED || iconStyle == IconStyleOption.DUOTONE || iconStyle == IconStyleOption.MINIMAL
@@ -255,90 +470,84 @@ object SharedIconDrawer {
                 }
             }
             SharedGlyph.CLOUD, SharedGlyph.RAIN, SharedGlyph.STORM -> {
-                val cloudPath = Path().apply {
-                    addCircle(cx - radius * 0.28f, cy + radius * 0.08f, radius * 0.34f, Path.Direction.CW)
-                    addCircle(cx + radius * 0.04f, cy - radius * 0.14f, radius * 0.42f, Path.Direction.CW)
-                    addCircle(cx + radius * 0.36f, cy + radius * 0.10f, radius * 0.30f, Path.Direction.CW)
-                    addRect(cx - radius * 0.32f, cy + radius * 0.06f, cx + radius * 0.38f, cy + radius * 0.42f, Path.Direction.CW)
-                }
+                val cloudPath = pA
+                cloudPath.reset()
+                cloudPath.addCircle(cx - radius * 0.28f, cy + radius * 0.08f, radius * 0.34f, Path.Direction.CW)
+                cloudPath.addCircle(cx + radius * 0.04f, cy - radius * 0.14f, radius * 0.42f, Path.Direction.CW)
+                cloudPath.addCircle(cx + radius * 0.36f, cy + radius * 0.10f, radius * 0.30f, Path.Direction.CW)
+                cloudPath.addRect(cx - radius * 0.32f, cy + radius * 0.06f, cx + radius * 0.38f, cy + radius * 0.42f, Path.Direction.CW)
                 if (useFill) canvas.drawPath(cloudPath, fillPaint)
                 if (useStroke) canvas.drawPath(cloudPath, strokePaint)
                 if (glyph == SharedGlyph.RAIN) {
-                    val dropP = Paint(strokePaint).apply { color = secondaryColor }
+                    val saved = strokePaint.color
+                    strokePaint.color = secondaryColor
                     for (dx in floatArrayOf(-0.26f, 0.04f, 0.34f)) {
                         canvas.drawLine(
                             cx + radius * dx, cy + radius * 0.54f,
                             cx + radius * (dx - 0.10f), cy + radius * 0.88f,
-                            dropP
+                            strokePaint
                         )
                     }
+                    strokePaint.color = saved
                 } else if (glyph == SharedGlyph.STORM) {
-                    val bolt = Path().apply {
-                        moveTo(cx + radius * 0.08f, cy + radius * 0.44f)
-                        lineTo(cx - radius * 0.14f, cy + radius * 0.72f)
-                        lineTo(cx + radius * 0.06f, cy + radius * 0.72f)
-                        lineTo(cx - radius * 0.08f, cy + radius * 0.98f)
-                    }
+                    val bolt = pA
+                    bolt.reset()
+                    bolt.moveTo(cx + radius * 0.08f, cy + radius * 0.44f)
+                    bolt.lineTo(cx - radius * 0.14f, cy + radius * 0.72f)
+                    bolt.lineTo(cx + radius * 0.06f, cy + radius * 0.72f)
+                    bolt.lineTo(cx - radius * 0.08f, cy + radius * 0.98f)
                     canvas.drawPath(bolt, strokePaint)
                 }
             }
             SharedGlyph.MOON -> {
-                val path = Path().apply {
-                    addCircle(cx, cy, radius * 0.72f, Path.Direction.CW)
-                }
-                val cut = Path().apply {
-                    addCircle(cx + radius * 0.34f, cy - radius * 0.24f, radius * 0.60f, Path.Direction.CW)
-                }
-                path.op(cut, Path.Op.DIFFERENCE)
-                if (useFill) canvas.drawPath(path, fillPaint)
-                if (useStroke) canvas.drawPath(path, strokePaint)
+                pA.reset()
+                pA.addCircle(cx, cy, radius * 0.72f, Path.Direction.CW)
+                pB.reset()
+                pB.addCircle(cx + radius * 0.34f, cy - radius * 0.24f, radius * 0.60f, Path.Direction.CW)
+                pA.op(pB, Path.Op.DIFFERENCE)
+                if (useFill) canvas.drawPath(pA, fillPaint)
+                if (useStroke) canvas.drawPath(pA, strokePaint)
             }
             SharedGlyph.BOLT -> {
-                val p = Path().apply {
-                    moveTo(cx + radius * 0.12f, cy - radius * 0.84f)
-                    lineTo(cx - radius * 0.42f, cy + radius * 0.08f)
-                    lineTo(cx + radius * 0.02f, cy + radius * 0.08f)
-                    lineTo(cx - radius * 0.16f, cy + radius * 0.84f)
-                    lineTo(cx + radius * 0.44f, cy - radius * 0.08f)
-                    lineTo(cx - radius * 0.02f, cy - radius * 0.08f)
-                    close()
-                }
-                if (useFill) canvas.drawPath(p, fillPaint)
-                if (useStroke) canvas.drawPath(p, strokePaint)
+                pA.reset()
+                pA.moveTo(cx + radius * 0.12f, cy - radius * 0.84f)
+                pA.lineTo(cx - radius * 0.42f, cy + radius * 0.08f)
+                pA.lineTo(cx + radius * 0.02f, cy + radius * 0.08f)
+                pA.lineTo(cx - radius * 0.16f, cy + radius * 0.84f)
+                pA.lineTo(cx + radius * 0.44f, cy - radius * 0.08f)
+                pA.lineTo(cx - radius * 0.02f, cy - radius * 0.08f)
+                pA.close()
+                if (useFill) canvas.drawPath(pA, fillPaint)
+                if (useStroke) canvas.drawPath(pA, strokePaint)
             }
             SharedGlyph.DROPLET -> {
-                val p = Path().apply {
-                    moveTo(cx, cy - radius * 0.84f)
-                    cubicTo(cx + radius * 0.70f, cy - radius * 0.06f, cx + radius * 0.64f, cy + radius * 0.80f, cx, cy + radius * 0.80f)
-                    cubicTo(cx - radius * 0.64f, cy + radius * 0.80f, cx - radius * 0.70f, cy - radius * 0.06f, cx, cy - radius * 0.84f)
-                    close()
-                }
-                if (useFill) canvas.drawPath(p, fillPaint)
-                if (useStroke) canvas.drawPath(p, strokePaint)
+                pA.reset()
+                pA.moveTo(cx, cy - radius * 0.84f)
+                pA.cubicTo(cx + radius * 0.70f, cy - radius * 0.06f, cx + radius * 0.64f, cy + radius * 0.80f, cx, cy + radius * 0.80f)
+                pA.cubicTo(cx - radius * 0.64f, cy + radius * 0.80f, cx - radius * 0.70f, cy - radius * 0.06f, cx, cy - radius * 0.84f)
+                pA.close()
+                if (useFill) canvas.drawPath(pA, fillPaint)
+                if (useStroke) canvas.drawPath(pA, strokePaint)
             }
             SharedGlyph.HEART -> {
-                val p = Path().apply {
-                    moveTo(cx, cy + radius * 0.74f)
-                    cubicTo(cx - radius * 0.96f, cy + radius * 0.14f, cx - radius * 0.82f, cy - radius * 0.74f, cx, cy - radius * 0.24f)
-                    cubicTo(cx + radius * 0.82f, cy - radius * 0.74f, cx + radius * 0.96f, cy + radius * 0.14f, cx, cy + radius * 0.74f)
-                    close()
-                }
-                if (useFill) canvas.drawPath(p, fillPaint)
-                if (useStroke) canvas.drawPath(p, strokePaint)
+                pA.reset()
+                pA.moveTo(cx, cy + radius * 0.74f)
+                pA.cubicTo(cx - radius * 0.96f, cy + radius * 0.14f, cx - radius * 0.82f, cy - radius * 0.74f, cx, cy - radius * 0.24f)
+                pA.cubicTo(cx + radius * 0.82f, cy - radius * 0.74f, cx + radius * 0.96f, cy + radius * 0.14f, cx, cy + radius * 0.74f)
+                pA.close()
+                if (useFill) canvas.drawPath(pA, fillPaint)
+                if (useStroke) canvas.drawPath(pA, strokePaint)
             }
             SharedGlyph.CHECK -> {
-                val box = RectF(cx - radius * 0.75f, cy - radius * 0.75f, cx + radius * 0.75f, cy + radius * 0.75f)
-                if (useFill) canvas.drawRoundRect(box, radius * 0.35f, radius * 0.35f, fillPaint)
-                canvas.drawRoundRect(box, radius * 0.35f, radius * 0.35f, strokePaint)
-                val checkP = Path().apply {
-                    moveTo(cx - radius * 0.34f, cy + radius * 0.02f)
-                    lineTo(cx - radius * 0.08f, cy + radius * 0.30f)
-                    lineTo(cx + radius * 0.38f, cy - radius * 0.26f)
-                }
-                val chkPaint = Paint(strokePaint).apply {
-                    color = if (iconStyle == IconStyleOption.FILLED) Color.WHITE else strokePaint.color
-                }
-                canvas.drawPath(checkP, chkPaint)
+                rect.set(cx - radius * 0.75f, cy - radius * 0.75f, cx + radius * 0.75f, cy + radius * 0.75f)
+                if (useFill) canvas.drawRoundRect(rect, radius * 0.35f, radius * 0.35f, fillPaint)
+                canvas.drawRoundRect(rect, radius * 0.35f, radius * 0.35f, strokePaint)
+                pA.reset()
+                pA.moveTo(cx - radius * 0.34f, cy + radius * 0.02f)
+                pA.lineTo(cx - radius * 0.08f, cy + radius * 0.30f)
+                pA.lineTo(cx + radius * 0.38f, cy - radius * 0.26f)
+                if (iconStyle == IconStyleOption.FILLED) strokePaint.color = Color.WHITE
+                canvas.drawPath(pA, strokePaint)
             }
             SharedGlyph.MUSIC -> {
                 val stemX = cx + radius * 0.22f
@@ -349,8 +558,8 @@ object SharedIconDrawer {
             SharedGlyph.WIFI -> {
                 for (i in 1..3) {
                     val r = radius * (i * 0.28f)
-                    val oval = RectF(cx - r, cy + radius * 0.32f - r, cx + r, cy + radius * 0.32f + r)
-                    canvas.drawArc(oval, -135f, 90f, false, strokePaint)
+                    rect.set(cx - r, cy + radius * 0.32f - r, cx + r, cy + radius * 0.32f + r)
+                    canvas.drawArc(rect, -135f, 90f, false, strokePaint)
                 }
                 canvas.drawCircle(cx, cy + radius * 0.38f, radius * 0.11f, fillPaint)
             }
@@ -360,19 +569,10 @@ object SharedIconDrawer {
                 canvas.drawLine(cx, cy, cx, cy - radius * 0.42f, strokePaint)
                 canvas.drawLine(cx, cy, cx + radius * 0.34f, cy + radius * 0.14f, strokePaint)
             }
-            else -> {
-                // Crisp faceted diamond star emblem for TROPHY / SPARKLE / CPU / GLOBE / GAMEPAD / SHIELD / FLAME / FOOTSTEPS / SPEAKER / CALENDAR
-                val p = Path().apply {
-                    moveTo(cx, cy - radius * 0.78f)
-                    lineTo(cx + radius * 0.66f, cy)
-                    lineTo(cx, cy + radius * 0.78f)
-                    lineTo(cx - radius * 0.66f, cy)
-                    close()
-                }
-                if (useFill) canvas.drawPath(p, fillPaint)
-                if (useStroke) canvas.drawPath(p, strokePaint)
-                canvas.drawCircle(cx, cy, radius * 0.18f, strokePaint)
-            }
+            else -> drawExtendedGlyph(
+                canvas, glyph, cx, cy, radius, iconStyle, useFill, useStroke,
+                fillPaint, strokePaint, detailColor, pA, pB, rect
+            )
         }
     }
 }
