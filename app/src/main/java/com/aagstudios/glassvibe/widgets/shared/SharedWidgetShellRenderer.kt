@@ -26,7 +26,6 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -1115,6 +1114,14 @@ object SharedWidgetShellRenderer {
         val fgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         val crestGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         val crestPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        var bgShader: LinearGradient? = null
+        var fgShader: LinearGradient? = null
+        var shaderSx = Float.NaN
+        var shaderSy = Float.NaN
+        var shaderEx = Float.NaN
+        var shaderEy = Float.NaN
+        var shaderPrimary = 0
+        var shaderSecondary = 0
     }
 
     private val waveScratch = ThreadLocal.withInitial { WaveScratch() }
@@ -1162,25 +1169,44 @@ object SharedWidgetShellRenderer {
         val gradStartY = cy + gy * vSurface
         val gradEndX = cx + gx * halfDepthG
         val gradEndY = cy + gy * halfDepthG
-
-        scratch.bgPaint.shader = LinearGradient(
-            gradStartX, gradStartY, gradEndX, gradEndY,
-            Color.argb(135, Color.red(secondaryLiquid), Color.green(secondaryLiquid), Color.blue(secondaryLiquid)),
-            Color.argb(190, Color.red(primaryLiquid), Color.green(primaryLiquid), Color.blue(primaryLiquid)),
-            Shader.TileMode.CLAMP
-        )
+        if (scratch.bgShader == null ||
+            scratch.shaderSx != gradStartX || scratch.shaderSy != gradStartY ||
+            scratch.shaderEx != gradEndX || scratch.shaderEy != gradEndY ||
+            scratch.shaderPrimary != primaryLiquid || scratch.shaderSecondary != secondaryLiquid
+        ) {
+            val secR = Color.red(secondaryLiquid)
+            val secG = Color.green(secondaryLiquid)
+            val secB = Color.blue(secondaryLiquid)
+            val priR = Color.red(primaryLiquid)
+            val priG = Color.green(primaryLiquid)
+            val priB = Color.blue(primaryLiquid)
+            scratch.bgShader = LinearGradient(
+                gradStartX, gradStartY, gradEndX, gradEndY,
+                Color.argb(135, secR, secG, secB),
+                Color.argb(190, priR, priG, priB),
+                Shader.TileMode.CLAMP
+            )
+            scratch.fgShader = LinearGradient(
+                gradStartX, gradStartY, gradEndX, gradEndY,
+                Color.argb(226, secR, secG, secB),
+                Color.argb(242, priR, priG, priB),
+                Shader.TileMode.CLAMP
+            )
+            scratch.shaderSx = gradStartX
+            scratch.shaderSy = gradStartY
+            scratch.shaderEx = gradEndX
+            scratch.shaderEy = gradEndY
+            scratch.shaderPrimary = primaryLiquid
+            scratch.shaderSecondary = secondaryLiquid
+        }
+        scratch.bgPaint.shader = scratch.bgShader
         canvas.drawPath(bgPath, scratch.bgPaint)
 
         val fgPath = buildGravityWavePath(
             scratch, scratch.fgPath, calcAmp = amp, wavePhase, freqMult,
             cx, cy, tx, ty, gx, gy, halfSpanT, vSurface, vDeepFloor, closeArea = true
         )
-        scratch.fgPaint.shader = LinearGradient(
-            gradStartX, gradStartY, gradEndX, gradEndY,
-            Color.argb(226, Color.red(secondaryLiquid), Color.green(secondaryLiquid), Color.blue(secondaryLiquid)),
-            Color.argb(242, Color.red(primaryLiquid), Color.green(primaryLiquid), Color.blue(primaryLiquid)),
-            Shader.TileMode.CLAMP
-        )
+        scratch.fgPaint.shader = scratch.fgShader
         canvas.drawPath(fgPath, scratch.fgPaint)
 
         val crestStroke = (minOf(w, h) * 0.011f * crestMult).coerceIn(1.4f, 3.4f)
@@ -1223,7 +1249,10 @@ object SharedWidgetShellRenderer {
             val u = (nx * 2f - 1f) * halfSpanT
             val w1 = sin((nx * 2f * freqMult * PI.toFloat() + phase).toDouble()).toFloat() * calcAmp
             val w2 = sin((nx * 4f * freqMult * PI.toFloat() - phase * 0.7f).toDouble()).toFloat() * (calcAmp * 0.25f)
-            val meniscus = ((1f - nx).pow(4) + nx.pow(4)) * 2.5f
+            val inv = 1f - nx
+            val inv2 = inv * inv
+            val nx2 = nx * nx
+            val meniscus = (inv2 * inv2 + nx2 * nx2) * 2.5f
             val v = vSurface + w1 + w2 - meniscus
             xs[i] = cx + u * tx + v * gx
             ys[i] = cy + u * ty + v * gy
