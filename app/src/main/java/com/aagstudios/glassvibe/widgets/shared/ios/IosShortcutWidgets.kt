@@ -37,7 +37,7 @@ object IosShortcutWidgets {
         val brand = config?.let { IosGlassIconRenderer.recipeFor(it.packageName) }
         val artwork = if (config != null) {
             IosGlassIconRenderer.loadAppIcon(context, config.packageName)
-                ?: IosGlassIconRenderer.sampleBitmap(context)
+                ?: if (brand != null) null else IosGlassIconRenderer.sampleBitmap(context)
         } else {
             IosGlassIconRenderer.sampleBitmap(context)
         }

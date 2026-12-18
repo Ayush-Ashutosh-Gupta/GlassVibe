@@ -9,18 +9,22 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.core.content.ContextCompat
 import com.aagstudios.glassvibe.R
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
- * Renders a real app icon or sample artwork as one of seven glass finishes.
- * Every finish is made from layered pixels clipped to a continuous iOS squircle:
- * base glass gradient, artwork, style material pass, top sheen, inner shadow,
- * edge highlight and a soft offset drop shadow.
+ * Renders a real app icon or sample artwork as one of seven glass finishes on the
+ * crystal/frosted kit. Icons sit in a continuous squircle frame of layered glass with a
+ * rounded app tile inside: real icons are shown as-is under style material, while the
+ * twelve special apps get hand-made full brand emblems (and a brand-tinted glass frame,
+ * rim and glow even when the installed icon is used). Every finish is drawn from cached
+ * shaders and per-thread scratch paints so widget redraws stay allocation light.
  */
 object IosGlassIconRenderer {
 
@@ -142,6 +146,136 @@ object IosGlassIconRenderer {
         return bmp
     }
 
+    // ------------------------------------------------------------------------------------
+    // Scratch objects and caches
+    // ------------------------------------------------------------------------------------
+
+    private class Scratch {
+        val rect = RectF()
+        val tmp = RectF()
+        val tile = RectF()
+        val path = Path()
+        val src = Rect()
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        val line = Paint(Paint.ANTI_ALIAS_FLAG)
+        val text = Paint(Paint.ANTI_ALIAS_FLAG)
+    }
+
+    private val scratch = ThreadLocal.withInitial { Scratch() }
+    private val BOLD_TYPEFACE: Typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+
+    private data class ShaderKey(
+        val kind: Int,
+        val c0: Int,
+        val c1: Int,
+        val c2: Int,
+        val c3: Int,
+        val c4: Int,
+        val a: Float,
+        val b: Float,
+        val c: Float,
+        val d: Float
+    )
+
+    private val shaderCache = object : LinkedHashMap<ShaderKey, Shader>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<ShaderKey, Shader>?): Boolean = size > 128
+    }
+
+    private val blurCache = object : LinkedHashMap<Int, BlurMaskFilter>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, BlurMaskFilter>?): Boolean = size > 32
+    }
+
+    private fun q(v: Float): Float = (v * 16f).roundToInt() / 16f
+
+    private fun blur(radius: Float): BlurMaskFilter {
+        val r = radius.coerceAtLeast(0.5f)
+        val key = (r * 100f).roundToInt()
+        synchronized(blurCache) { blurCache[key]?.let { return it } }
+        val filter = BlurMaskFilter(r, BlurMaskFilter.Blur.NORMAL)
+        synchronized(blurCache) {
+            blurCache[key]?.let { return it }
+            blurCache[key] = filter
+        }
+        return filter
+    }
+
+    private fun linear(
+        kind: Int,
+        x0: Float,
+        y0: Float,
+        x1: Float,
+        y1: Float,
+        c0: Int,
+        c1: Int,
+        c2: Int = 0,
+        c3: Int = 0,
+        c4: Int = 0
+    ): Shader {
+        val key = ShaderKey(kind, c0, c1, c2, c3, c4, q(x0), q(y0), q(x1), q(y1))
+        synchronized(shaderCache) { shaderCache[key]?.let { return it } }
+        val colors: IntArray
+        val stops: FloatArray?
+        when (kind) {
+            0 -> { colors = intArrayOf(c0, c1); stops = null }
+            1 -> { colors = intArrayOf(c0, c1, c2); stops = floatArrayOf(0f, 0.5f, 1f) }
+            2 -> { colors = intArrayOf(c0, c1, c2, c3); stops = floatArrayOf(0f, 0.36f, 0.68f, 1f) }
+            3 -> { colors = intArrayOf(c0, c1, c2, c3, c4); stops = floatArrayOf(0f, 0.24f, 0.5f, 0.76f, 1f) }
+            else -> { colors = intArrayOf(c0, c1, c2); stops = floatArrayOf(0f, 0.30f, 1f) }
+        }
+        val shader = LinearGradient(x0, y0, x1, y1, colors, stops, Shader.TileMode.CLAMP)
+        synchronized(shaderCache) {
+            shaderCache[key]?.let { return it }
+            shaderCache[key] = shader
+        }
+        return shader
+    }
+
+    private fun radial(
+        kind: Int,
+        cx: Float,
+        cy: Float,
+        r: Float,
+        c0: Int,
+        c1: Int,
+        c2: Int = 0
+    ): Shader {
+        val key = ShaderKey(1000 + kind, c0, c1, c2, 0, 0, q(cx), q(cy), q(r), 0f)
+        synchronized(shaderCache) { shaderCache[key]?.let { return it } }
+        val colors: IntArray
+        val stops: FloatArray?
+        when (kind) {
+            0 -> { colors = intArrayOf(c0, c1); stops = null }
+            1 -> { colors = intArrayOf(c0, c1, c2); stops = floatArrayOf(0f, 0.55f, 1f) }
+            else -> { colors = intArrayOf(c0, c1, c2); stops = floatArrayOf(0f, 0.30f, 1f) }
+        }
+        val shader = RadialGradient(cx, cy, r.coerceAtLeast(1f), colors, stops, Shader.TileMode.CLAMP)
+        synchronized(shaderCache) {
+            shaderCache[key]?.let { return it }
+            shaderCache[key] = shader
+        }
+        return shader
+    }
+
+    private fun fillPaint(p: Paint): Paint {
+        p.reset()
+        p.isAntiAlias = true
+        p.style = Paint.Style.FILL
+        return p
+    }
+
+    private fun strokePaint(p: Paint): Paint {
+        p.reset()
+        p.isAntiAlias = true
+        p.style = Paint.Style.STROKE
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeJoin = Paint.Join.ROUND
+        return p
+    }
+
+    // ------------------------------------------------------------------------------------
+    // Entry point
+    // ------------------------------------------------------------------------------------
+
     /** Draws the icon inside [bounds]; shadow margin is reserved inside the bounds. */
     fun renderIcon(
         canvas: Canvas,
@@ -153,51 +287,36 @@ object IosGlassIconRenderer {
     ) {
         val size = min(bounds.width(), bounds.height())
         if (size <= 1f) return
-        val margin = size * 0.075f
-        val rect = RectF(bounds.left + margin, bounds.top + margin, bounds.right - margin, bounds.bottom - margin)
+        val sc = scratch.get() ?: return
+        val margin = size * 0.072f
+        val rect = sc.rect
+        rect.set(bounds.left + margin, bounds.top + margin, bounds.right - margin, bounds.bottom - margin)
         val s = min(rect.width(), rect.height())
+        if (s <= 1f) return
         val radius = s * SQUIRCLE_RADIUS_RATIO
-        val path = IosCornerPath.build(rect, radius)
+
         val accent = brand?.primary ?: if (isDark) 0xFF8AB4FF.toInt() else 0xFF3F6FE0.toInt()
         val accent2 = brand?.secondary ?: if (isDark) 0xFF6D5BFF.toInt() else 0xFF7A5CFF.toInt()
         val accent3 = brand?.accent ?: 0xFFD9E8FF.toInt()
 
-        drawSoftShadow(canvas, rect, radius, s, style, accent)
+        drawSoftShadow(canvas, rect, radius, s, style, brand, accent, sc)
 
         val save = canvas.save()
         IosCornerPath.clip(canvas, rect, radius)
 
-        drawBaseGlass(canvas, rect, s, style, accent, accent2, accent3, brand, isDark)
-
-        // Real icon artwork (or a fallback glyph when the app has no icon).
-        if (artwork != null && !artwork.isRecycled) {
-            val artAlpha = when (style) {
-                GlassIconStyle.CLEAR_CRYSTAL -> 255
-                GlassIconStyle.FROSTED -> 214
-                GlassIconStyle.DARK_CRYSTAL -> 232
-                GlassIconStyle.TINTED -> 246
-                GlassIconStyle.OUTLINE -> 248
-                GlassIconStyle.NEON_GLOW -> 236
-                GlassIconStyle.COLOURED_GLASS -> 248
-            }
-            val pad = s * 0.055f
-            val dst = RectF(rect.left + pad, rect.top + pad, rect.right - pad, rect.bottom - pad)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                alpha = artAlpha
-            }
-            canvas.drawBitmap(artwork, null, dst, paint)
-        } else {
-            drawFallbackGlyph(canvas, rect, s, style, brand, accent, accent3)
-        }
-
-        drawStylePass(canvas, rect, s, style, accent, accent2, accent3, brand, isDark)
-        drawTopSheen(canvas, rect, s, radius, style, accent3)
-        drawBrandMotif(canvas, rect, s, brand, style, accent, accent3)
-        drawInnerShadow(canvas, rect, s, radius, style)
-        drawEdgeHighlight(canvas, rect, s, radius, style, isDark, accent)
+        drawBody(canvas, rect, radius, s, style, brand, isDark, accent, accent2, accent3, sc)
+        drawTile(canvas, rect, s, style, brand, artwork, isDark, accent, accent2, accent3, sc)
+        drawStyleOverlay(canvas, rect, radius, s, style, brand, isDark, accent, accent2, accent3, sc)
+        drawSheen(canvas, rect, radius, s, style, isDark, accent, accent2, accent3, brand, sc)
+        drawDepth(canvas, rect, radius, s, style, brand, isDark, accent, accent3, sc)
+        drawRims(canvas, rect, radius, s, style, brand, isDark, accent, accent2, accent3, sc)
 
         canvas.restoreToCount(save)
     }
+
+    // ------------------------------------------------------------------------------------
+    // Shadow and glass frame
+    // ------------------------------------------------------------------------------------
 
     private fun drawSoftShadow(
         canvas: Canvas,
@@ -205,439 +324,1039 @@ object IosGlassIconRenderer {
         radius: Float,
         s: Float,
         style: GlassIconStyle,
-        accent: Int
+        brand: BrandRecipe?,
+        accent: Int,
+        sc: Scratch
     ) {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val p = fillPaint(sc.fill)
+        p.color = Color.argb(if (style == GlassIconStyle.OUTLINE) 44 else 92, 0, 0, 0)
+        p.maskFilter = blur(s * 0.048f)
+        sc.tmp.set(rect.left, rect.top + s * 0.042f, rect.right, rect.bottom + s * 0.050f)
+        IosCornerPath.draw(canvas, sc.tmp, radius, p)
+        p.maskFilter = null
         if (style == GlassIconStyle.NEON_GLOW) {
-            p.style = Paint.Style.STROKE
-            p.color = withAlpha(accent, 150)
-            p.strokeWidth = s * 0.055f
-            p.maskFilter = BlurMaskFilter(s * 0.075f, BlurMaskFilter.Blur.NORMAL)
-            val glowRect = RectF(rect.left + s * 0.01f, rect.top + s * 0.02f, rect.right - s * 0.01f, rect.bottom + s * 0.01f)
-            IosCornerPath.draw(canvas, glowRect, radius, p)
+            strokePaint(p)
+            p.color = withAlpha(brand?.primary ?: accent, 195)
+            p.strokeWidth = s * 0.052f
+            p.maskFilter = blur(s * 0.075f)
+            IosCornerPath.draw(canvas, rect, radius, p)
+            p.maskFilter = null
         }
-        p.style = Paint.Style.FILL
-        p.color = Color.argb(if (style == GlassIconStyle.OUTLINE) 46 else 82, 0, 0, 0)
-        p.maskFilter = BlurMaskFilter(s * 0.045f, BlurMaskFilter.Blur.NORMAL)
-        val shadow = RectF(rect.left, rect.top + s * 0.05f, rect.right, rect.bottom + s * 0.055f)
-        IosCornerPath.draw(canvas, shadow, radius, p)
     }
 
-    private fun drawBaseGlass(
+    private fun drawBody(
         canvas: Canvas,
         rect: RectF,
-        s: Float,
-        style: GlassIconStyle,
-        accent: Int,
-        accent2: Int,
-        accent3: Int,
-        brand: BrandRecipe?,
-        isDark: Boolean
-    ) {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        val top: Int
-        val bottom: Int
-        when (style) {
-            GlassIconStyle.CLEAR_CRYSTAL -> {
-                top = if (isDark) Color.argb(220, 44, 58, 86) else Color.argb(225, 220, 236, 255)
-                bottom = if (isDark) Color.argb(230, 16, 24, 42) else Color.argb(235, 150, 184, 232)
-            }
-            GlassIconStyle.FROSTED -> {
-                top = if (isDark) Color.argb(238, 66, 74, 90) else Color.argb(240, 244, 248, 255)
-                bottom = if (isDark) Color.argb(238, 32, 38, 52) else Color.argb(232, 202, 216, 236)
-            }
-            GlassIconStyle.DARK_CRYSTAL -> {
-                top = Color.argb(244, 42, 46, 56)
-                bottom = Color.argb(248, 8, 10, 16)
-            }
-            GlassIconStyle.TINTED -> {
-                top = blend(withAlpha(accent, 235), Color.WHITE, 0.18f)
-                bottom = blend(withAlpha(accent2, 242), Color.BLACK, 0.25f)
-            }
-            GlassIconStyle.OUTLINE -> {
-                top = if (isDark) Color.argb(96, 255, 255, 255) else Color.argb(110, 255, 255, 255)
-                bottom = if (isDark) Color.argb(64, 0, 0, 0) else Color.argb(52, 30, 50, 90)
-            }
-            GlassIconStyle.NEON_GLOW -> {
-                top = Color.argb(246, 18, 14, 34)
-                bottom = Color.argb(250, 4, 4, 12)
-            }
-            GlassIconStyle.COLOURED_GLASS -> {
-                val baseA = brand?.primary ?: accent
-                val baseB = brand?.secondary ?: accent2
-                top = blend(baseA, Color.WHITE, 0.22f)
-                bottom = blend(baseB, Color.BLACK, 0.35f)
-            }
-        }
-        p.shader = LinearGradient(
-            rect.left, rect.top, rect.right, rect.bottom,
-            top, bottom, Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(rect, p)
-
-        // Brand aura behind the artwork, soft radial light in one corner.
-        val auraColor = when (style) {
-            GlassIconStyle.NEON_GLOW -> accent
-            GlassIconStyle.TINTED -> accent3
-            GlassIconStyle.COLOURED_GLASS -> brand?.accent ?: accent3
-            else -> Color.WHITE
-        }
-        val auraAlpha = when (style) {
-            GlassIconStyle.NEON_GLOW -> 130
-            GlassIconStyle.COLOURED_GLASS -> 120
-            GlassIconStyle.TINTED -> 96
-            GlassIconStyle.DARK_CRYSTAL -> 34
-            else -> 60
-        }
-        val rp = Paint(Paint.ANTI_ALIAS_FLAG)
-        rp.shader = RadialGradient(
-            rect.left + s * 0.28f, rect.top + s * 0.24f, s * 0.82f,
-            intArrayOf(withAlpha(auraColor, auraAlpha), withAlpha(auraColor, 0)),
-            null, Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(rect, rp)
-    }
-
-    private fun drawStylePass(
-        canvas: Canvas,
-        rect: RectF,
-        s: Float,
-        style: GlassIconStyle,
-        accent: Int,
-        accent2: Int,
-        accent3: Int,
-        brand: BrandRecipe?,
-        isDark: Boolean
-    ) {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        when (style) {
-            GlassIconStyle.CLEAR_CRYSTAL -> {
-                p.shader = LinearGradient(
-                    rect.left, rect.top, rect.right, rect.bottom,
-                    intArrayOf(Color.argb(70, 255, 255, 255), Color.argb(0, 255, 255, 255), Color.argb(34, 170, 210, 255)),
-                    floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(rect, p)
-            }
-            GlassIconStyle.FROSTED -> {
-                // Milky condensed glass: soft white veil plus frost streaks.
-                p.shader = LinearGradient(
-                    rect.left, rect.top, rect.right, rect.bottom,
-                    Color.argb(112, 255, 255, 255), Color.argb(46, 225, 238, 255), Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(rect, p)
-                val streak = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = Color.argb(40, 255, 255, 255)
-                    strokeWidth = s * 0.018f
-                }
-                for (i in 0..4) {
-                    val x = rect.left + s * (0.12f + i * 0.18f)
-                    canvas.drawLine(x, rect.bottom, x + s * 0.22f, rect.top, streak)
-                }
-            }
-            GlassIconStyle.DARK_CRYSTAL -> {
-                p.shader = LinearGradient(
-                    rect.left, rect.bottom, rect.right, rect.top,
-                    Color.argb(88, 0, 0, 8), Color.argb(24, 120, 140, 190), Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(rect, p)
-            }
-            GlassIconStyle.TINTED -> {
-                // Coloured dye sinking to the bottom while the artwork stays readable.
-                val wash = brand?.accent ?: accent3
-                p.shader = LinearGradient(
-                    rect.left, rect.top, rect.right, rect.bottom,
-                    intArrayOf(Color.argb(26, 255, 255, 255), Color.argb(44, 255, 255, 255), withAlpha(wash, 92)),
-                    floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(rect, p)
-            }
-            GlassIconStyle.OUTLINE -> {
-                // Clear window with doubled contour lines.
-                p.style = Paint.Style.STROKE
-                p.color = if (isDark) Color.argb(150, 255, 255, 255) else Color.argb(140, 160, 190, 240)
-                p.strokeWidth = s * 0.012f
-                val inner = RectF(rect.left + s * 0.085f, rect.top + s * 0.085f, rect.right - s * 0.085f, rect.bottom - s * 0.085f)
-                IosCornerPath.draw(canvas, inner, s * (SQUIRCLE_RADIUS_RATIO * 0.78f), p)
-            }
-            GlassIconStyle.NEON_GLOW -> {
-                p.shader = RadialGradient(
-                    rect.centerX(), rect.bottom - s * 0.08f, s * 0.9f,
-                    intArrayOf(withAlpha(accent, 120), withAlpha(accent2, 70), Color.TRANSPARENT),
-                    floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(rect, p)
-                p.style = Paint.Style.STROKE
-                p.strokeWidth = s * 0.026f
-                p.color = withAlpha(accent3, 190)
-                p.maskFilter = BlurMaskFilter(s * 0.035f, BlurMaskFilter.Blur.NORMAL)
-                val inner = RectF(rect.left + s * 0.04f, rect.top + s * 0.04f, rect.right - s * 0.04f, rect.bottom - s * 0.04f)
-                IosCornerPath.draw(canvas, inner, s * 0.19f, p)
-            }
-            GlassIconStyle.COLOURED_GLASS -> {
-                // Saturated stained-glass shading with a bold glossy band.
-                p.shader = LinearGradient(
-                    rect.right, rect.top, rect.left, rect.bottom,
-                    intArrayOf(Color.argb(52, 255, 255, 255), Color.TRANSPARENT, Color.argb(86, 0, 0, 0)),
-                    floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(rect, p)
-                val band = Path().apply {
-                    moveTo(rect.left - s * 0.1f, rect.top + s * 0.52f)
-                    lineTo(rect.left + s * 0.62f, rect.top - s * 0.1f)
-                    lineTo(rect.left + s * 0.86f, rect.top - s * 0.1f)
-                    lineTo(rect.left - s * 0.1f, rect.top + s * 0.84f)
-                    close()
-                }
-                val bandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = withAlpha(brand?.accent ?: accent3, 62)
-                }
-                canvas.drawPath(band, bandPaint)
-            }
-        }
-    }
-
-    private fun drawTopSheen(canvas: Canvas, rect: RectF, s: Float, radius: Float, style: GlassIconStyle, accent3: Int) {
-        val strength = when (style) {
-            GlassIconStyle.COLOURED_GLASS -> 120
-            GlassIconStyle.CLEAR_CRYSTAL -> 116
-            GlassIconStyle.NEON_GLOW -> 64
-            GlassIconStyle.DARK_CRYSTAL -> 70
-            else -> 96
-        }
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.shader = LinearGradient(
-            rect.left, rect.top, rect.left, rect.top + s * 0.52f,
-            intArrayOf(Color.argb(strength, 255, 255, 255), Color.argb((strength * 0.28f).toInt(), 255, 255, 255), Color.TRANSPARENT),
-            floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
-        )
-        val topRect = RectF(rect.left, rect.top, rect.right, rect.top + s * 0.54f)
-        IosCornerPath.draw(canvas, topRect, radius, p)
-    }
-
-    private fun drawBrandMotif(
-        canvas: Canvas,
-        rect: RectF,
-        s: Float,
-        brand: BrandRecipe?,
-        style: GlassIconStyle,
-        accent: Int,
-        accent3: Int
-    ) {
-        val motif = brand?.motif ?: return
-        val ink = withAlpha(Color.WHITE, if (style == GlassIconStyle.OUTLINE) 210 else 225)
-        val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.style = Paint.Style.STROKE
-            color = withAlpha(if (style == GlassIconStyle.NEON_GLOW) accent3 else accent, 160)
-            strokeWidth = s * 0.014f
-            strokeCap = Paint.Cap.ROUND
-        }
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = ink
-            this.style = Paint.Style.FILL
-        }
-        val cx = rect.centerX()
-        val cy = rect.centerY()
-        val r = s * 0.42f
-        when (motif) {
-            Motif.BUBBLE -> {
-                canvas.drawArc(RectF(cx - r * 0.92f, cy - r * 0.92f, cx + r * 0.92f, cy + r * 0.92f), 200f, 110f, false, glow)
-                canvas.drawCircle(rect.right - s * 0.14f, rect.top + s * 0.15f, s * 0.032f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink })
-            }
-            Motif.CAMERA -> {
-                val gp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    this.style = Paint.Style.STROKE
-                    strokeWidth = s * 0.022f
-                    shader = LinearGradient(rect.left, rect.top, rect.right, rect.bottom, intArrayOf(0xFFFFD57A.toInt(), 0xFFFF5FA2.toInt(), 0xFF9B6BFF.toInt()), null, Shader.TileMode.CLAMP)
-                }
-                canvas.drawArc(RectF(rect.left + s * 0.06f, rect.top + s * 0.06f, rect.right - s * 0.06f, rect.bottom - s * 0.06f), -60f, 140f, false, gp)
-                canvas.drawCircle(rect.right - s * 0.17f, rect.top + s * 0.17f, s * 0.028f, p)
-            }
-            Motif.CHROME -> {
-                canvas.drawArc(RectF(rect.left + s * 0.05f, rect.top + s * 0.05f, rect.right - s * 0.05f, rect.bottom - s * 0.05f), -90f, 120f, false, glow)
-                canvas.drawArc(RectF(rect.left + s * 0.08f, rect.top + s * 0.08f, rect.right - s * 0.08f, rect.bottom - s * 0.08f), 140f, 90f, false, glow)
-            }
-            Motif.SPOTIFY -> {
-                for (i in 0..2) {
-                    val rr = s * (0.30f + i * 0.07f)
-                    canvas.drawArc(RectF(cx - rr, cy - rr + s * 0.08f, cx + rr, cy + rr + s * 0.08f), 205f, 130f, false, glow)
-                }
-            }
-            Motif.PLAY -> {
-                val tri = Path().apply {
-                    moveTo(cx - s * 0.10f, cy - s * 0.16f)
-                    lineTo(cx + s * 0.17f, cy)
-                    lineTo(cx - s * 0.10f, cy + s * 0.16f)
-                    close()
-                }
-                canvas.drawPath(tri, p)
-            }
-            Motif.ENVELOPE -> {
-                canvas.drawLine(rect.left + s * 0.1f, rect.top + s * 0.16f, cx, cy + s * 0.05f, glow)
-                canvas.drawLine(rect.right - s * 0.1f, rect.top + s * 0.16f, cx, cy + s * 0.05f, glow)
-            }
-            Motif.PIN -> {
-                canvas.drawCircle(cx, rect.top + s * 0.34f, s * 0.075f, glow)
-                canvas.drawLine(cx, rect.top + s * 0.4f, cx, rect.top + s * 0.62f, glow)
-            }
-            Motif.PLANE -> {
-                val plane = Path().apply {
-                    moveTo(rect.left + s * 0.08f, rect.bottom - s * 0.22f)
-                    lineTo(rect.right - s * 0.08f, rect.top + s * 0.14f)
-                    lineTo(cx + s * 0.04f, rect.bottom - s * 0.08f)
-                    close()
-                }
-                canvas.drawPath(plane, Paint(p).apply { color = withAlpha(Color.WHITE, 190) })
-            }
-            Motif.XMARK -> {
-                val o = s * 0.09f
-                canvas.drawLine(cx - o, cy - o, cx + o, cy + o, glow)
-                canvas.drawLine(cx + o, cy - o, cx - o, cy + o, glow)
-            }
-            Motif.FACEBOOK -> {
-                canvas.drawArc(RectF(rect.left + s * 0.08f, rect.top + s * 0.08f, rect.right - s * 0.08f, rect.bottom - s * 0.08f), 300f, 100f, false, glow)
-            }
-            Motif.GHOST -> {
-                canvas.drawArc(RectF(cx - s * 0.12f, cy - s * 0.16f, cx + s * 0.12f, cy + s * 0.12f), 180f, 180f, false, glow)
-                canvas.drawLine(cx - s * 0.08f, cy + s * 0.18f, cx + s * 0.08f, cy + s * 0.18f, glow)
-            }
-            Motif.SLIT -> {
-                canvas.drawLine(cx - s * 0.05f, rect.top + s * 0.14f, cx + s * 0.05f, rect.bottom - s * 0.14f, glow)
-                canvas.drawLine(cx + s * 0.07f, rect.top + s * 0.14f, cx + s * 0.17f, rect.bottom - s * 0.14f, Paint(glow).apply { strokeWidth = s * 0.008f })
-            }
-            Motif.SPARKLE -> Unit
-        }
-    }
-
-    private fun drawInnerShadow(canvas: Canvas, rect: RectF, s: Float, radius: Float, style: GlassIconStyle) {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.style = Paint.Style.STROKE
-        p.color = Color.argb(if (style == GlassIconStyle.OUTLINE) 46 else 92, 0, 0, 8)
-        p.strokeWidth = s * 0.055f
-        p.maskFilter = BlurMaskFilter(s * 0.04f, BlurMaskFilter.Blur.NORMAL)
-        val shifted = RectF(rect.left + s * 0.018f, rect.top - s * 0.012f, rect.right - s * 0.018f, rect.bottom + s * 0.03f)
-        IosCornerPath.draw(canvas, shifted, radius, p)
-
-        // Soft bottom inner shade.
-        val shade = Paint(Paint.ANTI_ALIAS_FLAG)
-        shade.shader = LinearGradient(
-            rect.left, rect.bottom - s * 0.32f, rect.left, rect.bottom,
-            Color.TRANSPARENT, Color.argb(if (style == GlassIconStyle.OUTLINE) 38 else 86, 0, 0, 10),
-            Shader.TileMode.CLAMP
-        )
-        canvas.drawRect(rect.left, rect.bottom - s * 0.34f, rect.right, rect.bottom, shade)
-    }
-
-    private fun drawEdgeHighlight(
-        canvas: Canvas,
-        rect: RectF,
-        s: Float,
         radius: Float,
+        s: Float,
+        style: GlassIconStyle,
+        brand: BrandRecipe?,
+        isDark: Boolean,
+        accent: Int,
+        accent2: Int,
+        accent3: Int,
+        sc: Scratch
+    ) {
+        val dark = isDark
+        val topRgb: Int
+        val bottomRgb: Int
+        val bodyAlpha: Int
+        when (style) {
+            GlassIconStyle.CLEAR_CRYSTAL -> {
+                val t = if (dark) Color.rgb(46, 64, 104) else Color.rgb(228, 241, 255)
+                val b = if (dark) Color.rgb(12, 20, 42) else Color.rgb(140, 180, 238)
+                topRgb = if (brand != null) blend(t, brand.primary, if (dark) 0.42f else 0.30f) else t
+                bottomRgb = if (brand != null) blend(b, brand.secondary, if (dark) 0.42f else 0.30f) else b
+                bodyAlpha = if (dark) 236 else 240
+            }
+            GlassIconStyle.FROSTED -> {
+                val t = if (dark) Color.rgb(74, 88, 120) else Color.rgb(250, 252, 255)
+                val b = if (dark) Color.rgb(34, 42, 66) else Color.rgb(200, 218, 244)
+                topRgb = if (brand != null) blend(t, brand.primary, if (dark) 0.28f else 0.20f) else t
+                bottomRgb = if (brand != null) blend(b, brand.secondary, if (dark) 0.28f else 0.20f) else b
+                bodyAlpha = if (dark) 246 else 248
+            }
+            GlassIconStyle.DARK_CRYSTAL -> {
+                val t = if (dark) Color.rgb(40, 46, 62) else Color.rgb(66, 74, 96)
+                val b = if (dark) Color.rgb(6, 8, 14) else Color.rgb(18, 22, 34)
+                topRgb = if (brand != null) blend(t, brand.primary, 0.24f) else t
+                bottomRgb = if (brand != null) blend(b, brand.secondary, 0.20f) else b
+                bodyAlpha = 250
+            }
+            GlassIconStyle.TINTED -> {
+                val a = brand?.primary ?: accent
+                val b = brand?.secondary ?: accent2
+                topRgb = blend(a, Color.WHITE, 0.24f)
+                bottomRgb = blend(b, Color.BLACK, 0.30f)
+                bodyAlpha = 246
+            }
+            GlassIconStyle.OUTLINE -> {
+                topRgb = if (dark) Color.rgb(128, 158, 220) else Color.rgb(236, 244, 255)
+                bottomRgb = if (dark) Color.rgb(54, 74, 122) else Color.rgb(176, 204, 244)
+                bodyAlpha = if (dark) 120 else 190
+            }
+            GlassIconStyle.NEON_GLOW -> {
+                topRgb = blend(Color.rgb(18, 14, 34), brand?.primary ?: accent, 0.16f)
+                bottomRgb = Color.rgb(4, 4, 12)
+                bodyAlpha = 252
+            }
+            GlassIconStyle.COLOURED_GLASS -> {
+                val a = brand?.primary ?: accent
+                val b = brand?.secondary ?: accent2
+                topRgb = blend(a, Color.WHITE, 0.24f)
+                bottomRgb = blend(b, Color.BLACK, 0.30f)
+                bodyAlpha = 252
+            }
+        }
+
+        val p = fillPaint(sc.fill)
+        p.shader = linear(
+            0, rect.left, rect.top, rect.right, rect.bottom,
+            withAlpha(topRgb, bodyAlpha), withAlpha(bottomRgb, bodyAlpha)
+        )
+        IosCornerPath.draw(canvas, rect, radius, p)
+
+        // Palette / brand glows in opposite corners.
+        val glowColor = when (style) {
+            GlassIconStyle.NEON_GLOW -> brand?.primary ?: accent
+            GlassIconStyle.COLOURED_GLASS -> brand?.accent ?: accent3
+            GlassIconStyle.DARK_CRYSTAL -> brand?.primary ?: accent
+            else -> accent3
+        }
+        val glowAlpha = when (style) {
+            GlassIconStyle.NEON_GLOW -> 150
+            GlassIconStyle.COLOURED_GLASS -> 120
+            GlassIconStyle.TINTED -> 92
+            GlassIconStyle.FROSTED -> 86
+            GlassIconStyle.DARK_CRYSTAL -> 58
+            GlassIconStyle.OUTLINE -> 70
+            else -> 84
+        }
+        p.shader = radial(
+            1, rect.left + s * 0.24f, rect.top + s * 0.18f, s * 0.92f,
+            withAlpha(glowColor, glowAlpha),
+            withAlpha(glowColor, (glowAlpha * 0.36f).toInt()),
+            withAlpha(glowColor, 0)
+        )
+        IosCornerPath.draw(canvas, rect, radius, p)
+
+        val secondGlow = brand?.primary ?: accent2
+        p.shader = radial(
+            1, rect.right - s * 0.16f, rect.bottom - s * 0.12f, s * 0.82f,
+            withAlpha(secondGlow, (glowAlpha * 0.68f).toInt()),
+            withAlpha(secondGlow, (glowAlpha * 0.24f).toInt()),
+            withAlpha(secondGlow, 0)
+        )
+        IosCornerPath.draw(canvas, rect, radius, p)
+
+        when (style) {
+            GlassIconStyle.CLEAR_CRYSTAL -> {
+                p.shader = linear(
+                    4, rect.left, rect.top, rect.right, rect.bottom,
+                    withAlpha(accent, if (dark) 44 else 34),
+                    withAlpha(accent3, if (dark) 52 else 38),
+                    withAlpha(accent2, if (dark) 40 else 30)
+                )
+                IosCornerPath.draw(canvas, rect, radius, p)
+            }
+            GlassIconStyle.FROSTED -> {
+                p.shader = linear(
+                    0, rect.left, rect.top, rect.left, rect.bottom,
+                    withAlpha(Color.WHITE, if (dark) 70 else 108),
+                    withAlpha(Color.WHITE, if (dark) 26 else 48)
+                )
+                IosCornerPath.draw(canvas, rect, radius, p)
+            }
+            GlassIconStyle.DARK_CRYSTAL -> {
+                p.shader = linear(
+                    0, rect.left, rect.top, rect.right, rect.bottom,
+                    withAlpha(Color.rgb(120, 146, 198), 26),
+                    withAlpha(Color.rgb(0, 0, 8), 92)
+                )
+                IosCornerPath.draw(canvas, rect, radius, p)
+            }
+            GlassIconStyle.OUTLINE -> {
+                p.shader = linear(
+                    0, rect.left, rect.top, rect.left, rect.bottom,
+                    withAlpha(Color.WHITE, if (dark) 46 else 86),
+                    withAlpha(Color.WHITE, if (dark) 10 else 30)
+                )
+                IosCornerPath.draw(canvas, rect, radius, p)
+            }
+            else -> Unit
+        }
+        p.shader = null
+    }
+
+    // ------------------------------------------------------------------------------------
+    // Inner app tile
+    // ------------------------------------------------------------------------------------
+
+    private fun drawTile(
+        canvas: Canvas,
+        rect: RectF,
+        s: Float,
+        style: GlassIconStyle,
+        brand: BrandRecipe?,
+        artwork: Bitmap?,
+        isDark: Boolean,
+        accent: Int,
+        accent2: Int,
+        accent3: Int,
+        sc: Scratch
+    ) {
+        val pad = s * 0.088f
+        val tile = sc.tile
+        tile.set(rect.left + pad, rect.top + pad, rect.right - pad, rect.bottom - pad)
+        val t = min(tile.width(), tile.height())
+        val tr = t * 0.215f
+
+        // Soft contact shadow under the tile.
+        val p = fillPaint(sc.fill)
+        p.color = Color.argb(if (isDark) 96 else 64, 0, 0, 0)
+        p.maskFilter = blur(s * 0.028f)
+        sc.tmp.set(tile.left, tile.top + s * 0.014f, tile.right, tile.bottom + s * 0.018f)
+        IosCornerPath.draw(canvas, sc.tmp, tr, p)
+        p.maskFilter = null
+
+        val save = canvas.save()
+        IosCornerPath.clip(canvas, tile, tr)
+        if (artwork != null && !artwork.isRecycled) {
+            drawArtwork(canvas, tile, t, artwork, style, brand, isDark, accent, accent2, accent3, sc)
+        } else if (brand != null) {
+            drawBrandTile(canvas, tile, t, brand, style, isDark, sc)
+        } else {
+            drawGenericTile(canvas, tile, t, isDark, sc)
+        }
+        canvas.restoreToCount(save)
+
+        // Neon glow around the tile, then the crisp tile rim.
+        val rim = strokePaint(sc.line)
+        if (style == GlassIconStyle.NEON_GLOW) {
+            rim.color = withAlpha(brand?.primary ?: accent, 200)
+            rim.strokeWidth = s * 0.034f
+            rim.maskFilter = blur(s * 0.030f)
+            IosCornerPath.draw(canvas, tile, tr, rim)
+            rim.maskFilter = null
+        }
+        rim.strokeWidth = when (style) {
+            GlassIconStyle.OUTLINE -> s * 0.030f
+            GlassIconStyle.NEON_GLOW -> s * 0.017f
+            else -> s * 0.016f
+        }
+        val rimA = brand?.primary ?: accent
+        val rimB = brand?.accent ?: accent3
+        when (style) {
+            GlassIconStyle.OUTLINE -> {
+                rim.shader = null
+                rim.color = withAlpha(Color.WHITE, if (isDark) 236 else 244)
+            }
+            GlassIconStyle.NEON_GLOW -> {
+                rim.shader = null
+                rim.color = withAlpha(blend(rimA, Color.WHITE, 0.45f), 248)
+            }
+            else -> {
+                rim.shader = linear(
+                    0, tile.left, tile.top, tile.right, tile.bottom,
+                    withAlpha(blend(rimA, Color.WHITE, 0.55f), 225),
+                    withAlpha(rimB, 205)
+                )
+            }
+        }
+        IosCornerPath.draw(canvas, tile, tr, rim)
+        rim.shader = null
+    }
+
+    private fun drawArtwork(
+        canvas: Canvas,
+        tile: RectF,
+        t: Float,
+        artwork: Bitmap,
+        style: GlassIconStyle,
+        brand: BrandRecipe?,
+        isDark: Boolean,
+        accent: Int,
+        accent2: Int,
+        accent3: Int,
+        sc: Scratch
+    ) {
+        val bw = artwork.width
+        val bh = artwork.height
+        if (bw <= 0 || bh <= 0) return
+        val p = fillPaint(sc.fill)
+        p.isFilterBitmap = true
+        p.alpha = when (style) {
+            GlassIconStyle.CLEAR_CRYSTAL -> 255
+            GlassIconStyle.FROSTED -> 230
+            GlassIconStyle.DARK_CRYSTAL -> 240
+            GlassIconStyle.TINTED -> 248
+            GlassIconStyle.OUTLINE -> 255
+            GlassIconStyle.NEON_GLOW -> 246
+            GlassIconStyle.COLOURED_GLASS -> 252
+        }
+        if (bw == bh) {
+            canvas.drawBitmap(artwork, null, tile, p)
+        } else {
+            val side = min(bw, bh)
+            val sx = (bw - side) / 2
+            val sy = (bh - side) / 2
+            sc.src.set(sx, sy, sx + side, sy + side)
+            canvas.drawBitmap(artwork, sc.src, tile, p)
+        }
+        p.alpha = 255
+        p.isFilterBitmap = false
+
+        val over = fillPaint(sc.fill)
+        when (style) {
+            GlassIconStyle.FROSTED -> {
+                over.shader = linear(
+                    0, tile.left, tile.top, tile.left, tile.bottom,
+                    withAlpha(Color.WHITE, if (isDark) 96 else 110),
+                    withAlpha(Color.WHITE, 36)
+                )
+                canvas.drawRect(tile, over)
+                over.shader = radial(
+                    1, tile.left + t * 0.24f, tile.top + t * 0.18f, t * 0.85f,
+                    withAlpha(Color.WHITE, 88), withAlpha(Color.WHITE, 30), withAlpha(Color.WHITE, 0)
+                )
+                canvas.drawRect(tile, over)
+            }
+            GlassIconStyle.DARK_CRYSTAL -> {
+                over.shader = linear(
+                    0, tile.left, tile.top, tile.left, tile.bottom,
+                    withAlpha(Color.BLACK, 22), withAlpha(Color.BLACK, 84)
+                )
+                canvas.drawRect(tile, over)
+            }
+            GlassIconStyle.TINTED -> {
+                val a = brand?.primary ?: accent
+                val b = brand?.secondary ?: accent2
+                over.shader = linear(
+                    0, tile.left, tile.top, tile.right, tile.bottom,
+                    withAlpha(a, 44), withAlpha(b, 74)
+                )
+                canvas.drawRect(tile, over)
+                over.shader = linear(
+                    0, tile.left, tile.top, tile.left, tile.top + t * 0.5f,
+                    withAlpha(Color.WHITE, 42), withAlpha(Color.WHITE, 0)
+                )
+                canvas.drawRect(tile, over)
+            }
+            GlassIconStyle.NEON_GLOW -> {
+                over.shader = linear(
+                    0, tile.left, tile.top, tile.left, tile.bottom,
+                    withAlpha(Color.BLACK, 26), withAlpha(Color.BLACK, 58)
+                )
+                canvas.drawRect(tile, over)
+                val nc = brand?.primary ?: accent
+                over.shader = radial(
+                    1, tile.centerX(), tile.bottom, t * 0.9f,
+                    withAlpha(nc, 74), withAlpha(nc, 24), withAlpha(nc, 0)
+                )
+                canvas.drawRect(tile, over)
+            }
+            GlassIconStyle.COLOURED_GLASS -> {
+                val a = brand?.primary ?: accent
+                val b = brand?.secondary ?: accent2
+                over.shader = linear(
+                    0, tile.left, tile.top, tile.right, tile.bottom,
+                    withAlpha(a, 32), withAlpha(b, 58)
+                )
+                canvas.drawRect(tile, over)
+            }
+            GlassIconStyle.OUTLINE -> {
+                over.shader = linear(
+                    0, tile.left, tile.top, tile.left, tile.top + t * 0.42f,
+                    withAlpha(Color.WHITE, 26), withAlpha(Color.WHITE, 0)
+                )
+                canvas.drawRect(tile, over)
+            }
+            GlassIconStyle.CLEAR_CRYSTAL -> {
+                over.shader = linear(
+                    0, tile.left, tile.top, tile.left, tile.top + t * 0.46f,
+                    withAlpha(Color.WHITE, 22), withAlpha(Color.WHITE, 0)
+                )
+                canvas.drawRect(tile, over)
+            }
+        }
+        over.shader = null
+        if (brand != null && style != GlassIconStyle.OUTLINE && style != GlassIconStyle.NEON_GLOW && style != GlassIconStyle.TINTED && style != GlassIconStyle.COLOURED_GLASS) {
+            // Brand lens light inside the tile for special apps using their installed artwork.
+            fillPaint(over)
+            over.shader = radial(
+                1, tile.left + t * 0.18f, tile.top + t * 0.14f, t * 0.72f,
+                withAlpha(brand.accent, 74), withAlpha(brand.accent, 24), withAlpha(brand.accent, 0)
+            )
+            canvas.drawRect(tile, over)
+            over.shader = null
+        }
+    }
+
+    // ------------------------------------------------------------------------------------
+    // Generic glass tile
+    // ------------------------------------------------------------------------------------
+
+    private fun drawGenericTile(canvas: Canvas, tile: RectF, t: Float, isDark: Boolean, sc: Scratch) {
+        val p = fillPaint(sc.fill)
+        val top = if (isDark) 0xFF4C7BE8.toInt() else 0xFFB6D4FF.toInt()
+        val bottom = if (isDark) 0xFF111A3C.toInt() else 0xFF3D66D6.toInt()
+        p.shader = linear(0, tile.left, tile.top, tile.right, tile.bottom, top, bottom)
+        canvas.drawRect(tile, p)
+        p.shader = radial(
+            1, tile.left + t * 0.26f, tile.top + t * 0.20f, t * 0.86f,
+            withAlpha(Color.WHITE, if (isDark) 112 else 164),
+            withAlpha(Color.WHITE, 38),
+            withAlpha(Color.WHITE, 0)
+        )
+        canvas.drawRect(tile, p)
+
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val line = strokePaint(sc.line)
+        line.color = withAlpha(Color.WHITE, 155)
+        line.strokeWidth = t * 0.032f
+        canvas.drawCircle(cx, cy, t * 0.285f, line)
+
+        fillPaint(p)
+        p.color = withAlpha(Color.WHITE, 246)
+        val path = sc.path
+        val sr = t * 0.225f
+        val k = sr * 0.22f
+        path.reset()
+        path.moveTo(cx, cy - sr)
+        path.quadTo(cx + k, cy - k, cx + sr, cy)
+        path.quadTo(cx + k, cy + k, cx, cy + sr)
+        path.quadTo(cx - k, cy + k, cx - sr, cy)
+        path.quadTo(cx - k, cy - k, cx, cy - sr)
+        path.close()
+        canvas.drawPath(path, p)
+
+        p.color = withAlpha(Color.WHITE, 215)
+        canvas.drawCircle(tile.right - t * 0.20f, tile.top + t * 0.20f, t * 0.042f, p)
+    }
+
+    // ------------------------------------------------------------------------------------
+    // Hand-made special brand emblems
+    // ------------------------------------------------------------------------------------
+
+    private fun drawBrandTile(
+        canvas: Canvas,
+        tile: RectF,
+        t: Float,
+        brand: BrandRecipe,
         style: GlassIconStyle,
         isDark: Boolean,
-        accent: Int
+        sc: Scratch
     ) {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = s * 0.032f
-        val edgeInset = s * 0.016f
-        val edgeRect = RectF(rect.left + edgeInset, rect.top + edgeInset, rect.right - edgeInset, rect.bottom - edgeInset)
-        p.shader = LinearGradient(
-            edgeRect.left, edgeRect.top, edgeRect.right, edgeRect.bottom,
-            intArrayOf(
-                Color.argb(248, 255, 255, 255),
-                Color.argb(120, 230, 242, 255),
-                Color.argb(50, 255, 255, 255),
-                Color.argb(150, 190, 215, 255)
-            ),
-            floatArrayOf(0f, 0.38f, 0.72f, 1f), Shader.TileMode.CLAMP
-        )
-        IosCornerPath.draw(canvas, edgeRect, radius, p)
-
-        // Crisp top crescent highlight.
-        val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.style = Paint.Style.STROKE
-            strokeWidth = s * 0.016f
-            strokeCap = Paint.Cap.ROUND
-            color = withAlpha(Color.WHITE, if (style == GlassIconStyle.NEON_GLOW) 215 else 200)
-        }
-        val arcRect = RectF(rect.left + s * 0.12f, rect.top + s * 0.055f, rect.right - s * 0.12f, rect.top + s * 0.42f)
-        canvas.drawArc(arcRect, 200f, 140f, false, arcPaint)
-
-        if (style == GlassIconStyle.OUTLINE) {
-            val outer = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                this.style = Paint.Style.STROKE
-                strokeWidth = s * 0.048f
-                color = if (isDark) Color.argb(235, 235, 244, 255) else Color.argb(230, 255, 255, 255)
-            }
-            IosCornerPath.draw(canvas, edgeRect, radius, outer)
-        } else if (style == GlassIconStyle.NEON_GLOW) {
-            val inner = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                this.style = Paint.Style.STROKE
-                strokeWidth = s * 0.014f
-                color = withAlpha(accent, 220)
-            }
-            val inRect = RectF(rect.left + s * 0.058f, rect.top + s * 0.058f, rect.right - s * 0.058f, rect.bottom - s * 0.058f)
-            IosCornerPath.draw(canvas, inRect, radius * 0.86f, inner)
+        when (brand.motif) {
+            Motif.BUBBLE -> drawWhatsappTile(canvas, tile, t, sc)
+            Motif.CAMERA -> drawInstagramTile(canvas, tile, t, sc)
+            Motif.CHROME -> drawChromeTile(canvas, tile, t, sc)
+            Motif.SPOTIFY -> drawSpotifyTile(canvas, tile, t, sc)
+            Motif.PLAY -> drawYoutubeTile(canvas, tile, t, sc)
+            Motif.ENVELOPE -> drawGmailTile(canvas, tile, t, sc)
+            Motif.PIN -> drawMapsTile(canvas, tile, t, sc)
+            Motif.PLANE -> drawTelegramTile(canvas, tile, t, sc)
+            Motif.XMARK -> drawXTile(canvas, tile, t, sc)
+            Motif.FACEBOOK -> drawFacebookTile(canvas, tile, t, sc)
+            Motif.GHOST -> drawSnapchatTile(canvas, tile, t, sc)
+            Motif.SLIT -> drawNetflixTile(canvas, tile, t, sc)
+            Motif.SPARKLE -> drawGenericTile(canvas, tile, t, isDark, sc)
         }
     }
 
-    private fun drawFallbackGlyph(
+    private fun fillBrandBg(canvas: Canvas, tile: RectF, sc: Scratch, c0: Int, c1: Int, vertical: Boolean = false) {
+        val p = fillPaint(sc.fill)
+        p.shader = if (vertical) {
+            linear(0, tile.left, tile.top, tile.left, tile.bottom, c0, c1)
+        } else {
+            linear(0, tile.left, tile.top, tile.right, tile.bottom, c0, c1)
+        }
+        canvas.drawRect(tile, p)
+        p.shader = null
+    }
+
+    private fun brandTopLight(canvas: Canvas, tile: RectF, t: Float, alpha: Int, sc: Scratch) {
+        val p = fillPaint(sc.fill)
+        p.shader = radial(
+            1, tile.left + t * 0.22f, tile.top + t * 0.16f, t * 0.85f,
+            withAlpha(Color.WHITE, alpha), withAlpha(Color.WHITE, (alpha * 0.32f).toInt()), withAlpha(Color.WHITE, 0)
+        )
+        canvas.drawRect(tile, p)
+        p.shader = null
+    }
+
+    private fun drawWhatsappTile(canvas: Canvas, tile: RectF, t: Float, sc: Scratch) {
+        fillBrandBg(canvas, tile, sc, 0xFF2EE07A.toInt(), 0xFF0E8A6B.toInt())
+        brandTopLight(canvas, tile, t, 76, sc)
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val r = t * 0.30f
+        val bcy = cy - t * 0.03f
+        val p = fillPaint(sc.fill)
+        p.color = Color.WHITE
+        canvas.drawCircle(cx, bcy, r, p)
+        val path = sc.path
+        path.reset()
+        path.moveTo(cx - r * 0.62f, bcy + r * 0.42f)
+        path.lineTo(cx - r * 1.12f, bcy + r * 0.94f)
+        path.lineTo(cx - r * 0.22f, bcy + r * 0.84f)
+        path.close()
+        canvas.drawPath(path, p)
+
+        val line = strokePaint(sc.line)
+        line.color = 0xFF0E8A6B.toInt()
+        line.strokeWidth = r * 0.22f
+        sc.tmp.set(cx - r * 0.52f, bcy - r * 0.54f, cx + r * 0.32f, bcy + r * 0.30f)
+        canvas.drawArc(sc.tmp, 118f, 148f, false, line)
+    }
+
+    private fun drawInstagramTile(canvas: Canvas, tile: RectF, t: Float, sc: Scratch) {
+        val p = fillPaint(sc.fill)
+        p.shader = linear(
+            3, tile.left, tile.top, tile.right, tile.bottom,
+            0xFFFEDA75.toInt(), 0xFFFA7E1E.toInt(), 0xFFD62976.toInt(), 0xFF962FBF.toInt(), 0xFF4F5BD5.toInt()
+        )
+        canvas.drawRect(tile, p)
+        p.shader = linear(
+            4, tile.left, tile.top, tile.right, tile.bottom,
+            withAlpha(0xFFFFE08A.toInt(), 130), withAlpha(0xFFD62976.toInt(), 30), withAlpha(0xFF4F5BD5.toInt(), 0)
+        )
+        canvas.drawRect(tile, p)
+        p.shader = null
+
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val line = strokePaint(sc.line)
+        line.color = Color.WHITE
+        line.strokeWidth = t * 0.052f
+        sc.tmp.set(cx - t * 0.28f, cy - t * 0.28f, cx + t * 0.28f, cy + t * 0.28f)
+        canvas.drawRoundRect(sc.tmp, t * 0.17f, t * 0.17f, line)
+        line.strokeWidth = t * 0.050f
+        canvas.drawCircle(cx, cy, t * 0.145f, line)
+        fillPaint(p)
+        p.color = Color.WHITE
+        canvas.drawCircle(cx + t * 0.195f, cy - t * 0.195f, t * 0.038f, p)
+    }
+
+    private fun drawChromeTile(canvas: Canvas, tile: RectF, t: Float, sc: Scratch) {
+        fillBrandBg(canvas, tile, sc, 0xFFFCFDFF.toInt(), 0xFFE2E8F1.toInt(), vertical = true)
+        brandTopLight(canvas, tile, t, 90, sc)
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val R = t * 0.40f
+        val line = strokePaint(sc.line)
+        line.strokeCap = Paint.Cap.BUTT
+        line.strokeWidth = R * 0.60f
+        sc.tmp.set(cx - R * 0.70f, cy - R * 0.70f, cx + R * 0.70f, cy + R * 0.70f)
+        line.color = 0xFFEA4335.toInt()
+        canvas.drawArc(sc.tmp, -152f, 124f, false, line)
+        line.color = 0xFFFBBC05.toInt()
+        canvas.drawArc(sc.tmp, -28f, 124f, false, line)
+        line.color = 0xFF34A853.toInt()
+        canvas.drawArc(sc.tmp, 92f, 124f, false, line)
+        val p = fillPaint(sc.fill)
+        p.color = Color.WHITE
+        canvas.drawCircle(cx, cy, R * 0.46f, p)
+        p.color = 0xFF4285F4.toInt()
+        canvas.drawCircle(cx, cy, R * 0.34f, p)
+    }
+
+    private fun drawSpotifyTile(canvas: Canvas, tile: RectF, t: Float, sc: Scratch) {
+        fillBrandBg(canvas, tile, sc, 0xFF1FD65F.toInt(), 0xFF0A6B3C.toInt())
+        brandTopLight(canvas, tile, t, 70, sc)
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val line = strokePaint(sc.line)
+        line.strokeCap = Paint.Cap.ROUND
+        line.color = 0xF20A1A12.toInt()
+        for (i in 0..2) {
+            val rr = t * (0.285f - i * 0.070f)
+            val cyc = cy + t * (0.015f + i * 0.030f)
+            sc.tmp.set(cx - rr, cyc - rr, cx + rr, cyc + rr)
+            line.strokeWidth = t * (0.072f - i * 0.006f)
+            canvas.drawArc(sc.tmp, 200f, 140f, false, line)
+        }
+    }
+
+    private fun drawYoutubeTile(canvas: Canvas, tile: RectF, t: Float, sc: Scratch) {
+        fillBrandBg(canvas, tile, sc, 0xFFFF2A3E.toInt(), 0xFF9E001C.toInt())
+        brandTopLight(canvas, tile, t, 66, sc)
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val p = fillPaint(sc.fill)
+        p.color = Color.WHITE
+        val w = t * 0.66f
+        val h = t * 0.46f
+        sc.tmp.set(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+        canvas.drawRoundRect(sc.tmp, h * 0.28f, h * 0.28f, p)
+        p.color = 0xFFE50914.toInt()
+        val path = sc.path
+        path.reset()
+        path.moveTo(cx - t * 0.075f, cy - t * 0.125f)
+        path.lineTo(cx + t * 0.135f, cy)
+        path.lineTo(cx - t * 0.075f, cy + t * 0.125f)
+        path.close()
+        canvas.drawPath(path, p)
+    }
+
+    private fun drawGmailTile(canvas: Canvas, tile: RectF, t: Float, sc: Scratch) {
+        fillBrandBg(canvas, tile, sc, 0xFFFFFFFF.toInt(), 0xFFEDF0F3.toInt(), vertical = true)
+        brandTopLight(canvas, tile, t, 80, sc)
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val w = t * 0.70f
+        val h = t * 0.48f
+        sc.tmp.set(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+        val p = fillPaint(sc.fill)
+        p.color = 0xFFEA4335.toInt()
+        canvas.drawRoundRect(sc.tmp, t * 0.075f, t * 0.075f, p)
+        // White V flap plus short side folds read as the Gmail envelope.
+        val line = strokePaint(sc.line)
+        line.color = Color.WHITE
+        line.strokeWidth = t * 0.050f
+        line.strokeJoin = Paint.Join.ROUND
+        val path = sc.path
+        path.reset()
+        path.moveTo(sc.tmp.left + t * 0.055f, sc.tmp.top + t * 0.075f)
+        path.lineTo(cx, cy + t * 0.035f)
+        path.lineTo(sc.tmp.right - t * 0.055f, sc.tmp.top + t * 0.075f)
+        canvas.drawPath(path, line)
+        line.strokeWidth = t * 0.032f
+        line.color = withAlpha(Color.WHITE, 200)
+        canvas.drawLine(sc.tmp.left + t * 0.045f, sc.tmp.bottom - t * 0.050f, sc.tmp.left + t * 0.220f, cy + t * 0.060f, line)
+        canvas.drawLine(sc.tmp.right - t * 0.045f, sc.tmp.bottom - t * 0.050f, sc.tmp.right - t * 0.220f, cy + t * 0.060f, line)
+        line.strokeJoin = Paint.Join.MITER
+    }
+
+    private fun drawMapsTile(canvas: Canvas, tile: RectF, t: Float, sc: Scratch) {
+        fillBrandBg(canvas, tile, sc, 0xFFEAF4EC.toInt(), 0xFFD2E7F6.toInt())
+        val p = fillPaint(sc.fill)
+        val path = sc.path
+        // Green park field (bottom-left) and yellow block (top-right).
+        p.color = 0xAA34A853.toInt()
+        path.reset()
+        path.moveTo(tile.left, tile.top + t * 0.52f)
+        path.lineTo(tile.left + t * 0.42f, tile.top + t * 0.78f)
+        path.lineTo(tile.left, tile.bottom)
+        path.close()
+        canvas.drawPath(path, p)
+        p.color = 0x99FBBC05.toInt()
+        path.reset()
+        path.moveTo(tile.right, tile.top)
+        path.lineTo(tile.right, tile.top + t * 0.34f)
+        path.lineTo(tile.right - t * 0.26f, tile.top)
+        path.close()
+        canvas.drawPath(path, p)
+
+        val line = strokePaint(sc.line)
+        line.color = withAlpha(Color.WHITE, 235)
+        line.strokeWidth = t * 0.035f
+        canvas.drawLine(tile.left + t * 0.05f, tile.bottom - t * 0.10f, tile.right - t * 0.05f, tile.top + t * 0.16f, line)
+        line.strokeWidth = t * 0.022f
+        canvas.drawLine(tile.left + t * 0.08f, tile.top + t * 0.22f, tile.right - t * 0.10f, tile.bottom - t * 0.12f, line)
+        line.color = 0xCC4285F4.toInt()
+        line.strokeWidth = t * 0.050f
+        path.reset()
+        path.moveTo(tile.left + t * 0.20f, tile.top - t * 0.02f)
+        path.quadTo(tile.left + t * 0.36f, tile.top + t * 0.22f, tile.left + t * 0.16f, tile.top + t * 0.38f)
+        path.quadTo(tile.left + t * 0.02f, tile.top + t * 0.50f, tile.left + t * 0.14f, tile.top + t * 0.68f)
+        canvas.drawPath(path, line)
+
+        // Red pin with white centre.
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val headR = t * 0.165f
+        val headCy = cy - t * 0.125f
+        fillPaint(p)
+        p.color = 0xFFEA4335.toInt()
+        path.reset()
+        path.addOval(cx - headR, headCy - headR, cx + headR, headCy + headR, Path.Direction.CW)
+        path.moveTo(cx - headR * 0.76f, headCy + headR * 0.62f)
+        path.quadTo(cx - t * 0.06f, cy + t * 0.15f, cx, cy + t * 0.29f)
+        path.quadTo(cx + t * 0.06f, cy + t * 0.15f, cx + headR * 0.76f, headCy + headR * 0.62f)
+        path.close()
+        canvas.drawPath(path, p)
+        p.color = withAlpha(Color.WHITE, 248)
+        canvas.drawCircle(cx, headCy, headR * 0.40f, p)
+    }
+
+    private fun drawTelegramTile(canvas: Canvas, tile: RectF, t: Float, sc: Scratch) {
+        fillBrandBg(canvas, tile, sc, 0xFF3FC1FF.toInt(), 0xFF1479B8.toInt())
+        brandTopLight(canvas, tile, t, 78, sc)
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val tipX = cx + t * 0.33f
+        val tipY = cy - t * 0.27f
+        val leftX = cx - t * 0.34f
+        val leftY = cy - t * 0.02f
+        val foldX = cx - t * 0.10f
+        val foldY = cy + t * 0.06f
+        val botX = cx - t * 0.02f
+        val botY = cy + t * 0.31f
+        val p = fillPaint(sc.fill)
+        val path = sc.path
+        p.color = Color.WHITE
+        path.reset()
+        path.moveTo(tipX, tipY)
+        path.lineTo(leftX, leftY)
+        path.lineTo(foldX, foldY)
+        path.close()
+        canvas.drawPath(path, p)
+        p.color = withAlpha(Color.WHITE, 222)
+        path.reset()
+        path.moveTo(tipX, tipY)
+        path.lineTo(foldX, foldY)
+        path.lineTo(botX, botY)
+        path.close()
+        canvas.drawPath(path, p)
+    }
+
+    private fun drawXTile(canvas: Canvas, tile: RectF, t: Float, sc: Scratch) {
+        fillBrandBg(canvas, tile, sc, 0xFF181B20.toInt(), 0xFF050608.toInt())
+        brandTopLight(canvas, tile, t, 40, sc)
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val line = strokePaint(sc.line)
+        line.strokeCap = Paint.Cap.BUTT
+        line.color = Color.WHITE
+        line.strokeWidth = t * 0.105f
+        canvas.drawLine(cx - t * 0.21f, cy - t * 0.23f, cx + t * 0.21f, cy + t * 0.23f, line)
+        canvas.drawLine(cx + t * 0.21f, cy - t * 0.23f, cx - t * 0.21f, cy + t * 0.23f, line)
+    }
+
+    private fun drawFacebookTile(canvas: Canvas, tile: RectF, t: Float, sc: Scratch) {
+        fillBrandBg(canvas, tile, sc, 0xFF3C97FF.toInt(), 0xFF0B4EA2.toInt())
+        brandTopLight(canvas, tile, t, 72, sc)
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val p = sc.text
+        p.reset()
+        p.isAntiAlias = true
+        p.color = Color.WHITE
+        p.textSize = t * 0.74f
+        p.typeface = BOLD_TYPEFACE
+        p.textAlign = Paint.Align.CENTER
+        canvas.drawText("f", cx + t * 0.015f, cy + t * 0.275f, p)
+    }
+
+    private fun drawSnapchatTile(canvas: Canvas, tile: RectF, t: Float, sc: Scratch) {
+        fillBrandBg(canvas, tile, sc, 0xFFFFFD00.toInt(), 0xFFF0D000.toInt())
+        brandTopLight(canvas, tile, t, 84, sc)
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val w = t * 0.20f
+        val topCurve = cy - t * 0.56f
+        val bottom = cy + t * 0.28f
+        val path = sc.path
+        path.reset()
+        path.moveTo(cx - w, bottom)
+        path.lineTo(cx - w, cy - t * 0.10f)
+        path.cubicTo(cx - w, topCurve, cx + w, topCurve, cx + w, cy - t * 0.10f)
+        path.lineTo(cx + w, bottom)
+        path.quadTo(cx + w * 0.72f, bottom - t * 0.09f, cx + w * 0.42f, bottom)
+        path.quadTo(cx + w * 0.14f, bottom - t * 0.09f, cx - w * 0.14f, bottom)
+        path.quadTo(cx - w * 0.42f, bottom - t * 0.09f, cx - w * 0.70f, bottom)
+        path.quadTo(cx - w * 0.90f, bottom - t * 0.03f, cx - w, bottom)
+        path.close()
+        val p = fillPaint(sc.fill)
+        p.color = Color.WHITE
+        canvas.drawPath(path, p)
+        val line = strokePaint(sc.line)
+        line.color = 0xFF262626.toInt()
+        line.strokeWidth = t * 0.030f
+        canvas.drawPath(path, line)
+        fillPaint(p)
+        p.color = 0xFF262626.toInt()
+        canvas.drawCircle(cx - t * 0.075f, cy - t * 0.075f, t * 0.037f, p)
+        canvas.drawCircle(cx + t * 0.075f, cy - t * 0.075f, t * 0.037f, p)
+    }
+
+    private fun drawNetflixTile(canvas: Canvas, tile: RectF, t: Float, sc: Scratch) {
+        fillBrandBg(canvas, tile, sc, 0xFF1E1E1E.toInt(), 0xFF000000.toInt())
+        val cx = tile.centerX()
+        val cy = tile.centerY()
+        val path = sc.path
+        path.reset()
+        path.addRect(cx - t * 0.21f, cy - t * 0.25f, cx - t * 0.105f, cy + t * 0.25f, Path.Direction.CW)
+        path.addRect(cx + t * 0.105f, cy - t * 0.25f, cx + t * 0.21f, cy + t * 0.25f, Path.Direction.CW)
+        path.moveTo(cx - t * 0.21f, cy - t * 0.25f)
+        path.lineTo(cx - t * 0.07f, cy - t * 0.25f)
+        path.lineTo(cx + t * 0.21f, cy + t * 0.25f)
+        path.lineTo(cx + t * 0.07f, cy + t * 0.25f)
+        path.close()
+        val p = fillPaint(sc.fill)
+        p.shader = linear(0, cx, cy - t * 0.25f, cx, cy + t * 0.25f, 0xFFFF1A24.toInt(), 0xFFC4000A.toInt())
+        canvas.drawPath(path, p)
+        p.shader = null
+    }
+
+    // ------------------------------------------------------------------------------------
+    // Style material passes
+    // ------------------------------------------------------------------------------------
+
+    private fun drawStyleOverlay(
         canvas: Canvas,
         rect: RectF,
+        radius: Float,
         s: Float,
         style: GlassIconStyle,
         brand: BrandRecipe?,
+        isDark: Boolean,
         accent: Int,
-        accent3: Int
+        accent2: Int,
+        accent3: Int,
+        sc: Scratch
     ) {
+        val p = fillPaint(sc.fill)
+        when (style) {
+            GlassIconStyle.FROSTED -> {
+                p.shader = linear(
+                    0, rect.left, rect.top, rect.left, rect.top + s * 0.62f,
+                    withAlpha(Color.WHITE, if (isDark) 60 else 84),
+                    withAlpha(Color.WHITE, 0)
+                )
+                IosCornerPath.draw(canvas, rect, radius, p)
+            }
+            GlassIconStyle.DARK_CRYSTAL -> {
+                p.shader = linear(
+                    0, rect.left, rect.top, rect.left, rect.bottom,
+                    withAlpha(Color.BLACK, if (isDark) 26 else 14),
+                    withAlpha(Color.BLACK, 70)
+                )
+                IosCornerPath.draw(canvas, rect, radius, p)
+            }
+            GlassIconStyle.TINTED -> {
+                val a = brand?.primary ?: accent
+                val b = brand?.secondary ?: accent2
+                p.shader = linear(
+                    0, rect.left, rect.top, rect.left, rect.bottom,
+                    withAlpha(a, 36), withAlpha(b, 68)
+                )
+                IosCornerPath.draw(canvas, rect, radius, p)
+            }
+            else -> Unit
+        }
+        p.shader = null
+    }
+
+    private fun drawSheen(
+        canvas: Canvas,
+        rect: RectF,
+        radius: Float,
+        s: Float,
+        style: GlassIconStyle,
+        isDark: Boolean,
+        accent: Int,
+        accent2: Int,
+        accent3: Int,
+        brand: BrandRecipe?,
+        sc: Scratch
+    ) {
+        val p = fillPaint(sc.fill)
+        val strength = when (style) {
+            GlassIconStyle.COLOURED_GLASS -> 118
+            GlassIconStyle.CLEAR_CRYSTAL -> 128
+            GlassIconStyle.FROSTED -> 104
+            GlassIconStyle.DARK_CRYSTAL -> 66
+            GlassIconStyle.TINTED -> 76
+            GlassIconStyle.OUTLINE -> 60
+            GlassIconStyle.NEON_GLOW -> 58
+        }
+        p.shader = linear(
+            0, rect.left, rect.top, rect.left, rect.top + s * 0.50f,
+            withAlpha(Color.WHITE, strength), withAlpha(Color.WHITE, 0)
+        )
+        IosCornerPath.draw(canvas, rect, radius, p)
+
         val cx = rect.centerX()
         val cy = rect.centerY()
-        val ink = withAlpha(Color.WHITE, 230)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
-        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.style = Paint.Style.STROKE
-            strokeWidth = s * 0.045f
-            strokeCap = Paint.Cap.ROUND
-            color = ink
-        }
-        if (brand != null) {
-            val letter = brand.displayName.take(1).uppercase()
-            val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = ink
-                textSize = s * 0.40f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                textAlign = Paint.Align.CENTER
-            }
-            val baseY = cy - (tp.descent() + tp.ascent()) / 2f
-            canvas.drawText(letter, cx, baseY, tp)
+        val save = canvas.save()
+        canvas.rotate(-34f, cx, cy)
+        if (style == GlassIconStyle.COLOURED_GLASS) {
+            fillPaint(p)
+            p.color = withAlpha(Color.WHITE, 72)
+            canvas.drawRect(cx - s * 0.42f, rect.top - s, cx - s * 0.17f, rect.bottom + s, p)
+            p.color = withAlpha(Color.WHITE, 38)
+            canvas.drawRect(cx + s * 0.02f, rect.top - s, cx + s * 0.10f, rect.bottom + s, p)
         } else {
-            // Four-point glass sparkle with an orbit ring.
-            val ringR = s * 0.24f
-            canvas.drawCircle(cx, cy, ringR, stroke)
-            val star = Path().apply {
-                moveTo(cx, cy - s * 0.20f)
-                quadTo(cx + s * 0.04f, cy - s * 0.04f, cx + s * 0.20f, cy)
-                quadTo(cx + s * 0.04f, cy + s * 0.04f, cx, cy + s * 0.20f)
-                quadTo(cx - s * 0.04f, cy + s * 0.04f, cx - s * 0.20f, cy)
-                quadTo(cx - s * 0.04f, cy - s * 0.04f, cx, cy - s * 0.20f)
-                close()
+            val bandA = when (style) {
+                GlassIconStyle.CLEAR_CRYSTAL -> 80
+                GlassIconStyle.FROSTED -> 56
+                GlassIconStyle.DARK_CRYSTAL -> 40
+                GlassIconStyle.TINTED -> 48
+                GlassIconStyle.OUTLINE -> 34
+                GlassIconStyle.NEON_GLOW -> 44
+                else -> 60
             }
-            canvas.drawPath(star, p)
-            canvas.drawCircle(rect.right - s * 0.22f, rect.top + s * 0.2f, s * 0.03f, Paint(p).apply { color = accent3 })
+            fillPaint(p)
+            p.shader = linear(
+                1, cx - s * 0.50f, 0f, cx - s * 0.06f, 0f,
+                withAlpha(Color.WHITE, 0), withAlpha(Color.WHITE, bandA), withAlpha(Color.WHITE, 0)
+            )
+            canvas.drawRect(cx - s * 0.52f, rect.top - s, cx - s * 0.04f, rect.bottom + s, p)
+            fillPaint(p)
+            p.shader = linear(
+                1, cx + s * 0.02f, 0f, cx + s * 0.14f, 0f,
+                withAlpha(Color.WHITE, 0), withAlpha(Color.WHITE, (bandA * 0.7f).toInt()), withAlpha(Color.WHITE, 0)
+            )
+            canvas.drawRect(cx + s * 0.01f, rect.top - s, cx + s * 0.15f, rect.bottom + s, p)
+        }
+        p.shader = null
+        canvas.restoreToCount(save)
+    }
+
+    private fun drawDepth(
+        canvas: Canvas,
+        rect: RectF,
+        radius: Float,
+        s: Float,
+        style: GlassIconStyle,
+        brand: BrandRecipe?,
+        isDark: Boolean,
+        accent: Int,
+        accent3: Int,
+        sc: Scratch
+    ) {
+        val p = fillPaint(sc.fill)
+        val shadeA = when (style) {
+            GlassIconStyle.OUTLINE -> 30
+            GlassIconStyle.NEON_GLOW -> 74
+            else -> 78
+        }
+        p.shader = linear(
+            0, rect.left, rect.bottom - s * 0.26f, rect.left, rect.bottom,
+            withAlpha(Color.BLACK, 0), withAlpha(Color.BLACK, shadeA)
+        )
+        IosCornerPath.draw(canvas, rect, radius, p)
+        p.shader = null
+
+        strokePaint(p)
+        p.color = withAlpha(Color.BLACK, if (style == GlassIconStyle.OUTLINE) 38 else 84)
+        p.strokeWidth = s * 0.050f
+        p.maskFilter = blur(s * 0.035f)
+        sc.tmp.set(rect.left + s * 0.010f, rect.top + s * 0.006f, rect.right - s * 0.010f, rect.bottom - s * 0.006f)
+        IosCornerPath.draw(canvas, sc.tmp, radius, p)
+        p.maskFilter = null
+
+        // Glass edge highlight with a hint of palette/brand colour.
+        strokePaint(p)
+        val inset = s * 0.014f
+        sc.tmp.set(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset)
+        p.strokeWidth = s * 0.030f
+        val rimColor = blend(accent3, brand?.accent ?: accent3, 0.4f)
+        val rimBrand = brand?.primary ?: accent
+        p.shader = linear(
+            2, sc.tmp.left, sc.tmp.top, sc.tmp.right, sc.tmp.bottom,
+            withAlpha(Color.WHITE, 250), withAlpha(rimColor, 190),
+            withAlpha(rimBrand, 165), withAlpha(Color.WHITE, 200)
+        )
+        IosCornerPath.draw(canvas, sc.tmp, radius - inset, p)
+        p.shader = null
+
+        // Crisp top crescent highlight.
+        strokePaint(p)
+        p.color = withAlpha(Color.WHITE, if (style == GlassIconStyle.NEON_GLOW) 205 else 215)
+        p.strokeWidth = s * 0.015f
+        p.strokeCap = Paint.Cap.ROUND
+        sc.tmp.set(rect.left + s * 0.16f, rect.top + s * 0.035f, rect.right - s * 0.16f, rect.top + s * 0.34f)
+        canvas.drawArc(sc.tmp, 200f, 140f, false, p)
+    }
+
+    private fun drawRims(
+        canvas: Canvas,
+        rect: RectF,
+        radius: Float,
+        s: Float,
+        style: GlassIconStyle,
+        brand: BrandRecipe?,
+        isDark: Boolean,
+        accent: Int,
+        accent2: Int,
+        accent3: Int,
+        sc: Scratch
+    ) {
+        val p = sc.line
+        when (style) {
+            GlassIconStyle.OUTLINE -> {
+                strokePaint(p)
+                val inset = s * 0.024f
+                sc.tmp.set(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset)
+                p.color = withAlpha(Color.WHITE, if (isDark) 242 else 250)
+                p.strokeWidth = s * 0.044f
+                IosCornerPath.draw(canvas, sc.tmp, (radius - inset).coerceAtLeast(2f), p)
+                val i2 = s * 0.074f
+                sc.tmp.set(rect.left + i2, rect.top + i2, rect.right - i2, rect.bottom - i2)
+                p.color = withAlpha(blend(brand?.primary ?: accent, Color.WHITE, 0.45f), 220)
+                p.strokeWidth = s * 0.010f
+                IosCornerPath.draw(canvas, sc.tmp, (radius - i2).coerceAtLeast(2f), p)
+            }
+            GlassIconStyle.NEON_GLOW -> {
+                val neon = brand?.primary ?: 0xFF7CE7FF.toInt()
+                val neon2 = brand?.accent ?: accent3
+                strokePaint(p)
+                val i1 = s * 0.020f
+                sc.tmp.set(rect.left + i1, rect.top + i1, rect.right - i1, rect.bottom - i1)
+                p.color = withAlpha(neon, 225)
+                p.strokeWidth = s * 0.036f
+                p.maskFilter = blur(s * 0.040f)
+                IosCornerPath.draw(canvas, sc.tmp, (radius - i1).coerceAtLeast(2f), p)
+                p.maskFilter = null
+                p.color = withAlpha(blend(neon, Color.WHITE, 0.45f), 250)
+                p.strokeWidth = s * 0.017f
+                IosCornerPath.draw(canvas, sc.tmp, (radius - i1).coerceAtLeast(2f), p)
+                val i2 = s * 0.062f
+                sc.tmp.set(rect.left + i2, rect.top + i2, rect.right - i2, rect.bottom - i2)
+                p.color = withAlpha(neon2, 190)
+                p.strokeWidth = s * 0.008f
+                IosCornerPath.draw(canvas, sc.tmp, (radius - i2).coerceAtLeast(2f), p)
+
+                // Accent spotlights.
+                val spot = fillPaint(sc.fill)
+                spot.shader = radial(
+                    1, rect.left + s * 0.20f, rect.top + s * 0.12f, s * 0.55f,
+                    withAlpha(neon, 86), withAlpha(neon, 26), withAlpha(neon, 0)
+                )
+                IosCornerPath.draw(canvas, rect, radius, spot)
+                val s2 = brand?.secondary ?: accent2
+                spot.shader = radial(
+                    1, rect.right - s * 0.14f, rect.bottom - s * 0.10f, s * 0.55f,
+                    withAlpha(s2, 82), withAlpha(s2, 24), withAlpha(s2, 0)
+                )
+                IosCornerPath.draw(canvas, rect, radius, spot)
+                spot.shader = null
+            }
+            GlassIconStyle.TINTED -> {
+                strokePaint(p)
+                val i1 = s * 0.022f
+                sc.tmp.set(rect.left + i1, rect.top + i1, rect.right - i1, rect.bottom - i1)
+                val a = brand?.primary ?: accent
+                val b = brand?.accent ?: accent3
+                p.strokeWidth = s * 0.020f
+                p.shader = linear(
+                    0, rect.left, rect.top, rect.right, rect.bottom,
+                    withAlpha(blend(a, Color.WHITE, 0.25f), 235), withAlpha(b, 215)
+                )
+                IosCornerPath.draw(canvas, sc.tmp, (radius - i1).coerceAtLeast(2f), p)
+                p.shader = null
+            }
+            else -> Unit
         }
     }
+
+    // ------------------------------------------------------------------------------------
+    // Colour helpers
+    // ------------------------------------------------------------------------------------
 
     private fun withAlpha(color: Int, alpha: Int): Int =
         (color and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24)
 
     private fun blend(a: Int, b: Int, t: Float): Int {
         val f = t.coerceIn(0f, 1f)
-        return Color.argb(
-            (Color.alpha(a) + (Color.alpha(b) - Color.alpha(a)) * f).toInt(),
-            (Color.red(a) + (Color.red(b) - Color.red(a)) * f).toInt(),
-            (Color.green(a) + (Color.green(b) - Color.green(a)) * f).toInt(),
-            (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * f).toInt()
+        return Color.rgb(
+            (Color.red(a) + (Color.red(b) - Color.red(a)) * f).roundToInt().coerceIn(0, 255),
+            (Color.green(a) + (Color.green(b) - Color.green(a)) * f).roundToInt().coerceIn(0, 255),
+            (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * f).roundToInt().coerceIn(0, 255)
         )
     }
 }
