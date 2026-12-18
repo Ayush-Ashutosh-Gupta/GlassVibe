@@ -34,7 +34,7 @@ object IosDecorativeWidgets {
         if (showHeader) {
             IosKit.text(
                 canvas, "DECOR", f.left, f.top + f.ch * 0.09f, f.cw * 0.62f,
-                tp(f, f.ch * 0.09f, tokens.glowTint, true, Paint.Align.LEFT, 0.14f, 7f, 14f)
+                tp(f, f.ch * 0.09f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.14f, 7f, 14f)
             )
         }
         if (customization.showBadge && !exemptHeader && badge.isNotEmpty()) {
@@ -198,7 +198,7 @@ object IosDecorativeWidgets {
                     IosKit.text(
                         canvas, "${sysData.calendar.dayOfWeek} • ${sysData.calendar.monthTitle}",
                         ax, bodyTop + bodyH * 0.84f, f.cw,
-                        tp(f, f.unit * 0.092f * tokens.textScale, tokens.glowTint, true, tokens.paintAlign, 0f, 9f, 18f)
+                        tp(f, f.unit * 0.092f * tokens.textScale, tokens.fgSecondary, true, tokens.paintAlign, 0f, 9f, 18f)
                     )
                 }
             }

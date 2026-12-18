@@ -17,6 +17,9 @@ import kotlin.math.sin
 /** Twelve independent iOS-style clock layouts. */
 object IosClockWidgets {
 
+    private val scratchFill = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val scratchStroke = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+
     fun draw(
         canvas: Canvas,
         frame: IosFrame,
@@ -127,22 +130,25 @@ object IosClockWidgets {
         // Dial glass disc
         val base = tokens.cardInnerSurface
         val topTone = WidgetVisualTokens.blendColors(base, Color.WHITE, if (tokens.isDark) 0.18f else 0.5f)
-        val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            shader = RadialGradient(
-                cx - dialR * 0.32f, cy - dialR * 0.38f, dialR * 1.65f,
-                topTone, base, Shader.TileMode.CLAMP
-            )
-        }
+        val discPaint = scratchFill.get()!!
+        discPaint.reset()
+        discPaint.isAntiAlias = true
+        discPaint.style = Paint.Style.FILL
+        discPaint.shader = RadialGradient(
+            cx - dialR * 0.32f, cy - dialR * 0.38f, dialR * 1.65f,
+            topTone, base, Shader.TileMode.CLAMP
+        )
         canvas.drawCircle(cx, cy, dialR, discPaint)
-        val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = (dialR * 0.022f).coerceAtLeast(1f)
-            color = WidgetVisualTokens.withAlpha(
-                if (tokens.isDark) tokens.glowTint else tokens.fgPrimary,
-                if (tokens.isDark) 110 else 60
-            )
-        }
+        discPaint.reset()
+        val rimPaint = scratchStroke.get()!!
+        rimPaint.reset()
+        rimPaint.isAntiAlias = true
+        rimPaint.style = Paint.Style.STROKE
+        rimPaint.strokeWidth = (dialR * 0.022f).coerceAtLeast(1f)
+        rimPaint.color = WidgetVisualTokens.withAlpha(
+            if (tokens.isDark) tokens.glowTint else tokens.fgPrimary,
+            if (tokens.isDark) 110 else 60
+        )
         canvas.drawCircle(cx, cy, dialR * 0.985f, rimPaint)
         IosKit.glowDisc(canvas, cx - dialR * 0.28f, cy - dialR * 0.34f, dialR * 0.62f, Color.WHITE, 0.10f)
 
@@ -189,8 +195,13 @@ object IosClockWidgets {
         hand(r.hourAngle, dialR * 0.46f, dialR * 0.07f, dialR * 0.078f, tokens.fgPrimary)
         hand(r.minuteAngle, dialR * 0.68f, dialR * 0.09f, dialR * 0.050f, tokens.fgPrimary)
         hand(r.secondAngle, dialR * 0.78f, dialR * 0.16f, dialR * 0.022f, tokens.glowTint)
-        canvas.drawCircle(cx, cy, dialR * 0.060f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tokens.fgPrimary })
-        canvas.drawCircle(cx, cy, dialR * 0.030f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tokens.glowTint })
+        val hub = scratchFill.get()!!
+        hub.reset()
+        hub.isAntiAlias = true
+        hub.color = tokens.fgPrimary
+        canvas.drawCircle(cx, cy, dialR * 0.060f, hub)
+        hub.color = tokens.glowTint
+        canvas.drawCircle(cx, cy, dialR * 0.030f, hub)
 
         if (c.showHeader) {
             IosKit.text(
@@ -301,20 +312,20 @@ object IosClockWidgets {
     private fun drawMultiTz(canvas: Canvas, f: IosFrame, c: WidgetCustomization, sys: RealSystemDataState) {
         val tokens = f.tokens
         val r = IosKit.readClock(sys.clock)
-        val heroPaint = tp(f, f.ch * 0.21f, tokens.fgPrimary, true, min = 22f, max = 62f)
+        val heroPaint = tp(f, f.ch * 0.20f, tokens.fgPrimary, true, min = 22f, max = 56f)
         IosKit.text(
-            canvas, r.hhmm, f.left, f.top + heroPaint.textSize * 0.86f, f.cw * 0.58f, heroPaint
+            canvas, r.hhmm, f.left, f.top + heroPaint.textSize * 0.86f, f.cw * 0.60f, heroPaint
         )
         if (c.showHeader) {
             IosKit.text(
-                canvas, "LOCAL", f.right, f.top + f.ch * 0.055f, f.cw * 0.32f,
-                tp(f, f.ch * 0.062f, tokens.glowTint, true, Paint.Align.RIGHT, 0.18f)
+                canvas, "LOCAL", f.right, f.top + f.ch * 0.045f, f.cw * 0.30f,
+                tp(f, f.ch * 0.058f, tokens.fgSecondary, true, Paint.Align.RIGHT, 0.18f)
             )
         }
         if (c.showSubtitle) {
             IosKit.text(
-                canvas, r.dateLabel, f.right, f.top + f.ch * 0.135f, f.cw * 0.36f,
-                tp(f, f.ch * 0.066f, tokens.fgSecondary, false, Paint.Align.RIGHT)
+                canvas, r.dateLabel, f.right, f.top + f.ch * 0.13f, f.cw * 0.40f,
+                tp(f, f.ch * 0.060f, tokens.fgSecondary, false, Paint.Align.RIGHT)
             )
         }
         val divY = f.top + heroPaint.textSize * 0.86f + f.ch * 0.055f
@@ -331,23 +342,23 @@ object IosClockWidgets {
         )
         val rowsTop = divY + f.ch * 0.04f
         val rowH = ((f.bottom - rowsTop) / rows.size).coerceAtLeast(10f)
-        val cityPaint = tp(f, f.ch * 0.066f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.12f)
-        val timePaint = tp(f, f.ch * 0.135f, tokens.fgPrimary, true, Paint.Align.RIGHT)
+        val cityPaint = tp(f, f.ch * 0.056f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.06f)
+        val timePaint = tp(f, f.ch * 0.125f, tokens.fgPrimary, true, Paint.Align.RIGHT, max = 32f)
         val dotR = (f.ch * 0.017f).coerceAtLeast(2f)
+        val dot = scratchFill.get()!!
+        val cityColW = (f.cw * 0.565f - dotR * 2.8f).coerceAtLeast(10f)
         rows.forEachIndexed { i, (city, time) ->
             val centerY = rowsTop + rowH * i + rowH * 0.5f
-            canvas.drawCircle(
-                f.left + dotR, centerY, dotR,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = WidgetVisualTokens.withAlpha(tokens.glowTint, if (i == 0) 255 else 140)
-                }
-            )
+            dot.reset()
+            dot.isAntiAlias = true
+            dot.color = WidgetVisualTokens.withAlpha(tokens.glowTint, if (i == 0) 255 else 140)
+            canvas.drawCircle(f.left + dotR, centerY, dotR, dot)
             IosKit.text(
                 canvas, city.uppercase(), f.left + dotR * 2.8f,
-                centerY + cityPaint.textSize * 0.34f, f.cw * 0.52f, cityPaint
+                centerY + cityPaint.textSize * 0.34f, cityColW, cityPaint
             )
             IosKit.text(
-                canvas, time, f.right, centerY + timePaint.textSize * 0.34f, f.cw * 0.36f, timePaint
+                canvas, time, f.right, centerY + timePaint.textSize * 0.34f, f.cw * 0.42f, timePaint
             )
             if (i < rows.lastIndex) {
                 val y = rowsTop + rowH * (i + 1)
@@ -382,21 +393,24 @@ object IosClockWidgets {
         IosKit.text(canvas, parts.getOrElse(1) { "00" }, rightCard.centerX(), baseline, cardW * 0.86f, numPaint)
 
         val dotR = (cardH * 0.048f).coerceAtLeast(2f)
-        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tokens.glowTint }
+        val dotPaint = scratchFill.get()!!
+        dotPaint.reset()
+        dotPaint.isAntiAlias = true
+        dotPaint.color = tokens.glowTint
         canvas.drawCircle(f.cx, leftCard.centerY() - dotR * 1.7f, dotR, dotPaint)
         canvas.drawCircle(f.cx, leftCard.centerY() + dotR * 1.7f, dotR, dotPaint)
 
         val footBaseline = f.bottom - f.ch * 0.03f
         if (c.showSubtitle) {
             IosKit.text(
-                canvas, r.dateLabel, f.left, footBaseline, f.cw * 0.62f,
-                tp(f, f.ch * 0.105f, tokens.fgSecondary, false)
+                canvas, r.dateLabel, f.left, footBaseline, f.cw * 0.54f,
+                tp(f, f.ch * 0.10f, tokens.fgSecondary, false, max = 20f)
             )
         }
         IosKit.text(
             canvas, "${r.amPm}  ${r.second.toString().padStart(2, '0')}s",
-            f.right, footBaseline, f.cw * 0.34f,
-            tp(f, f.ch * 0.10f, tokens.glowTint, true, Paint.Align.RIGHT, 0.06f)
+            f.right, footBaseline, f.cw * 0.42f,
+            tp(f, f.ch * 0.095f, tokens.glowTint, true, Paint.Align.RIGHT, 0.02f, max = 22f)
         )
     }
 
@@ -407,13 +421,13 @@ object IosClockWidgets {
         if (c.showHeader) {
             IosKit.text(
                 canvas, r.dayLabel.uppercase(), f.left, f.top + f.ch * 0.09f, f.cw * 0.55f,
-                tp(f, f.ch * 0.085f, tokens.glowTint, true, Paint.Align.LEFT, 0.18f)
+                tp(f, f.ch * 0.085f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.18f)
             )
         }
-        val timeW = f.cw * 0.68f
+        val timeW = f.cw * 0.66f
         IosKit.glowDisc(canvas, f.left + timeW * 0.5f, f.cy, f.ch * 0.62f, tokens.glowTint, 0.30f)
         val warm = WidgetVisualTokens.blendColors(tokens.fgPrimary, tokens.glowTint, 0.22f)
-        val timePaint = tp(f, f.ch * 0.52f, warm, true, min = 20f, max = 82f).apply {
+        val timePaint = tp(f, f.ch * 0.52f, warm, true, min = 20f, max = 74f).apply {
             setShadowLayer((textSize * 0.12f).coerceAtLeast(2f), 0f, 0f, tokens.glowTint)
         }
         IosKit.text(canvas, r.hhmm, f.left, f.cy + timePaint.textSize * 0.32f, timeW, timePaint)
@@ -421,17 +435,19 @@ object IosClockWidgets {
         val lineY = f.cy + timePaint.textSize * 0.32f + f.ch * 0.10f
         IosKit.line(canvas, f.left, lineY, f.left + timeW * 0.72f, lineY, tokens.glowTint, (f.ch * 0.016f).coerceAtLeast(1.5f))
 
-        val secPaint = tp(f, f.ch * 0.26f, tokens.glowTint, true, Paint.Align.RIGHT, min = 16f, max = 50f)
+        val secPaint = tp(f, f.ch * 0.26f, tokens.fgPrimary, true, Paint.Align.RIGHT, min = 16f, max = 50f).apply {
+            setShadowLayer((textSize * 0.12f).coerceAtLeast(2f), 0f, 0f, tokens.glowTint)
+        }
         IosKit.text(
-            canvas, r.second.toString().padStart(2, '0'), f.right, f.top + f.ch * 0.36f, f.cw * 0.30f, secPaint
+            canvas, r.second.toString().padStart(2, '0'), f.right, f.top + f.ch * 0.36f, f.cw * 0.34f, secPaint
         )
         IosKit.text(
-            canvas, "SEC", f.right, f.top + f.ch * 0.50f, f.cw * 0.30f,
-            tp(f, f.ch * 0.075f, tokens.fgMuted, true, Paint.Align.RIGHT, 0.18f)
+            canvas, "SEC", f.right, f.top + f.ch * 0.50f, f.cw * 0.34f,
+            tp(f, f.ch * 0.072f, tokens.fgSecondary, true, Paint.Align.RIGHT, 0.18f)
         )
         if (c.showSubtitle) {
             IosKit.text(
-                canvas, r.dateLabel, f.right, f.bottom - f.ch * 0.02f, f.cw * 0.52f,
+                canvas, r.dateLabel, f.right, f.bottom - f.ch * 0.02f, f.cw * 0.56f,
                 tp(f, f.ch * 0.085f, tokens.fgSecondary, false, Paint.Align.RIGHT)
             )
         }
@@ -441,9 +457,9 @@ object IosClockWidgets {
     private fun drawDateTime(canvas: Canvas, f: IosFrame, c: WidgetCustomization, sys: RealSystemDataState) {
         val tokens = f.tokens
         val r = IosKit.readClock(sys.clock)
-        val timePaint = tp(f, f.ch * 0.82f, tokens.fgPrimary, true, min = 16f, max = 72f)
+        val timePaint = tp(f, f.ch * 0.72f, tokens.fgPrimary, true, min = 16f, max = 64f)
         IosKit.text(
-            canvas, r.hhmm, f.left, f.cy + timePaint.textSize * 0.34f, f.cw * 0.40f, timePaint
+            canvas, r.hhmm, f.left, f.cy + timePaint.textSize * 0.24f, f.cw * 0.40f, timePaint
         )
 
         val divX = f.left + f.cw * 0.44f
@@ -520,18 +536,19 @@ object IosClockWidgets {
         val tokens = f.tokens
         val r = IosKit.readClock(sys.clock)
         val model = IosKit.monthModel(sys.calendar)
-        val leftW = f.cw * 0.32f
-        val bigPaint = tp(f, f.ch * 0.72f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.04f, min = 28f, max = 124f)
+        val leftW = f.cw * 0.28f
+        val bigSize = min(f.ch * 0.68f, leftW / 1.15f)
+        val bigPaint = tp(f, bigSize, tokens.fgPrimary, true, Paint.Align.LEFT, -0.04f, min = 24f, max = 120f)
         IosKit.text(
             canvas, model.today.toString().padStart(2, '0'), f.left, f.top + bigPaint.textSize * 0.78f, leftW, bigPaint
         )
 
-        val divX = f.left + leftW + f.cw * 0.025f
+        val divX = f.left + leftW + f.cw * 0.05f
         IosKit.line(
             canvas, divX, f.top + f.ch * 0.04f, divX, f.bottom - f.ch * 0.04f,
             WidgetVisualTokens.withAlpha(tokens.fgMuted, 60), 1.2f
         )
-        val x0 = divX + f.cw * 0.045f
+        val x0 = divX + f.cw * 0.05f
         val colW = (f.right - x0).coerceAtLeast(10f)
         val monthLine = "${model.monthTitle} ${model.year}".uppercase()
         IosKit.text(

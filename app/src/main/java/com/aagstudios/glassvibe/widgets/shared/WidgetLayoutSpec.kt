@@ -168,10 +168,10 @@ data class WidgetVisualTokens(
             } else null
             val fgPrimary = paletteRoles?.textPrimary?.toArgbInt()
                 ?: if (isDark) Color.rgb(244, 239, 252) else Color.rgb(34, 23, 52)
-            val fgSecondary = paletteRoles?.textPrimary?.copy(alpha = 0.84f)?.toArgbInt()
-                ?: if (isDark) Color.argb(215, 228, 220, 242) else Color.argb(215, 56, 44, 78)
-            val fgMuted = paletteRoles?.textSecondary?.copy(alpha = 0.65f)?.toArgbInt()
-                ?: if (isDark) Color.argb(165, 190, 178, 210) else Color.argb(165, 100, 86, 126)
+            val fgSecondary = paletteRoles?.textPrimary?.copy(alpha = 0.90f)?.toArgbInt()
+                ?: if (isDark) Color.argb(230, 232, 226, 246) else Color.argb(225, 52, 40, 74)
+            val fgMuted = paletteRoles?.textSecondary?.copy(alpha = 0.80f)?.toArgbInt()
+                ?: if (isDark) Color.argb(204, 204, 194, 222) else Color.argb(200, 92, 78, 118)
             val accentInt = paletteRoles?.accent?.toArgbInt() ?: primary
             val pillSurface = paletteRoles?.let {
                 blendColors(accentInt, it.surfaceVariant.toArgbInt(), if (isDark) 0.78f else 0.82f)

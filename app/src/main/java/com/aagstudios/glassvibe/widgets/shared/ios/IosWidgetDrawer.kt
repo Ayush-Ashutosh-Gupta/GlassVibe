@@ -28,6 +28,7 @@ object IosWidgetDrawer {
         mode: SharedRenderMode
     ) {
         if (width <= 0 || height <= 0) return
+        IosKit.beginPaintScope()
         val tokens = WidgetVisualTokens.resolve(context, customization)
         val id = widget.id
         val density = context.resources.displayMetrics.density

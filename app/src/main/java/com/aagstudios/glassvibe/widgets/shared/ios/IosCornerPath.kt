@@ -19,6 +19,10 @@ object IosCornerPath {
     private const val EXPONENT_N = 5.0
     private const val SAMPLES_PER_CORNER = 8
     private val pathPool = ThreadLocal.withInitial { Path() }
+    private val pointsX = ThreadLocal.withInitial { FloatArray((SAMPLES_PER_CORNER + 1) * 4) }
+    private val pointsY = ThreadLocal.withInitial { FloatArray((SAMPLES_PER_CORNER + 1) * 4) }
+    private val CORNER_START_DEG = floatArrayOf(-90f, 0f, 90f, 180f)
+    private val CORNER_END_DEG = floatArrayOf(0f, 90f, 180f, 270f)
 
     fun build(rect: RectF, radius: Float): Path {
         val path = Path()
@@ -35,27 +39,29 @@ object IosCornerPath {
             path.addRect(rect, Path.Direction.CW)
             return
         }
-        val perCorner = SAMPLES_PER_CORNER + 1
-        val total = perCorner * 4
-        val ptsX = FloatArray(total)
-        val ptsY = FloatArray(total)
-        val centersX = floatArrayOf(rect.right - r, rect.right - r, rect.left + r, rect.left + r)
-        val centersY = floatArrayOf(rect.top + r, rect.bottom - r, rect.bottom - r, rect.top + r)
-        val startDeg = floatArrayOf(-90f, 0f, 90f, 180f)
-        val endDeg = floatArrayOf(0f, 90f, 180f, 270f)
+        val ptsX = pointsX.get()!!
+        val ptsY = pointsY.get()!!
         val z = 2.0 / EXPONENT_N
         var idx = 0
         for (c in 0 until 4) {
-            val from = startDeg[c]
-            val span = endDeg[c] - from
+            val from = CORNER_START_DEG[c]
+            val span = CORNER_END_DEG[c] - from
+            val cx = when (c) {
+                0, 1 -> rect.right - r
+                else -> rect.left + r
+            }
+            val cy = when (c) {
+                0, 3 -> rect.top + r
+                else -> rect.bottom - r
+            }
             for (i in 0..SAMPLES_PER_CORNER) {
                 val rad = Math.toRadians((from + span * (i.toFloat() / SAMPLES_PER_CORNER)).toDouble())
                 val cs = cos(rad)
                 val sn = sin(rad)
                 val sx = sign(cs) * abs(cs).pow(z)
                 val sy = sign(sn) * abs(sn).pow(z)
-                ptsX[idx] = (centersX[c] + sx * r).toFloat()
-                ptsY[idx] = (centersY[c] + sy * r).toFloat()
+                ptsX[idx] = (cx + sx * r).toFloat()
+                ptsY[idx] = (cy + sy * r).toFloat()
                 idx++
             }
         }
