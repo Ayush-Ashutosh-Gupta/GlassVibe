@@ -25,7 +25,9 @@ object IosWidgetDrawer {
         widget: WidgetItem,
         customization: WidgetCustomization,
         sysData: RealSystemDataState,
-        mode: SharedRenderMode
+        mode: SharedRenderMode,
+        wavePhase: Float? = null,
+        tiltDeg: Float = 0f
     ) {
         if (width <= 0 || height <= 0) return
         IosKit.beginPaintScope()
@@ -54,8 +56,12 @@ object IosWidgetDrawer {
             IosWidgetRouting.isFinance(id) -> IosFinanceWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isHealth(id) -> IosHealthWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isUtility(id) -> IosUtilityWidgets.draw(canvas, frame, id, customization, sysData)
-            IosWidgetRouting.isLiquid(id) -> IosLiquidWidgets.draw(canvas, frame, id, customization, sysData)
-            IosWidgetRouting.isLifestyle(id) -> IosLifestyleWidgets.draw(canvas, frame, id, customization, sysData)
+            IosWidgetRouting.isLiquid(id) -> IosLiquidWidgets.draw(
+                canvas, frame, id, customization, sysData, wavePhase, tiltDeg
+            )
+            IosWidgetRouting.isLifestyle(id) -> IosLifestyleWidgets.draw(
+                canvas, frame, id, customization, sysData, wavePhase, tiltDeg, appWidgetId
+            )
             IosWidgetRouting.isDecorative(id) -> IosDecorativeWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isGame(id) -> IosGameWidgets.draw(
                 canvas,
@@ -81,8 +87,46 @@ object IosWidgetDrawer {
                 canvas, width.toFloat(), height.toFloat(), tokens,
                 colorOverride = WidgetVisualTokens.withAlpha(0xFFFFFFFF.toInt(), 225)
             )
+        } else if (id == "life_dynamic_bar") {
+            val creditColor = if (tokens.isDark) {
+                WidgetVisualTokens.withAlpha(0xFFFFFFFF.toInt(), 205)
+            } else {
+                WidgetVisualTokens.withAlpha(0xFF15122E.toInt(), 190)
+            }
+            IosKit.drawCredit(canvas, width.toFloat(), height.toFloat(), tokens, colorOverride = creditColor)
         } else {
             IosKit.drawCredit(canvas, width.toFloat(), height.toFloat(), tokens)
+        }
+    }
+
+    /** Per-frame liquid/lifestyle dynamics pass, drawn after the liquid wave and before the overlay. */
+    fun drawDynamics(
+        context: Context,
+        canvas: Canvas,
+        width: Int,
+        height: Int,
+        appWidgetId: Int,
+        widget: WidgetItem,
+        customization: WidgetCustomization,
+        sysData: RealSystemDataState,
+        wavePhase: Float,
+        tiltDeg: Float
+    ) {
+        if (width <= 0 || height <= 0) return
+        val id = widget.id
+        val isLiquid = IosWidgetRouting.isLiquid(id)
+        val isLifestyle = IosWidgetRouting.isLifestyle(id)
+        if (!isLiquid && !isLifestyle) return
+        if (id == "life_dynamic_bar") return
+        IosKit.beginPaintScope()
+        val tokens = WidgetVisualTokens.resolve(context, customization)
+        val density = context.resources.displayMetrics.density
+        val overlayInset = if (hasOverlayControls(id)) 32f * density else 0f
+        val frame = IosKit.frame(width.toFloat(), height.toFloat(), tokens, overlayInset)
+        if (isLiquid) {
+            IosLiquidWidgets.drawDynamics(canvas, frame, id, customization, sysData, wavePhase, tiltDeg)
+        } else {
+            IosLifestyleWidgets.drawDynamics(canvas, frame, id, customization, sysData, wavePhase, tiltDeg)
         }
     }
 

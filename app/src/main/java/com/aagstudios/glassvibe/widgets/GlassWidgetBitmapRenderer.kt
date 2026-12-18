@@ -59,6 +59,8 @@ object GlassWidgetBitmapRenderer {
 
     private val smoothedLevelMap = ConcurrentHashMap<Int, Float>()
 
+    private val clipPathScratch = ThreadLocal.withInitial { Path() }
+
     fun clearWidgetState(appWidgetId: Int) {
         smoothedLevelMap.remove(appWidgetId)
     }
@@ -166,7 +168,8 @@ object GlassWidgetBitmapRenderer {
         val configHash = customization.hashCode()
         val cacheKey = "liq_${appWidgetId}_${widget.id}_${configHash}_${themeCacheStamp()}_${levelPct}_${targetW}x${targetH}"
 
-        if (!bypassCache && wavePhase == null) {
+        val cacheable = wavePhase == null && transientTiltDeg == 0f
+        if (!bypassCache && cacheable) {
             WidgetBitmapCache.get(cacheKey)?.let { return it }
         }
 
@@ -184,11 +187,16 @@ object GlassWidgetBitmapRenderer {
 
         val cardRect = SharedWidgetShellRenderer.computeCardRect(targetW.toFloat(), targetH.toFloat(), true)
         val cornerRadius = SharedWidgetShellRenderer.computeCornerRadius(targetW.toFloat(), targetH.toFloat(), customization)
-        val clipPath = IosCornerPath.build(cardRect, cornerRadius)
+        val clipPath = clipPathScratch.get()!!
+        IosCornerPath.addTo(clipPath, cardRect, cornerRadius)
 
         val tokens = WidgetVisualTokens.resolve(context, customization)
         val effPhase = wavePhase ?: 0.65f
-        val effTilt = customization.manualTiltAngleDeg + transientTiltDeg
+        val effTilt = if (customization.useSensorPhysics) {
+            transientTiltDeg
+        } else {
+            customization.manualTiltAngleDeg + transientTiltDeg
+        }
 
         canvas.save()
         canvas.clipPath(clipPath)
@@ -206,7 +214,7 @@ object GlassWidgetBitmapRenderer {
         )
         canvas.restore()
 
-        if (!bypassCache && wavePhase == null) {
+        if (cacheable) {
             WidgetBitmapCache.put(cacheKey, bitmap)
         }
         return bitmap
@@ -291,21 +299,28 @@ object GlassWidgetBitmapRenderer {
         } else null
         val photoSig = if (photoFile != null && photoFile.exists()) photoFile.lastModified() else 0L
         val isLiquidWidget = widget.isLiquid || widget.category == WidgetCategory.LIQUID
+        val isDynamicBar = widget.id == "life_dynamic_bar"
+        val hasLiquidBody = isLiquidWidget && !isDynamicBar
         val sig = buildDataSignature(
             widget = widget,
             sys = sysData,
             dataVersion = UserPreferencesRepository.dataVersion.value,
             skipOverlayText = mode != SharedRenderMode.REMOTE_FULL_CANVAS
         )
-        val liquidKey = if (isLiquidWidget) {
+        val liquidKey = if (hasLiquidBody) {
             (resolveLiquidLevel(widget, customization, sysData) * 100f).roundToInt().toString()
         } else ""
         val configHash = customization.hashCode()
         val themeStamp = themeCacheStamp()
+        val effTilt = if (customization.useSensorPhysics) {
+            transientTiltDeg
+        } else {
+            customization.manualTiltAngleDeg + transientTiltDeg
+        }
 
-        if (wavePhase == null) {
+        if (wavePhase == null && !isDynamicBar) {
             val cacheKey = "cmp_${appWidgetId}_${widget.id}_${configHash}_${themeStamp}_" +
-                "${mode.name}_${sig}_${photoSig}_${liquidKey}_${targetW}x${targetH}"
+                "${mode.name}_${sig}_${photoSig}_${liquidKey}_${effTilt.roundToInt()}_${targetW}x${targetH}"
 
             if (!bypassCache) {
                 WidgetBitmapCache.get(cacheKey)?.let { return it }
@@ -314,7 +329,7 @@ object GlassWidgetBitmapRenderer {
             val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             drawCompositeUnderlay(canvas, targetW, targetH, customization, photoFile)
-            if (isLiquidWidget) {
+            if (hasLiquidBody) {
                 drawCompositeLiquid(
                     context = context,
                     canvas = canvas,
@@ -340,10 +355,51 @@ object GlassWidgetBitmapRenderer {
                 sysData = sysData,
                 mode = mode
             )
+            drawCompositeDynamics(
+                context = context,
+                canvas = canvas,
+                appWidgetId = appWidgetId,
+                targetW = targetW,
+                targetH = targetH,
+                widget = widget,
+                customization = customization,
+                sysData = sysData,
+                wavePhase = wavePhase,
+                tiltDeg = effTilt
+            )
 
             if (!bypassCache) {
                 WidgetBitmapCache.put(cacheKey, bitmap)
             }
+            return bitmap
+        }
+
+        // Dynamic Island capsule: drawn fresh per frame so the pill, live state and pulse stay smooth.
+        if (isDynamicBar) {
+            val underlayKey = "uc_${appWidgetId}_${widget.id}_${configHash}_${themeStamp}_" +
+                "${photoSig}_${targetW}x${targetH}"
+            val underlay = WidgetBitmapCache.get(underlayKey) ?: Bitmap.createBitmap(
+                targetW, targetH, Bitmap.Config.ARGB_8888
+            ).also { bmp ->
+                drawCompositeUnderlay(Canvas(bmp), targetW, targetH, customization, photoFile)
+                WidgetBitmapCache.put(underlayKey, bmp)
+            }
+            val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.drawBitmap(underlay, 0f, 0f, null)
+            drawCompositeOverlay(
+                context = context,
+                canvas = canvas,
+                appWidgetId = appWidgetId,
+                targetW = targetW,
+                targetH = targetH,
+                widget = widget,
+                customization = customization,
+                sysData = sysData,
+                mode = mode,
+                wavePhase = wavePhase ?: 0.65f,
+                tiltDeg = effTilt
+            )
             return bitmap
         }
 
@@ -385,7 +441,7 @@ object GlassWidgetBitmapRenderer {
         val bitmap = Bitmap.createBitmap(frameW, frameH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawBitmap(underlay, 0f, 0f, null)
-        if (isLiquidWidget) {
+        if (hasLiquidBody) {
             drawCompositeLiquid(
                 context = context,
                 canvas = canvas,
@@ -401,7 +457,46 @@ object GlassWidgetBitmapRenderer {
             )
         }
         canvas.drawBitmap(overlay, 0f, 0f, null)
+        drawCompositeDynamics(
+            context = context,
+            canvas = canvas,
+            appWidgetId = appWidgetId,
+            targetW = frameW,
+            targetH = frameH,
+            widget = widget,
+            customization = customization,
+            sysData = sysData,
+            wavePhase = wavePhase,
+            tiltDeg = effTilt
+        )
         return bitmap
+    }
+
+    private fun drawCompositeDynamics(
+        context: Context,
+        canvas: Canvas,
+        appWidgetId: Int,
+        targetW: Int,
+        targetH: Int,
+        widget: WidgetItem,
+        customization: WidgetCustomization,
+        sysData: RealSystemDataState,
+        wavePhase: Float?,
+        tiltDeg: Float
+    ) {
+        if (widget.id == "life_dynamic_bar") return
+        SharedWidgetContentRenderer.drawDynamics(
+            context = context,
+            canvas = canvas,
+            width = targetW,
+            height = targetH,
+            appWidgetId = appWidgetId,
+            widget = widget,
+            customization = customization,
+            sysData = sysData,
+            wavePhase = wavePhase ?: 0.65f,
+            tiltDeg = tiltDeg
+        )
     }
 
     private fun drawCompositeUnderlay(
@@ -449,7 +544,7 @@ object GlassWidgetBitmapRenderer {
         val tokens = WidgetVisualTokens.resolve(context, customization)
         val cardRect = SharedWidgetShellRenderer.computeCardRect(targetW.toFloat(), targetH.toFloat(), true)
         val cornerRadius = SharedWidgetShellRenderer.computeCornerRadius(targetW.toFloat(), targetH.toFloat(), customization)
-        val clipPath = ThreadLocal.withInitial { Path() }.get()!!
+        val clipPath = clipPathScratch.get()!!
         IosCornerPath.addTo(clipPath, cardRect, cornerRadius)
         val effPhase = wavePhase ?: 0.65f
         val effTilt = if (customization.useSensorPhysics) {
@@ -483,7 +578,9 @@ object GlassWidgetBitmapRenderer {
         widget: WidgetItem,
         customization: WidgetCustomization,
         sysData: RealSystemDataState,
-        mode: SharedRenderMode
+        mode: SharedRenderMode,
+        wavePhase: Float? = null,
+        tiltDeg: Float = 0f
     ) {
         SharedWidgetContentRenderer.drawContent(
             context = context,
@@ -494,7 +591,9 @@ object GlassWidgetBitmapRenderer {
             widget = widget,
             customization = customization,
             sysData = sysData,
-            mode = mode
+            mode = mode,
+            wavePhase = wavePhase,
+            tiltDeg = tiltDeg
         )
         SharedWidgetShellRenderer.drawForegroundOverlay(
             canvas = canvas,
@@ -543,6 +642,7 @@ object GlassWidgetBitmapRenderer {
         widthDp: Int,
         heightDp: Int,
         wavePhase: Float? = null,
+        transientTiltDeg: Float = 0f,
         skipOverlayText: Boolean = false,
         bypassCache: Boolean = false,
         scaleMultiplier: Float = 1.0f
@@ -558,8 +658,9 @@ object GlassWidgetBitmapRenderer {
         val dataSignature = buildDataSignature(widget, sysData, dataVersion, skipOverlayText)
         val configHash = customization.hashCode()
         val cacheKey = "w_${appWidgetId}_${widget.id}_${configHash}_${themeCacheStamp()}_${targetW}x${targetH}_${dataSignature}"
+        val cacheable = wavePhase == null && transientTiltDeg == 0f
 
-        if (!bypassCache && wavePhase == null) {
+        if (!bypassCache && cacheable) {
             WidgetBitmapCache.get(cacheKey)?.let { return it }
         }
 
@@ -572,10 +673,11 @@ object GlassWidgetBitmapRenderer {
             height = targetH,
             sysData = sysData,
             wavePhase = wavePhase,
+            transientTiltDeg = transientTiltDeg,
             skipOverlayText = skipOverlayText
         )
 
-        if (wavePhase == null) {
+        if (cacheable) {
             WidgetBitmapCache.put(cacheKey, bitmap)
         }
         return bitmap
@@ -585,7 +687,8 @@ object GlassWidgetBitmapRenderer {
         context: Context,
         widget: WidgetItem,
         customization: WidgetCustomization,
-        wavePhase: Float? = null
+        wavePhase: Float? = null,
+        transientTiltDeg: Float = 0f
     ): Bitmap {
         return renderInstance(
             context = context,
@@ -595,6 +698,7 @@ object GlassWidgetBitmapRenderer {
             widthDp = (widget.sizeType.targetCols * 76),
             heightDp = (widget.sizeType.targetRows * 76),
             wavePhase = wavePhase,
+            transientTiltDeg = transientTiltDeg,
             skipOverlayText = false,
             bypassCache = true
         )
@@ -681,8 +785,8 @@ object GlassWidgetBitmapRenderer {
                 append('_').append(dataVersion).append(skip)
             }
             WidgetCategory.MUSIC -> "${sys.media.isMusicActive}_${sys.media.volumePercent}_${sys.media.outputDeviceName}"
-            WidgetCategory.LIQUID -> "${sys.battery.levelPercent}_${sys.productivity.waterMl}_${sys.screenTime.totalMinutesToday}_${sys.productivity.pomodoroSecondsLeft / 60}_$dataVersion"
-            WidgetCategory.LIFESTYLE -> "${sys.clock.localTime}_${sys.battery.levelPercent}_${sys.weather.tempCelsius.roundToInt()}_${sys.productivity.stepsToday}_${sys.productivity.stepCountToday}_${sys.productivity.hasActivityPermission}_${sys.productivity.stepsGoal}_${sys.productivity.waterMl}_${sys.productivity.waterGoalMl}_${sys.productivity.dailyGoalsCompleted}_${sys.productivity.dailyGoalsTotal}_${sys.crypto.btcUsd.toInt()}_${sys.media.isMusicActive}_$dataVersion"
+            WidgetCategory.LIQUID -> "${sys.battery.levelPercent}_${sys.productivity.waterMl}_${sys.screenTime.totalMinutesToday}_${sys.productivity.pomodoroSecondsLeft / 60}_${sys.media.title}_${sys.media.isPlaying}_${sys.timer.remainingSeconds}_${sys.timer.isRunning}_${sys.timer.isFinished}_${sys.stopwatch.accumulatedMs}_${sys.stopwatch.isRunning}_${sys.productivity.pomodoroRunning}_$dataVersion"
+            WidgetCategory.LIFESTYLE -> "${sys.clock.localTime}_${sys.battery.levelPercent}_${sys.weather.tempCelsius.roundToInt()}_${sys.productivity.stepsToday}_${sys.productivity.stepCountToday}_${sys.productivity.hasActivityPermission}_${sys.productivity.stepsGoal}_${sys.productivity.waterMl}_${sys.productivity.waterGoalMl}_${sys.productivity.dailyGoalsCompleted}_${sys.productivity.dailyGoalsTotal}_${sys.crypto.btcUsd.toInt()}_${sys.media.isMusicActive}_${sys.media.title}_${sys.media.isPlaying}_${sys.timer.remainingSeconds}_${sys.timer.isRunning}_${sys.timer.isFinished}_${sys.stopwatch.accumulatedMs}_${sys.stopwatch.isRunning}_${sys.productivity.pomodoroSecondsLeft}_${sys.productivity.pomodoroRunning}_$dataVersion"
             WidgetCategory.DECORATIVE -> "${sys.clock.localTime}_${sys.clock.localDate}_${sys.calendar.dayOfMonth}_$dataVersion"
             WidgetCategory.GAMES -> "${widget.gameId}_${dataVersion}_${GameProgressRepository.progressVersion.value}_${WidgetMiniGameStore.storeVersion}_${IosGameStore.storeVersion()}_${sys.clock.localDate}"
         }
@@ -697,6 +801,7 @@ object GlassWidgetBitmapRenderer {
         height: Int,
         sysData: RealSystemDataState,
         wavePhase: Float?,
+        transientTiltDeg: Float,
         skipOverlayText: Boolean
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -715,7 +820,13 @@ object GlassWidgetBitmapRenderer {
             includeOuterShadowMargin = true
         )
 
-        if (widget.isLiquid || widget.category == WidgetCategory.LIQUID) {
+        val effTilt = if (customization.useSensorPhysics) {
+            transientTiltDeg
+        } else {
+            customization.manualTiltAngleDeg + transientTiltDeg
+        }
+        val isDynamicBar = widget.id == "life_dynamic_bar"
+        if ((widget.isLiquid || widget.category == WidgetCategory.LIQUID) && !isDynamicBar) {
             val rawLevel = resolveLiquidLevel(widget, customization, sysData)
             val prev = smoothedLevelMap[appWidgetId] ?: rawLevel
             val smoothedLevel = prev + (rawLevel - prev) * 0.55f
@@ -724,7 +835,8 @@ object GlassWidgetBitmapRenderer {
             val tokens = WidgetVisualTokens.resolve(context, customization)
             val cardRect = SharedWidgetShellRenderer.computeCardRect(width.toFloat(), height.toFloat(), true)
             val cornerRadius = SharedWidgetShellRenderer.computeCornerRadius(width.toFloat(), height.toFloat(), customization)
-            val clipPath = IosCornerPath.build(cardRect, cornerRadius)
+            val clipPath = clipPathScratch.get()!!
+            IosCornerPath.addTo(clipPath, cardRect, cornerRadius)
             val effPhase = wavePhase ?: ((System.currentTimeMillis() % 60_000L) / 1000f * 2.1f)
             canvas.save()
             canvas.clipPath(clipPath)
@@ -736,7 +848,7 @@ object GlassWidgetBitmapRenderer {
                 primaryLiquid = tokens.liquidPrimary,
                 secondaryLiquid = tokens.liquidSecondary,
                 wavePhase = effPhase,
-                tiltDeg = customization.manualTiltAngleDeg,
+                tiltDeg = effTilt,
                 viscosity = customization.viscosity
             )
             canvas.restore()
@@ -752,8 +864,24 @@ object GlassWidgetBitmapRenderer {
                 widget = widget,
                 customization = customization,
                 sysData = sysData,
-                mode = SharedRenderMode.REMOTE_FULL_CANVAS
+                mode = SharedRenderMode.REMOTE_FULL_CANVAS,
+                wavePhase = if (isDynamicBar) (wavePhase ?: 0.65f) else null,
+                tiltDeg = effTilt
             )
+            if (!isDynamicBar) {
+                SharedWidgetContentRenderer.drawDynamics(
+                    context = context,
+                    canvas = canvas,
+                    width = width,
+                    height = height,
+                    appWidgetId = appWidgetId,
+                    widget = widget,
+                    customization = customization,
+                    sysData = sysData,
+                    wavePhase = wavePhase ?: 0.65f,
+                    tiltDeg = effTilt
+                )
+            }
         }
 
         SharedWidgetShellRenderer.drawForegroundOverlay(

@@ -109,10 +109,19 @@ fun WidgetRenderer(
             )
         }
 
-        // 3. Shared Content + Specular Glass Sheen & Rim Overlay
+        // 2b. Shared content; phase/tilt dependent readouts draw above the overlay wash.
+        val isDynamicBar = widget.id == "life_dynamic_bar"
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width.roundToInt().coerceAtLeast(1)
             val h = size.height.roundToInt().coerceAtLeast(1)
+            val holder = stateHolder
+            val phase = if (holder != null) {
+                holder.frameTick
+                holder.frame.ambientPhaseRad
+            } else {
+                0.65f
+            }
+            val tilt = if (holder != null) holder.frame.tiltAngleDeg else physicsState.tiltAngleDeg
             drawIntoCanvas { canvas ->
                 val nc = canvas.nativeCanvas
                 SharedWidgetContentRenderer.drawContent(
@@ -124,7 +133,9 @@ fun WidgetRenderer(
                     widget = widget,
                     customization = customization,
                     sysData = realSystemData,
-                    mode = SharedRenderMode.PREVIEW_FULL
+                    mode = SharedRenderMode.PREVIEW_FULL,
+                    wavePhase = if (isDynamicBar) phase else null,
+                    tiltDeg = tilt
                 )
                 SharedWidgetShellRenderer.drawForegroundOverlay(
                     canvas = nc,
@@ -133,6 +144,35 @@ fun WidgetRenderer(
                     customization = customization,
                     includeOuterShadowMargin = true
                 )
+            }
+        }
+        // 2c. Phase/tilt dependent readouts (liquid level labels, hourglass time, island state).
+        if ((widget.isLiquid || widget.category == WidgetCategory.LIQUID) && !isDynamicBar) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width.roundToInt().coerceAtLeast(1)
+                val h = size.height.roundToInt().coerceAtLeast(1)
+                val holder = stateHolder
+                val phase = if (holder != null) {
+                    holder.frameTick
+                    holder.frame.ambientPhaseRad
+                } else {
+                    0.65f
+                }
+                val tilt = if (holder != null) holder.frame.tiltAngleDeg else physicsState.tiltAngleDeg
+                drawIntoCanvas { canvas ->
+                    SharedWidgetContentRenderer.drawDynamics(
+                        context = context,
+                        canvas = canvas.nativeCanvas,
+                        width = w,
+                        height = h,
+                        appWidgetId = appWidgetId,
+                        widget = widget,
+                        customization = customization,
+                        sysData = realSystemData,
+                        wavePhase = phase,
+                        tiltDeg = tilt
+                    )
+                }
             }
         }
     }

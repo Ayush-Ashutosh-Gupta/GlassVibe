@@ -25,7 +25,9 @@ object SharedWidgetContentRenderer {
         widget: WidgetItem,
         customization: WidgetCustomization,
         sysData: RealSystemDataState,
-        mode: SharedRenderMode = SharedRenderMode.PREVIEW_FULL
+        mode: SharedRenderMode = SharedRenderMode.PREVIEW_FULL,
+        wavePhase: Float? = null,
+        tiltDeg: Float = 0f
     ) {
         if (width <= 8 || height <= 8) return
         val w = width.toFloat()
@@ -36,7 +38,10 @@ object SharedWidgetContentRenderer {
         val tier = WidgetLayoutSpec.resolveTier(widget, w, h)
 
         if (IosWidgetRouting.isKitWidget(widget.id)) {
-            IosWidgetDrawer.draw(context, canvas, width, height, appWidgetId, widget, customization, sysData, mode)
+            IosWidgetDrawer.draw(
+                context, canvas, width, height, appWidgetId, widget, customization, sysData, mode,
+                wavePhase, tiltDeg
+            )
             return
         }
 
@@ -72,5 +77,28 @@ object SharedWidgetContentRenderer {
                 context, canvas, appWidgetId, w, h, unit, pad, widget, customization, tokens, tier, mode
             )
         }
+    }
+
+    /**
+     * Draws the per-frame liquid dynamics (rim glints, streaks, bubbles, readouts) over the
+     * liquid wave. Allocation-free and never cached, so the overlay cache stays reusable.
+     */
+    fun drawDynamics(
+        context: Context,
+        canvas: Canvas,
+        width: Int,
+        height: Int,
+        appWidgetId: Int,
+        widget: WidgetItem,
+        customization: WidgetCustomization,
+        sysData: RealSystemDataState,
+        wavePhase: Float,
+        tiltDeg: Float
+    ) {
+        if (width <= 8 || height <= 8) return
+        if (!IosWidgetRouting.isKitWidget(widget.id)) return
+        IosWidgetDrawer.drawDynamics(
+            context, canvas, width, height, appWidgetId, widget, customization, sysData, wavePhase, tiltDeg
+        )
     }
 }
