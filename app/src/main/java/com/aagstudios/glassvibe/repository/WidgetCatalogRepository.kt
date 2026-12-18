@@ -404,7 +404,7 @@ object WidgetCatalogRepository {
                 isPopular = true,
                 tags = listOf("battery", "liquid", "power", "charge"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.LIQUID,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 1,
                     secondaryTintIndex = 4,
                     viscosity = FluidViscosity.WATER
@@ -421,7 +421,7 @@ object WidgetCatalogRepository {
                 isPopular = true,
                 tags = listOf("battery", "ring", "circular", "arc", "percentage"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.NEON_EDGE,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 4,
                     cornerRadiusDp = 32
                 )
@@ -450,7 +450,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.SMALL_2x2,
                 tags = listOf("battery", "health", "temperature", "voltage", "diagnostics"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.MATTE_DARK,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 3,
                     fontStyle = FontStyleOption.MONO_TECH
                 )
@@ -466,7 +466,7 @@ object WidgetCatalogRepository {
                 isLiquid = true,
                 tags = listOf("battery", "charging", "fast", "fluid", "surge"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.LIQUID,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 1,
                     secondaryTintIndex = 4,
                     glowIntensity = 0.85f
@@ -482,7 +482,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.MEDIUM_4x2,
                 tags = listOf("battery", "stats", "telemetry", "current", "watt"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.FROSTED,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 8,
                     fontStyle = FontStyleOption.MONO_TECH
                 )
@@ -532,7 +532,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.SMALL_2x2,
                 tags = listOf("system", "cpu", "processor", "cores", "abi"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.NEON_EDGE,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 3,
                     fontStyle = FontStyleOption.MONO_TECH
                 )
@@ -547,7 +547,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.PILL_2x1,
                 tags = listOf("system", "network", "internet", "online", "bandwidth"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.FROSTED,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 1
                 )
             )
@@ -575,7 +575,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.SMALL_2x2,
                 tags = listOf("system", "mobile", "cellular", "5g", "data"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.MATTE_DARK,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 8
                 )
             )
@@ -589,7 +589,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.MEDIUM_4x2,
                 tags = listOf("system", "device", "model", "android", "specs"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.MATTE_DARK,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 0,
                     fontStyle = FontStyleOption.MONO_TECH
                 )
@@ -605,7 +605,7 @@ object WidgetCatalogRepository {
                 isPopular = true,
                 tags = listOf("system", "dashboard", "monitor", "hardware", "stats"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.NEON_EDGE,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 4,
                     secondaryTintIndex = 2,
                     fontStyle = FontStyleOption.MONO_TECH
@@ -626,7 +626,7 @@ object WidgetCatalogRepository {
                 isPopular = true,
                 tags = listOf("calendar", "month", "grid", "dates"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.FROSTED,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 0
                 )
             )
@@ -686,7 +686,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.SMALL_2x2,
                 tags = listOf("notes", "memo", "sticky", "write"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.FROSTED,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 3,
                     isDarkGlass = true
                 )
@@ -701,7 +701,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.MEDIUM_4x2,
                 tags = listOf("habits", "streak", "routine", "tracker"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.PRISM,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 1,
                     secondaryTintIndex = 4
                 )
@@ -718,7 +718,7 @@ object WidgetCatalogRepository {
                 isPopular = true,
                 tags = listOf("pomodoro", "focus", "timer", "work", "liquid"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.LIQUID,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 6,
                     secondaryTintIndex = 3,
                     viscosity = FluidViscosity.NEON_GEL
@@ -763,7 +763,7 @@ object WidgetCatalogRepository {
                 requiresPermissionHint = "Optional Usage Access permission in Android Settings",
                 tags = listOf("screen time", "wellbeing", "usage", "apps"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.MATTE_DARK,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 9
                 )
             )
@@ -778,7 +778,7 @@ object WidgetCatalogRepository {
                 isNewRelease = true,
                 tags = listOf("planner", "schedule", "daily", "focus", "agenda"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.FROSTED,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 8,
                     secondaryTintIndex = 4
                 )
@@ -859,7 +859,7 @@ object WidgetCatalogRepository {
                 isNewRelease = true,
                 tags = listOf("todo", "task", "next", "checklist"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.FROSTED,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 2,
                     secondaryTintIndex = 1
                 )
@@ -1410,7 +1410,7 @@ object WidgetCatalogRepository {
                 requiresPermissionHint = "Activity Recognition permission reads device step sensor",
                 tags = listOf("steps", "walk", "pedometer", "fitness"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.NEON_EDGE,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 1
                 )
             )

@@ -8,6 +8,7 @@ import com.aagstudios.glassvibe.model.ProductivitySnapshot
 import com.aagstudios.glassvibe.model.WidgetCustomization
 import com.aagstudios.glassvibe.utils.RealSystemDataState
 import com.aagstudios.glassvibe.widgets.shared.SharedGlyph
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Two iOS-style lifestyle layouts. Missing activity data shows a clean placeholder, never a fake value. */
@@ -94,11 +95,11 @@ object IosVitalsWidgets {
             val labelSize = (f.ch * 0.095f).coerceIn(7f, 13f)
             IosKit.text(
                 canvas, "Steps", firstCx, labelY, radius * 1.9f,
-                tp(f, labelSize, tokens.fgMuted, true, Paint.Align.CENTER, min = 7f, max = 13f)
+                tp(f, labelSize, tokens.fgSecondary, true, Paint.Align.CENTER, min = 7f, max = 13f)
             )
             IosKit.text(
                 canvas, "Water", secondCx, labelY, radius * 1.9f,
-                tp(f, labelSize, waterColor, true, Paint.Align.CENTER, min = 7f, max = 13f)
+                tp(f, labelSize, tokens.fgPrimary, true, Paint.Align.CENTER, min = 7f, max = 13f)
             )
 
             val textLeft = secondCx + radius + stroke + f.cw * 0.05f
@@ -106,19 +107,19 @@ object IosVitalsWidgets {
             if (c.showHeader) {
                 IosKit.text(
                     canvas, "ACTIVITY", textLeft, f.top + f.ch * 0.15f, textW,
-                    tp(f, f.ch * 0.10f, tokens.fgMuted, true, spacing = 0.12f, min = 7f, max = 13f)
+                    tp(f, f.ch * 0.10f, tokens.fgSecondary, true, spacing = 0.12f, min = 7f, max = 13f)
                 )
             }
             val bigPaint = tp(f, f.ch * 0.30f, if (hasSteps) tokens.fgPrimary else tokens.fgMuted, true, min = 14f, max = 42f)
             IosKit.text(canvas, IosFormat.stepsLabel(p), textLeft, f.top + f.ch * 0.46f, textW, bigPaint)
             IosKit.text(
                 canvas, IosFormat.stepsHint(p), textLeft, f.top + f.ch * 0.62f, textW,
-                tp(f, f.ch * 0.115f, if (hasSteps) tokens.fgSecondary else tokens.fgMuted, false, min = 8f, max = 15f)
+                tp(f, f.ch * 0.115f, tokens.fgSecondary, false, min = 8f, max = 15f)
             )
             if (c.showSubtitle) {
                 IosKit.text(
                     canvas, "Daily goals ${goalsLabel(p)}", textLeft, f.top + f.ch * 0.80f, textW,
-                    tp(f, f.ch * 0.105f, tokens.fgMuted, false, min = 7f, max = 14f)
+                    tp(f, f.ch * 0.105f, tokens.fgSecondary, false, min = 7f, max = 14f)
                 )
                 IosKit.text(
                     canvas, waterLabel(p), textLeft, f.top + f.ch * 0.96f, textW,
@@ -129,7 +130,7 @@ object IosVitalsWidgets {
         }
 
         // Narrow layout: two rings side by side on top, text rows below.
-        header(canvas, f, c, "Activity", tokens.fgMuted)
+        header(canvas, f, c, "Activity", tokens.fgSecondary)
         val topSpace = if (c.showHeader) f.ch * 0.12f else 0f
         val ringArea = (f.ch - topSpace) * 0.52f
         val radius = (minOf(f.cw * 0.20f, ringArea * 0.46f)).coerceAtLeast(14f)
@@ -159,7 +160,7 @@ object IosVitalsWidgets {
         )
         IosKit.text(
             canvas, IosFormat.stepsHint(p), f.left, textTop + f.ch * 0.21f, f.cw * 0.9f,
-            tp(f, f.ch * 0.095f, tokens.fgMuted, false, min = 7f, max = 14f)
+            tp(f, f.ch * 0.095f, tokens.fgSecondary, false, min = 7f, max = 14f)
         )
         if (c.showSubtitle) {
             IosKit.text(
@@ -176,28 +177,45 @@ object IosVitalsWidgets {
         val accent = if (hasSteps) tokens.glowTint else tokens.fgMuted
         if (c.showHeader) {
             IosKit.text(
-                canvas, "STEPS", f.left, f.top + f.ch * 0.085f, f.cw * 0.7f,
-                tp(f, f.ch * 0.095f, tokens.fgMuted, true, spacing = 0.14f, min = 7f, max = 14f)
+                canvas, "STEPS", f.left, f.top + f.ch * 0.085f, f.cw * 0.6f,
+                tp(f, f.ch * 0.095f, tokens.fgSecondary, true, spacing = 0.14f, min = 7f, max = 14f)
             )
         }
-        val glyphR = (minOf(f.cw, f.ch) * 0.09f).coerceIn(8f, 20f)
+        val discR = (minOf(f.cw, f.ch) * 0.115f).coerceIn(12f, 24f)
+        val discCx = f.right - discR
+        val discCy = f.top + discR + f.ch * 0.03f
+        if (hasSteps) {
+            IosKit.glowDisc(canvas, discCx, discCy, discR * 1.35f, accent, if (tokens.isDark) 0.22f else 0.14f)
+        }
         IosKit.glyph(
-            canvas, SharedGlyph.FOOTSTEPS, f.right - glyphR, f.top + f.ch * 0.15f, glyphR, tokens,
+            canvas, SharedGlyph.FOOTSTEPS, discCx, discCy, discR * 0.62f, tokens,
             if (hasSteps) (if (tokens.isDark) tokens.fgPrimary else accent) else tokens.fgMuted, accent
         )
-        val valueText = IosFormat.stepsLabel(p)
-        val valuePaint = tp(
-            f, f.ch * 0.30f, if (hasSteps) tokens.fgPrimary else tokens.fgMuted, true,
-            min = 18f, max = 62f
-        )
-        IosKit.text(canvas, valueText, f.left, f.top + f.ch * 0.50f, f.cw * 0.95f, valuePaint)
-        val barTop = f.top + f.ch * 0.62f
-        val barRect = RectF(f.left, barTop, f.right, barTop + (f.ch * 0.075f).coerceIn(5f, 14f))
         val fraction = IosFormat.stepsFraction(p)
+        val valueSize = minOf(f.ch * 0.30f, f.cw * 0.27f).coerceAtLeast(18f)
+        val valuePaint = tp(f, valueSize, if (hasSteps) tokens.fgPrimary else tokens.fgMuted, true, min = 18f, max = 62f)
+        val valueBaseline = f.top + f.ch * 0.52f
+        IosKit.text(canvas, IosFormat.stepsLabel(p), f.left, valueBaseline, f.cw * 0.74f, valuePaint)
+        if (fraction != null) {
+            IosKit.text(
+                canvas, IosFormat.pct((fraction * 100f).roundToInt()), f.right, valueBaseline, f.cw * 0.24f,
+                tp(f, minOf(f.ch * 0.135f, f.cw * 0.13f), tokens.fgPrimary, true, Paint.Align.RIGHT, min = 11f, max = 28f)
+            )
+        }
+        val barTop = f.top + f.ch * 0.63f
+        val barRect = RectF(f.left, barTop, f.right, barTop + (f.ch * 0.085f).coerceIn(5f, 14f))
         IosMetricDraw.bar(canvas, barRect, fraction, tokens, accent)
-        IosKit.text(
-            canvas, IosFormat.stepsHint(p), f.left, f.bottom, f.cw * 0.92f,
-            tp(f, f.ch * 0.105f, if (hasSteps) tokens.fgSecondary else tokens.fgMuted, false, min = 8f, max = 15f)
-        )
+        val hintPaint = tp(f, f.ch * 0.105f, tokens.fgSecondary, false, min = 8f, max = 15f)
+        val goal = p.stepsGoal.coerceAtLeast(1)
+        val remaining = p.stepCountToday?.let { goal - it.coerceAtLeast(0) } ?: 0
+        if (hasSteps && remaining > 0) {
+            IosKit.text(
+                canvas, "${String.format(Locale.US, "%,d", remaining)} to go", f.right, f.bottom, f.cw * 0.45f,
+                tp(f, f.ch * 0.105f, tokens.fgPrimary, true, Paint.Align.RIGHT, min = 8f, max = 15f)
+            )
+            IosKit.text(canvas, IosFormat.stepsHint(p), f.left, f.bottom, f.cw * 0.52f, hintPaint)
+        } else {
+            IosKit.text(canvas, IosFormat.stepsHint(p), f.left, f.bottom, f.cw * 0.92f, hintPaint)
+        }
     }
 }
