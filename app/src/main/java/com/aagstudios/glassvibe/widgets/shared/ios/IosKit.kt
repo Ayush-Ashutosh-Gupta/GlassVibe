@@ -102,6 +102,11 @@ object IosKit {
         "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
     )
 
+    /** Accent color for small accent text; deeper in light mode so it stays readable. */
+    fun accentText(tokens: WidgetVisualTokens): Int =
+        if (tokens.isDark) tokens.glowTint
+        else WidgetVisualTokens.blendColors(tokens.glowTint, tokens.fgPrimary, 0.35f)
+
     fun creditSize(width: Float, height: Float): Float =
         (minOf(width, height) * 0.040f).coerceIn(8.5f, 13.5f)
 

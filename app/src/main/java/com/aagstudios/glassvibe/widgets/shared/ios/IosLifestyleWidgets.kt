@@ -20,6 +20,11 @@ import kotlin.math.roundToInt
  */
 object IosLifestyleWidgets {
 
+    private val scratchRect = ThreadLocal.withInitial { RectF() }
+    private val cryptoPath = ThreadLocal.withInitial { Path() }
+    private val cryptoPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val breathPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+
     fun draw(
         canvas: Canvas,
         f: IosFrame,
@@ -43,7 +48,7 @@ object IosLifestyleWidgets {
         if (showHeader) {
             IosKit.text(
                 canvas, "LIFESTYLE", f.left, f.top + f.ch * 0.09f, f.cw * 0.62f,
-                tp(f, f.ch * 0.09f, tokens.glowTint, true, Paint.Align.LEFT, 0.14f, 7f, 14f)
+                tp(f, f.ch * 0.09f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.14f, 7f, 14f)
             )
         }
         if (customization.showBadge && !exemptHeader && badge.isNotEmpty()) {
@@ -66,7 +71,7 @@ object IosLifestyleWidgets {
             }
 
             "life_photo_spotlight" -> {
-                val bar = RectF(f.left, f.bottom - f.unit * 0.16f, f.right, f.bottom)
+                val bar = scratchRect.get().apply { set(f.left, f.bottom - f.unit * 0.16f, f.right, f.bottom) }
                 IosKit.panel(canvas, bar, tokens, bar.height() * 0.45f, tokens.glowTint)
                 val p = tp(
                     f, (bar.height() * 0.44f).coerceIn(9f, 15f), tokens.fgPrimary, true,
@@ -92,7 +97,7 @@ object IosLifestyleWidgets {
                         canvas,
                         if (widgetId == "life_motivation") "Daily Momentum" else "Daily Reflection",
                         ax, f.bottom - f.unit * 0.02f, f.cw,
-                        tp(f, f.unit * 0.068f, tokens.fgMuted, false, tokens.paintAlign, 0f, 8f, 14f)
+                        tp(f, f.unit * 0.068f, tokens.fgSecondary, true, tokens.paintAlign, 0f, 8f, 14f)
                     )
                 }
             }
@@ -123,7 +128,7 @@ object IosLifestyleWidgets {
                     IosKit.text(
                         canvas, "${prod.waterMl}ml • ${prod.stepsGoal} goal",
                         tx, bodyTop + bodyH * 0.78f, avail,
-                        tp(f, f.unit * 0.08f, tokens.glowTint, true, tokens.paintAlign, 0f, 8.5f, 15f)
+                        tp(f, f.unit * 0.08f, IosKit.accentText(tokens), true, tokens.paintAlign, 0f, 8.5f, 15f)
                     )
                 }
             }
@@ -139,7 +144,7 @@ object IosLifestyleWidgets {
                 if (customization.showSubtitle) {
                     IosKit.text(
                         canvas, "Target ${prod.waterGoalMl} ml", ax, bodyTop + h2 * 0.84f, f.cw,
-                        tp(f, f.unit * 0.082f, tokens.glowTint, true, tokens.paintAlign, 0f, 8.5f, 16f)
+                        tp(f, f.unit * 0.082f, tokens.fgSecondary, true, tokens.paintAlign, 0f, 8.5f, 16f)
                     )
                 }
                 if (ctrlH > 0f) {
@@ -147,14 +152,16 @@ object IosLifestyleWidgets {
                     val gap = f.unit * 0.036f
                     val bw = (f.cw - gap * 2f) / 3f
                     listOf("-250", "Splash", "+250").forEachIndexed { idx, label ->
-                        val rect = RectF(f.left + idx * (bw + gap), top, f.left + idx * (bw + gap) + bw, f.bottom)
+                        val rect = scratchRect.get().apply {
+                            set(f.left + idx * (bw + gap), top, f.left + idx * (bw + gap) + bw, f.bottom)
+                        }
                         IosKit.panel(canvas, rect, tokens, rect.height() * 0.45f, if (idx == 1) tokens.glowTint else null)
                         val p = tp(
                             f, (ctrlH * 0.44f).coerceIn(8.5f, 14f),
-                            if (idx == 1) tokens.glowTint else tokens.fgPrimary,
+                            tokens.fgPrimary,
                             true, Paint.Align.CENTER, 0f, 8f, 16f
                         )
-                        canvas.drawText(label, rect.centerX(), rect.centerY() + p.textSize * 0.34f, p)
+                        IosKit.text(canvas, label, rect.centerX(), rect.centerY() + p.textSize * 0.34f, rect.width() - 6f, p)
                     }
                 }
             }
@@ -174,18 +181,24 @@ object IosLifestyleWidgets {
                 val tileTop = bodyTop
                 val tileH = (bodyBottom - tileTop).coerceAtLeast(28f)
                 coins.forEachIndexed { idx, (sym, price, chg) ->
-                    val rect = RectF(f.left + idx * (tileW + gap), tileTop, f.left + idx * (tileW + gap) + tileW, tileTop + tileH)
+                    val rect = scratchRect.get().apply {
+                        set(f.left + idx * (tileW + gap), tileTop, f.left + idx * (tileW + gap) + tileW, tileTop + tileH)
+                    }
                     IosKit.panel(canvas, rect, tokens, f.unit * 0.06f, if (idx == 0) tokens.glowTint else null)
                     val inPad = f.unit * 0.045f
-                    val trendColor = if (chg >= 0) Color.rgb(52, 211, 153) else Color.rgb(251, 113, 133)
+                    val trendColor = if (chg >= 0) {
+                        if (tokens.isDark) Color.rgb(52, 211, 153) else Color.rgb(5, 122, 85)
+                    } else {
+                        if (tokens.isDark) Color.rgb(251, 113, 133) else Color.rgb(190, 24, 60)
+                    }
                     val symSize = (f.unit * 0.068f).coerceIn(8f, 14f)
-                    val symP = tp(f, symSize, tokens.fgMuted, false, Paint.Align.LEFT, 0f, 8f, 14f)
+                    val symP = tp(f, symSize, tokens.fgSecondary, true, Paint.Align.LEFT, 0f, 8f, 14f)
                     val priceSize = (f.unit * (if (coins.size == 1) 0.18f else 0.092f) * tokens.textScale).coerceIn(9.5f, 32f)
                     val priceP = tp(f, priceSize, tokens.fgPrimary, true, Paint.Align.LEFT, 0f, 9.5f, 32f)
                     val chgP = tp(f, symSize, trendColor, true, Paint.Align.LEFT, 0f, 8f, 14f)
                     val textW = (rect.width() - inPad * 2f).coerceAtLeast(12f)
 
-                    val sparkPath = Path()
+                    val sparkPath = cryptoPath.get().apply { reset() }
                     val sx0 = rect.left + rect.width() * 0.52f
                     val sxW = rect.width() * 0.36f
                     val syBase = rect.top + symP.textSize * 1.35f
@@ -197,7 +210,7 @@ object IosLifestyleWidgets {
                     }
                     canvas.drawPath(
                         sparkPath,
-                        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        cryptoPaint.get().apply {
                             style = Paint.Style.STROKE
                             strokeWidth = 1.6f
                             strokeCap = Paint.Cap.ROUND
@@ -225,7 +238,7 @@ object IosLifestyleWidgets {
                 val ch = bodyH.coerceIn(24f, f.unit * 0.42f)
                 val top = bodyTop + (bodyH - ch) * 0.5f
                 shortcuts.forEachIndexed { idx, sc ->
-                    val rect = RectF(f.left + idx * (cw + gap), top, f.left + idx * (cw + gap) + cw, top + ch)
+                    val rect = scratchRect.get().apply { set(f.left + idx * (cw + gap), top, f.left + idx * (cw + gap) + cw, top + ch) }
                     IosKit.panel(canvas, rect, tokens, f.unit * 0.07f, if (idx == 2) tokens.glowTint else null)
                     val p = tp(
                         f, (f.unit * 0.076f * tokens.textScale).coerceIn(8.5f, 15f), tokens.fgPrimary,
@@ -245,7 +258,7 @@ object IosLifestyleWidgets {
                     IosKit.text(
                         canvas, "${sysData.weather.conditionText} • ${prod.stepsToday} steps",
                         ax, bodyTop + bodyH * 0.84f, f.cw,
-                        tp(f, f.unit * 0.074f * tokens.textScale, tokens.glowTint, true, tokens.paintAlign, 0f, 8f, 14f)
+                        tp(f, f.unit * 0.074f * tokens.textScale, IosKit.accentText(tokens), true, tokens.paintAlign, 0f, 8f, 14f)
                     )
                 }
             }
@@ -254,17 +267,17 @@ object IosLifestyleWidgets {
                 val r = minOf(f.unit * 0.21f, bodyH * 0.42f)
                 val cx = f.right - r
                 val cy = midY
-                val petalP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                val petalP = breathPaint.get().apply {
                     style = Paint.Style.STROKE
                     strokeWidth = 2f
                     color = tokens.glowTint
                 }
                 canvas.drawCircle(cx, cy, r, petalP)
-                canvas.drawCircle(cx, cy, r * 0.66f, Paint(petalP).apply { color = tokens.secondaryTint })
-                canvas.drawCircle(
-                    cx, cy, r * 0.30f,
-                    Paint(Paint.ANTI_ALIAS_FLAG).apply { color = WidgetVisualTokens.withAlpha(tokens.glowTint, 130) }
-                )
+                petalP.color = tokens.secondaryTint
+                canvas.drawCircle(cx, cy, r * 0.66f, petalP)
+                petalP.style = Paint.Style.FILL
+                petalP.color = WidgetVisualTokens.withAlpha(tokens.glowTint, 130)
+                canvas.drawCircle(cx, cy, r * 0.30f, petalP)
                 IosKit.text(
                     canvas, "4 • 4 • 4", ax, bodyTop + bodyH * 0.52f, f.cw * 0.58f,
                     tp(f, f.unit * 0.16f * tokens.textScale, tokens.fgPrimary, true, tokens.paintAlign, 0f, 12f, 28f)
@@ -272,7 +285,7 @@ object IosLifestyleWidgets {
                 if (customization.showSubtitle) {
                     IosKit.text(
                         canvas, "Breathe In • Calm", ax, bodyTop + bodyH * 0.80f, f.cw * 0.58f,
-                        tp(f, f.unit * 0.078f * tokens.textScale, tokens.fgMuted, false, tokens.paintAlign, 0f, 8f, 15f)
+                        tp(f, f.unit * 0.078f * tokens.textScale, tokens.fgSecondary, true, tokens.paintAlign, 0f, 8f, 15f)
                     )
                 }
             }
@@ -282,7 +295,7 @@ object IosLifestyleWidgets {
                 val monogramR = minOf(f.unit * 0.14f, bodyH * 0.26f)
                 val mx = f.left + monogramR
                 val my = midY
-                val tile = RectF(mx - monogramR, my - monogramR, mx + monogramR, my + monogramR)
+                val tile = scratchRect.get().apply { set(mx - monogramR, my - monogramR, mx + monogramR, my + monogramR) }
                 IosKit.panel(canvas, tile, tokens, monogramR, tokens.glowTint)
                 val initials = prod.personalCard.displayName.split(" ")
                     .mapNotNull { it.firstOrNull() }.take(2).joinToString("").uppercase(Locale.US)
@@ -305,7 +318,7 @@ object IosLifestyleWidgets {
                 if (customization.showSubtitle) {
                     IosKit.text(
                         canvas, prod.personalCard.roleTitle, tx, my + f.unit * 0.10f, avail,
-                        tp(f, f.unit * 0.078f * tokens.textScale, tokens.fgMuted, false, Paint.Align.LEFT, 0f, 8f, 15f)
+                        tp(f, f.unit * 0.078f * tokens.textScale, tokens.fgSecondary, true, Paint.Align.LEFT, 0f, 8f, 15f)
                     )
                 }
             }

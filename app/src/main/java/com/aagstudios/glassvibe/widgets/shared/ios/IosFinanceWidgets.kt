@@ -17,6 +17,8 @@ import kotlin.math.roundToInt
  */
 object IosFinanceWidgets {
 
+    private val scratchRect = ThreadLocal.withInitial { RectF() }
+
     const val BUDGET_EMPTY_HINT = "Set a budget in Quick Tools"
     const val SPEND_EMPTY_HINT = "No expenses this month. Tap to add one."
     const val SPEND_NO_BUDGET_HINT = "Set a budget in Quick Tools"
@@ -100,7 +102,7 @@ object IosFinanceWidgets {
         if (!c.showSubtitle) return
         IosKit.text(
             canvas, text, f.left, f.bottom, f.cw * 0.96f,
-            tp(f, f.ch * 0.092f, color, false, min = 7f, max = 13f)
+            tp(f, f.ch * 0.092f, color, true, min = 7f, max = 13f)
         )
     }
 
@@ -110,11 +112,11 @@ object IosFinanceWidgets {
         val fraction = finance.budgetFraction
         val over = finance.hasBudget && finance.spentThisMonth > finance.monthlyBudget
         val accent = when {
-            fraction == null -> tokens.fgMuted
+            fraction == null -> tokens.fgSecondary
             over -> tokens.secondaryTint
             else -> tokens.glowTint
         }
-        header(canvas, f, c, "Budget", tokens.fgMuted)
+        header(canvas, f, c, "Budget", tokens.fgSecondary)
 
         if (f.isWide) {
             val radius = minOf(f.ch * 0.32f, f.cw * 0.16f).coerceAtLeast(14f)
@@ -125,19 +127,19 @@ object IosFinanceWidgets {
             val centerSize = (radius * 0.54f).coerceIn(9f, 24f)
             IosKit.text(
                 canvas, budgetCenterLabel(finance), cx, cy + centerSize * 0.32f, radius * 1.7f,
-                tp(f, centerSize, if (fraction != null) tokens.fgPrimary else tokens.fgMuted, true, Paint.Align.CENTER, min = 9f, max = 24f)
+                tp(f, centerSize, if (fraction != null) tokens.fgPrimary else tokens.fgSecondary, true, Paint.Align.CENTER, min = 9f, max = 24f)
             )
             val textLeft = cx + radius + stroke + f.cw * 0.06f
             val textW = (f.right - textLeft).coerceAtLeast(40f)
             IosKit.text(
                 canvas, if (finance.hasBudget) money(finance.currencySymbol, finance.spentThisMonth) else IosFormat.DASH,
                 textLeft, f.top + f.ch * 0.44f, textW,
-                tp(f, f.ch * 0.22f, if (finance.hasBudget) tokens.fgPrimary else tokens.fgMuted, true, min = 12f, max = 32f)
+                tp(f, f.ch * 0.22f, if (finance.hasBudget) tokens.fgPrimary else tokens.fgSecondary, true, min = 12f, max = 32f)
             )
             if (c.showSubtitle) {
                 IosKit.text(
                     canvas, budgetHint(finance), textLeft, f.top + f.ch * 0.62f, textW,
-                    tp(f, f.ch * 0.10f, tokens.fgSecondary, false, min = 7f, max = 14f)
+                    tp(f, f.ch * 0.10f, tokens.fgSecondary, true, min = 7f, max = 14f)
                 )
             }
             return
@@ -154,61 +156,62 @@ object IosFinanceWidgets {
         val centerSize = (radius * 0.55f).coerceIn(9f, 24f)
         IosKit.text(
             canvas, budgetCenterLabel(finance), cx, cy + centerSize * 0.32f, radius * 1.7f,
-            tp(f, centerSize, if (fraction != null) tokens.fgPrimary else tokens.fgMuted, true, Paint.Align.CENTER, min = 9f, max = 24f)
+            tp(f, centerSize, if (fraction != null) tokens.fgPrimary else tokens.fgSecondary, true, Paint.Align.CENTER, min = 9f, max = 24f)
         )
-        subtitle(canvas, f, c, budgetHint(finance), if (fraction != null) tokens.fgSecondary else tokens.fgMuted)
+        subtitle(canvas, f, c, budgetHint(finance), tokens.fgSecondary)
     }
 
     /** fin_spend_bar: monthly spend amount with a bar toward the budget. */
     private fun drawSpendBar(canvas: Canvas, f: IosFrame, c: WidgetCustomization, finance: FinanceSnapshot) {
         val tokens = f.tokens
         val hasSpend = finance.hasSpend
-        val accent = if (hasSpend) tokens.glowTint else tokens.fgMuted
+        val accent = if (hasSpend) tokens.glowTint else tokens.fgSecondary
         if (f.isShort || f.isWide) {
-            header(canvas, f, c, "Monthly spend", tokens.fgMuted)
+            header(canvas, f, c, "Monthly spend", tokens.fgSecondary)
             val glyphR = (minOf(f.cw, f.ch) * 0.10f).coerceIn(7f, 20f)
             IosKit.glyph(
                 canvas, SharedGlyph.SPARKLE, f.right - glyphR, f.top + f.ch * 0.15f, glyphR, tokens,
-                if (hasSpend) tokens.fgPrimary else tokens.fgMuted, accent
+                if (hasSpend) tokens.fgPrimary else tokens.fgSecondary, accent
             )
             val valueTop = f.top + f.ch * 0.24f
             IosKit.text(
                 canvas,
                 if (hasSpend) money(finance.currencySymbol, finance.spentThisMonth) else IosFormat.DASH,
                 f.left, valueTop + f.ch * 0.30f, f.cw * 0.70f,
-                tp(f, f.ch * 0.34f, if (hasSpend) tokens.fgPrimary else tokens.fgMuted, true, min = 14f, max = 54f)
+                tp(f, f.ch * 0.34f, if (hasSpend) tokens.fgPrimary else tokens.fgSecondary, true, min = 14f, max = 54f)
             )
             if (c.showSubtitle) {
                 IosKit.text(
                     canvas, spendHint(finance), f.left, valueTop + f.ch * 0.48f, f.cw * 0.92f,
-                    tp(f, f.ch * 0.115f, if (hasSpend) tokens.fgSecondary else tokens.fgMuted, false, min = 7f, max = 15f)
+                    tp(f, f.ch * 0.115f, tokens.fgSecondary, true, min = 7f, max = 15f)
                 )
             }
-            val barTop = f.bottom - (f.ch * 0.075f).coerceIn(4f, 10f)
-            val barRect = RectF(f.left, barTop, f.right, barTop + (f.ch * 0.075f).coerceIn(4f, 10f))
+            val barH = (f.ch * 0.075f).coerceIn(4f, 10f)
+            val barTop = f.bottom - barH
+            val barRect = scratchRect.get().apply { set(f.left, barTop, f.right, barTop + barH) }
             IosMetricDraw.bar(canvas, barRect, finance.budgetFraction, tokens, accent)
             return
         }
 
-        header(canvas, f, c, "Monthly spend", tokens.fgMuted)
+        header(canvas, f, c, "Monthly spend", tokens.fgSecondary)
         val barHeight = (f.ch * 0.075f).coerceIn(5f, 14f)
-        val barRect = RectF(f.left, f.top + f.ch * 0.22f, f.right, f.top + f.ch * 0.22f + barHeight)
+        val barRect = scratchRect.get().apply { set(f.left, f.top + f.ch * 0.22f, f.right, f.top + f.ch * 0.22f + barHeight) }
         IosMetricDraw.bar(canvas, barRect, finance.budgetFraction, tokens, accent)
         IosKit.text(
             canvas,
             if (hasSpend) money(finance.currencySymbol, finance.spentThisMonth) else IosFormat.DASH,
             f.left, f.top + f.ch * 0.56f, f.cw * 0.95f,
-            tp(f, f.ch * 0.26f, if (hasSpend) tokens.fgPrimary else tokens.fgMuted, true, min = 14f, max = 48f)
+            tp(f, f.ch * 0.26f, if (hasSpend) tokens.fgPrimary else tokens.fgSecondary, true, min = 14f, max = 48f)
         )
-        subtitle(canvas, f, c, spendHint(finance), if (hasSpend) tokens.fgSecondary else tokens.fgMuted)
+        subtitle(canvas, f, c, spendHint(finance), tokens.fgSecondary)
     }
 
     /** fin_savings_target: progress toward the savings target with current/target amounts. */
     private fun drawSavingsTarget(canvas: Canvas, f: IosFrame, c: WidgetCustomization, finance: FinanceSnapshot) {
         val tokens = f.tokens
         val fraction = finance.savingsFraction
-        val accent = if (fraction != null) tokens.glowTint else tokens.fgMuted
-        header(canvas, f, c, "Savings", tokens.fgMuted)
+        val accent = if (fraction != null) tokens.glowTint else tokens.fgSecondary
+        header(canvas, f, c, "Savings", tokens.fgSecondary)
 
         if (f.isWide) {
             val radius = minOf(f.ch * 0.32f, f.cw * 0.14f).coerceAtLeast(14f)
@@ -219,7 +222,7 @@ object IosFinanceWidgets {
             val centerSize = (radius * 0.54f).coerceIn(9f, 24f)
             IosKit.text(
                 canvas, savingsCenterLabel(finance), cx, cy + centerSize * 0.32f, radius * 1.7f,
-                tp(f, centerSize, if (fraction != null) tokens.fgPrimary else tokens.fgMuted, true, Paint.Align.CENTER, min = 9f, max = 24f)
+                tp(f, centerSize, if (fraction != null) tokens.fgPrimary else tokens.fgSecondary, true, Paint.Align.CENTER, min = 9f, max = 24f)
             )
             val textLeft = cx + radius + stroke + f.cw * 0.06f
             val textW = (f.right - textLeft).coerceAtLeast(40f)
@@ -227,12 +230,12 @@ object IosFinanceWidgets {
                 canvas,
                 if (finance.hasSavings) money(finance.currencySymbol, finance.savingsCurrent) else IosFormat.DASH,
                 textLeft, f.top + f.ch * 0.46f, textW,
-                tp(f, f.ch * 0.22f, if (finance.hasSavings) tokens.fgPrimary else tokens.fgMuted, true, min = 12f, max = 32f)
+                tp(f, f.ch * 0.22f, if (finance.hasSavings) tokens.fgPrimary else tokens.fgSecondary, true, min = 12f, max = 32f)
             )
             if (c.showSubtitle) {
                 IosKit.text(
                     canvas, savingsHint(finance), textLeft, f.top + f.ch * 0.64f, textW,
-                    tp(f, f.ch * 0.10f, tokens.fgSecondary, false, min = 7f, max = 14f)
+                    tp(f, f.ch * 0.10f, tokens.fgSecondary, true, min = 7f, max = 14f)
                 )
             }
             return
@@ -249,15 +252,15 @@ object IosFinanceWidgets {
         val centerSize = (radius * 0.55f).coerceIn(9f, 24f)
         IosKit.text(
             canvas, savingsCenterLabel(finance), cx, cy + centerSize * 0.32f, radius * 1.7f,
-            tp(f, centerSize, if (fraction != null) tokens.fgPrimary else tokens.fgMuted, true, Paint.Align.CENTER, min = 9f, max = 24f)
+            tp(f, centerSize, if (fraction != null) tokens.fgPrimary else tokens.fgSecondary, true, Paint.Align.CENTER, min = 9f, max = 24f)
         )
-        subtitle(canvas, f, c, savingsHint(finance), if (fraction != null) tokens.fgSecondary else tokens.fgMuted)
+        subtitle(canvas, f, c, savingsHint(finance), tokens.fgSecondary)
     }
 
     /** fin_quick_add: shortcut tile that opens the add-expense form inside the app. */
     private fun drawQuickAdd(canvas: Canvas, f: IosFrame, c: WidgetCustomization, finance: FinanceSnapshot) {
         val tokens = f.tokens
-        header(canvas, f, c, "Quick add", tokens.fgMuted)
+        header(canvas, f, c, "Quick add", tokens.fgSecondary)
         val accent = tokens.glowTint
         val glyphR = (minOf(f.cw, f.ch) * 0.13f).coerceIn(9f, 26f)
         val cx = f.left + glyphR + f.cw * 0.02f
@@ -266,7 +269,7 @@ object IosFinanceWidgets {
         val plusSize = glyphR * 1.4f
         IosKit.text(
             canvas, "+", cx, cy + plusSize * 0.35f, glyphR * 2f,
-            tp(f, plusSize, if (tokens.isDark) tokens.fgPrimary else accent, true, Paint.Align.CENTER, min = 14f, max = 52f)
+            tp(f, plusSize, if (tokens.isDark) tokens.fgPrimary else IosKit.accentText(tokens), true, Paint.Align.CENTER, min = 14f, max = 52f)
         )
         val labelX = if (f.isWide) cx + glyphR * 1.9f else f.left
         val labelY = if (f.isWide) f.top + f.ch * 0.52f else f.top + f.ch * 0.68f
@@ -279,7 +282,7 @@ object IosFinanceWidgets {
             val subY = if (f.isWide) f.top + f.ch * 0.76f else f.bottom
             IosKit.text(
                 canvas, QUICK_ADD_HINT, labelX, subY, labelW,
-                tp(f, f.ch * 0.095f, tokens.fgSecondary, false, min = 7f, max = 13f)
+                tp(f, f.ch * 0.095f, tokens.fgSecondary, true, min = 7f, max = 13f)
             )
         }
     }

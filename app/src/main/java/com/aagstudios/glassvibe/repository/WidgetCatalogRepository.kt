@@ -810,7 +810,7 @@ object WidgetCatalogRepository {
                 isNewRelease = true,
                 tags = listOf("focus", "timer", "sprint", "pomodoro", "deep work"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.NEON_EDGE,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 4,
                     secondaryTintIndex = 2,
                     fontStyle = FontStyleOption.MONO_TECH
@@ -957,7 +957,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.WIDE_4x1,
                 tags = listOf("music", "controls", "buttons", "skip", "play"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.MATTE_DARK,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 4
                 )
             )
@@ -985,7 +985,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.LARGE_4x4,
                 tags = listOf("music", "large", "studio", "player"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.PRISM,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 5,
                     secondaryTintIndex = 8
                 )
@@ -1002,7 +1002,7 @@ object WidgetCatalogRepository {
                 isPopular = true,
                 tags = listOf("music", "visualizer", "waves", "liquid", "eq"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.LIQUID,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 2,
                     secondaryTintIndex = 5,
                     viscosity = FluidViscosity.NEON_GEL
@@ -1048,7 +1048,7 @@ object WidgetCatalogRepository {
                 isNewRelease = true,
                 tags = listOf("music", "playlist", "mix", "shortcut", "audio"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.PRISM,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 5,
                     secondaryTintIndex = 2
                 )
@@ -1081,7 +1081,7 @@ object WidgetCatalogRepository {
                 isNewRelease = true,
                 tags = listOf("timer", "countdown", "digits", "clock"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.PRISM,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 2,
                     secondaryTintIndex = 5
                 )
@@ -1097,7 +1097,7 @@ object WidgetCatalogRepository {
                 isNewRelease = true,
                 tags = listOf("stopwatch", "elapsed", "lap", "clock"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.PRISM,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 5,
                     secondaryTintIndex = 2
                 )
@@ -1129,7 +1129,7 @@ object WidgetCatalogRepository {
                 isNewRelease = true,
                 tags = listOf("music", "app", "launch", "shortcut"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.PRISM,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 4,
                     secondaryTintIndex = 2
                 )
@@ -1426,7 +1426,7 @@ object WidgetCatalogRepository {
                 isPopular = true,
                 tags = listOf("water", "hydration", "drink", "liquid", "health"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.LIQUID,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 4,
                     secondaryTintIndex = 0,
                     viscosity = FluidViscosity.WATER
@@ -1442,7 +1442,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.PILL_2x1,
                 tags = listOf("crypto", "bitcoin", "btc", "price", "market"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.MATTE_DARK,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 3,
                     fontStyle = FontStyleOption.MONO_TECH
                 )
@@ -1457,7 +1457,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.MEDIUM_4x2,
                 tags = listOf("crypto", "btc", "eth", "sol", "portfolio"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.NEON_EDGE,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 3,
                     secondaryTintIndex = 2,
                     fontStyle = FontStyleOption.MONO_TECH
@@ -2267,7 +2267,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.SMALL_2x2,
                 isNewRelease = true,
                 tags = listOf("utility", "torch", "flashlight", "toggle", "light"),
-                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.NEON_EDGE, tintIndex = 0, secondaryTintIndex = 2),
+                defaultCustomization = WidgetCustomization(glassStyle = GlassStyle.FROSTED, tintIndex = 0, secondaryTintIndex = 2),
             )
         )
         add(
