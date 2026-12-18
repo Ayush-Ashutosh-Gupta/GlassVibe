@@ -1776,8 +1776,9 @@ object HybridWidgetRemoteViewsBinder {
             return
         }
         val density = context.resources.displayMetrics.density
+        val isGame = IosWidgetRouting.isGame(widget.id)
         val hPad = (10f * density).roundToInt()
-        val bottomInset = (32f * density).roundToInt()
+        val bottomInset = ((if (isGame) 18f else 32f) * density).roundToInt()
         views.setViewVisibility(R.id.widget_kit_controls, View.VISIBLE)
         views.setViewPadding(R.id.widget_kit_controls, hPad, 0, hPad, bottomInset)
 
@@ -1806,7 +1807,7 @@ object HybridWidgetRemoteViewsBinder {
         val playing = sysData.media.isPlaying
         val playLabel = if (playing) "\u23F8" else "\u25B6"
 
-        if (IosWidgetRouting.isGame(widget.id)) {
+        if (isGame) {
             val state = IosGameStore.load(context, appWidgetId, widget.id)
                 ?: IosGameEngine.idle(widget.id)
             val labels = IosGameWidgets.choices(state).drop(1).take(3)

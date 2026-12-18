@@ -121,6 +121,16 @@ object IosKit {
         return IosFrame(width, height, tokens, RectF(hPad, top, right, bottom))
     }
 
+    /** Compact frame for playable game widgets: the bottom band is reserved for overlay buttons. */
+    fun gameFrame(width: Float, height: Float, tokens: WidgetVisualTokens): IosFrame {
+        val unit = minOf(width, height)
+        val hPad = (unit * 0.042f).coerceIn(8f, 16f)
+        val top = (height * 0.045f).coerceIn(7f, 14f)
+        val bottom = (height * 0.76f).coerceAtLeast(top + 28f)
+        val right = (width - hPad).coerceAtLeast(hPad + 6f)
+        return IosFrame(width, height, tokens, RectF(hPad, top, right, bottom))
+    }
+
     fun paint(
         size: Float,
         color: Int,
@@ -169,7 +179,13 @@ object IosKit {
 
     fun measure(value: String, paint: Paint): Float = paint.measureText(value)
 
-    fun drawCredit(canvas: Canvas, width: Float, height: Float, tokens: WidgetVisualTokens) {
+    fun drawCredit(
+        canvas: Canvas,
+        width: Float,
+        height: Float,
+        tokens: WidgetVisualTokens,
+        colorOverride: Int? = null
+    ) {
         val size = creditSize(width, height)
         val unit = minOf(width, height)
         val hPad = (unit * 0.085f).coerceIn(8f, 26f)
@@ -177,7 +193,7 @@ object IosKit {
         val p = creditPaint.get()!!
         p.reset()
         p.isAntiAlias = true
-        p.color = WidgetVisualTokens.withAlpha(tokens.fgMuted, 168)
+        p.color = colorOverride ?: WidgetVisualTokens.withAlpha(tokens.fgMuted, 168)
         p.textSize = size
         p.typeface = tokens.regularTypeface
         p.textAlign = tokens.paintAlign
