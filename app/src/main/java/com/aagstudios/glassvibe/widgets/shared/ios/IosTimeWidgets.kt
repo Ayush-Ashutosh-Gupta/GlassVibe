@@ -2,6 +2,7 @@ package com.aagstudios.glassvibe.widgets.shared.ios
 
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RectF
 import android.os.SystemClock
 import android.text.TextPaint
 import com.aagstudios.glassvibe.model.CountdownTimerState
@@ -94,6 +95,9 @@ object IosTimeWidgets {
         else -> "READY"
     }
 
+    // One scratch rect per thread: the card and progress bar reuse it on every draw.
+    private val scratchRect = ThreadLocal.withInitial { RectF() }
+
     // ---- Entry point ----
 
     fun draw(
@@ -117,7 +121,8 @@ object IosTimeWidgets {
 
     /** Frosted glass card behind every timer, stopwatch and focus layout. */
     private fun backdrop(canvas: Canvas, f: IosFrame) {
-        val card = android.graphics.RectF(f.left - 6f, f.top - 5f, f.right + 6f, f.bottom + 6f)
+        val card = scratchRect.get()!!
+        card.set(f.left - 6f, f.top - 5f, f.right + 6f, f.bottom + 6f)
         IosKit.panel(
             canvas, card, f.tokens,
             radius = (min(card.width(), card.height()) * 0.13f).coerceIn(10f, 26f),
@@ -148,11 +153,11 @@ object IosTimeWidgets {
 
     private fun header(canvas: Canvas, f: IosFrame, text: String, rightText: String?, active: Boolean) {
         val tokens = f.tokens
-        val head = tp(f, f.ch * 0.13f, tokens.fgMuted, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 12f)
+        val head = tp(f, f.ch * 0.13f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 12f)
         IosKit.text(canvas, text.uppercase(Locale.US), f.left, f.top + head.textSize, f.cw * 0.62f, head)
         if (rightText != null) {
-            val state = tp(f, f.ch * 0.13f, tokens.glowTint, true, Paint.Align.RIGHT, 0.10f, min = 7f, max = 12f)
-            if (!active) state.color = tokens.fgMuted
+            val state = tp(f, f.ch * 0.13f, IosKit.accentText(tokens), true, Paint.Align.RIGHT, 0.10f, min = 7f, max = 12f)
+            if (!active) state.color = tokens.fgSecondary
             IosKit.text(canvas, rightText, f.right, f.top + head.textSize, f.cw * 0.4f, state)
         }
     }
@@ -169,7 +174,7 @@ object IosTimeWidgets {
         f: IosFrame
     ) {
         val tokens = f.tokens
-        val color = if (active) tokens.glowTint else tokens.fgMuted
+        val color = if (active) tokens.glowTint else tokens.fgSecondary
         IosMetricDraw.ring(
             canvas = canvas,
             cx = cx,
@@ -191,7 +196,7 @@ object IosTimeWidgets {
         val baseline = if (sub == null) cy + digitSize * 0.35f else cy + digitSize * 0.15f
         IosKit.text(canvas, center, cx, baseline, radius * 1.85f, digits)
         if (sub != null) {
-            val subPaint = tp(f, radius * 0.26f, if (active) tokens.glowTint else tokens.fgMuted, true, Paint.Align.CENTER, 0.08f, min = 6.5f, max = 11f)
+            val subPaint = tp(f, radius * 0.26f, if (active) IosKit.accentText(tokens) else tokens.fgSecondary, true, Paint.Align.CENTER, 0.08f, min = 6.5f, max = 11f)
             IosKit.text(canvas, sub, cx, baseline + digitSize * 0.40f + subPaint.textSize, radius * 1.85f, subPaint)
         }
     }
@@ -210,14 +215,14 @@ object IosTimeWidgets {
         val active = state.isRunning || state.isFinished
         val finished = state.isFinished
 
-        val headSize = tp(f, f.ch * 0.13f, tokens.fgMuted, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 12f).textSize
+        val headSize = tp(f, f.ch * 0.13f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 12f).textSize
         var top = f.top
         if (c.showHeader) {
             header(canvas, f, "Timer", null, active)
             top += headSize + 3f
         }
 
-        val statePaint = tp(f, f.ch * 0.12f, if (active) tokens.glowTint else tokens.fgMuted, true, Paint.Align.CENTER, 0.10f, min = 6.5f, max = 11f)
+        val statePaint = tp(f, f.ch * 0.12f, if (active) IosKit.accentText(tokens) else tokens.fgSecondary, true, Paint.Align.CENTER, 0.10f, min = 6.5f, max = 11f)
         val stateH = if (c.showSubtitle) statePaint.textSize + 4f else 0f
         val bottom = f.bottom - stateH
 
@@ -231,8 +236,7 @@ object IosTimeWidgets {
         val color = when {
             finished -> tokens.glowTint
             state.isRunning -> tokens.glowTint
-            state.remainingSeconds < state.totalSeconds -> tokens.fgSecondary
-            else -> tokens.fgMuted
+            else -> tokens.fgSecondary
         }
         IosMetricDraw.ring(
             canvas = canvas,
@@ -252,19 +256,12 @@ object IosTimeWidgets {
             letterSpacing = 0.01f
         )
         val text = formatCountdown(remaining)
-        val baseline = cy + if (finished) digits.textSize * 0.10f else digits.textSize * 0.34f
-        if (finished) {
-            IosKit.text(canvas, "00:00", f.cx, cy + digits.textSize * 0.34f, radius * 1.85f, digits)
-            val done = tp(f, radius * 0.40f, tokens.glowTint, true, Paint.Align.CENTER, 0.10f, min = 6.5f, max = 11f)
-            IosKit.text(canvas, "DONE", f.cx, cy - digits.textSize * 0.42f, radius * 1.8f, done)
-        } else {
-            IosKit.text(canvas, text, f.cx, baseline, radius * 1.85f, digits)
-        }
+        IosKit.text(canvas, text, f.cx, cy + digits.textSize * 0.34f, radius * 1.85f, digits)
         if (c.showSubtitle) {
             statePaint.color = when {
-                finished -> tokens.glowTint
-                state.isRunning -> tokens.glowTint
-                else -> tokens.fgMuted
+                finished -> IosKit.accentText(tokens)
+                state.isRunning -> IosKit.accentText(tokens)
+                else -> tokens.fgSecondary
             }
             IosKit.text(canvas, label, f.cx, f.bottom, f.cw, statePaint)
         }
@@ -283,7 +280,7 @@ object IosTimeWidgets {
         val remaining = timerRemainingSeconds(state)
         val finished = state.isFinished
         val active = state.isRunning || finished
-        val headSize = tp(f, f.ch * 0.13f, tokens.fgMuted, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 12f).textSize
+        val headSize = tp(f, f.ch * 0.13f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 12f).textSize
         var top = f.top
         if (c.showHeader) {
             header(canvas, f, "Timer", label, active)
@@ -304,19 +301,18 @@ object IosTimeWidgets {
         val baseline = (digitAreaTop + digitAreaBottom) * 0.5f + digitSize * 0.34f
         IosKit.text(canvas, formatCountdown(remaining), f.left, baseline, f.cw * 0.62f, digits)
 
-        val sideText = when {
-            finished -> "Timer done"
-            state.isRunning -> "${state.durationMinutes} min session"
-            state.remainingSeconds < state.totalSeconds -> "Paused"
-            else -> "${state.durationMinutes} min"
-        }
-        val side = tp(f, f.ch * 0.15f, if (active) tokens.glowTint else tokens.fgMuted, true, Paint.Align.RIGHT, 0.04f, min = 7f, max = 14f)
+        val sideText = "${state.durationMinutes} min"
+        val side = tp(f, f.ch * 0.15f, if (active) IosKit.accentText(tokens) else tokens.fgSecondary, true, Paint.Align.RIGHT, 0.04f, min = 7f, max = 14f)
         IosKit.text(canvas, sideText, f.right, baseline - digitSize * 0.05f, f.cw * 0.34f, side)
-        if (c.showBadge && !finished) {
-            val frac = if (state.isRunning || state.remainingSeconds < state.totalSeconds) state.fractionRemaining() else 0f
-            IosMetricDraw.bar(canvas, android.graphics.RectF(f.left, barY, f.right, f.bottom), frac, tokens)
-        } else if (finished) {
-            IosMetricDraw.bar(canvas, android.graphics.RectF(f.left, barY, f.right, f.bottom), 1f, tokens)
+        if (c.showBadge || finished) {
+            val frac = when {
+                finished -> 1f
+                state.isRunning || state.remainingSeconds < state.totalSeconds -> state.fractionRemaining()
+                else -> 0f
+            }
+            val bar = scratchRect.get()!!
+            bar.set(f.left, barY, f.right, f.bottom)
+            IosMetricDraw.bar(canvas, bar, frac, tokens)
         }
     }
 
@@ -333,7 +329,7 @@ object IosTimeWidgets {
         val elapsed = stopwatchElapsedMs(state, now)
         val label = stopwatchStateLabel(state)
         val active = state.isRunning
-        val headSize = tp(f, f.ch * 0.13f, tokens.fgMuted, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 12f).textSize
+        val headSize = tp(f, f.ch * 0.13f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 12f).textSize
         var top = f.top
         if (c.showHeader) {
             header(canvas, f, "Stopwatch", label, active)
@@ -360,11 +356,13 @@ object IosTimeWidgets {
             elapsed > 0L -> "Elapsed"
             else -> "Ready"
         }
-        val side = tp(f, f.ch * 0.15f, if (active) tokens.glowTint else tokens.fgMuted, true, Paint.Align.RIGHT, 0.04f, min = 7f, max = 14f)
+        val side = tp(f, f.ch * 0.15f, if (active) IosKit.accentText(tokens) else tokens.fgSecondary, true, Paint.Align.RIGHT, 0.04f, min = 7f, max = 14f)
         IosKit.text(canvas, sideText, f.right, baseline - digitSize * 0.05f, f.cw * 0.32f, side)
         if (c.showBadge) {
             val frac = if (elapsed > 0L) stopwatchSecondFraction(elapsed) else 0f
-            IosMetricDraw.bar(canvas, android.graphics.RectF(f.left, barY, f.right, f.bottom), frac, tokens)
+            val bar = scratchRect.get()!!
+            bar.set(f.left, barY, f.right, f.bottom)
+            IosMetricDraw.bar(canvas, bar, frac, tokens)
         }
     }
 
@@ -379,13 +377,13 @@ object IosTimeWidgets {
         val tokens = f.tokens
         val label = focusStateLabel(pomodoro)
         val active = pomodoro.isRunning
-        val headSize = tp(f, f.ch * 0.13f, tokens.fgMuted, true, Paint.Align.CENTER, 0.14f, min = 7f, max = 12f).textSize
+        val headSize = tp(f, f.ch * 0.13f, tokens.fgSecondary, true, Paint.Align.CENTER, 0.14f, min = 7f, max = 12f).textSize
         var top = f.top
         if (c.showHeader) {
             header(canvas, f, "Focus", null, active)
             top += headSize + 3f
         }
-        val statePaint = tp(f, f.ch * 0.12f, if (active) tokens.glowTint else tokens.fgMuted, true, Paint.Align.CENTER, 0.10f, min = 6.5f, max = 11f)
+        val statePaint = tp(f, f.ch * 0.12f, if (active) IosKit.accentText(tokens) else tokens.fgSecondary, true, Paint.Align.CENTER, 0.10f, min = 6.5f, max = 11f)
         val stateH = if (c.showSubtitle) statePaint.textSize + 4f else 0f
         val bottom = f.bottom - stateH
         val radius = min(f.cw * 0.33f, ((bottom - top) * 0.5f) * 0.92f).coerceAtLeast(10f)
@@ -404,7 +402,7 @@ object IosTimeWidgets {
             f = f
         )
         if (c.showSubtitle) {
-            statePaint.color = if (active) tokens.glowTint else tokens.fgMuted
+            statePaint.color = if (active) IosKit.accentText(tokens) else tokens.fgSecondary
             IosKit.text(canvas, label, f.cx, f.bottom, f.cw, statePaint)
         }
     }
@@ -420,7 +418,7 @@ object IosTimeWidgets {
         val tokens = f.tokens
         val label = focusStateLabel(pomodoro)
         val active = pomodoro.isRunning
-        val headSize = tp(f, f.ch * 0.13f, tokens.fgMuted, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 12f).textSize
+        val headSize = tp(f, f.ch * 0.13f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 12f).textSize
         var top = f.top
         if (c.showHeader) {
             header(canvas, f, "Focus", label, active)
@@ -439,7 +437,7 @@ object IosTimeWidgets {
             stroke = (ringRadius * 0.22f).coerceIn(2.5f, 8f),
             fraction = focusFraction(pomodoro),
             tokens = tokens,
-            color = if (active) tokens.glowTint else tokens.fgMuted
+            color = if (active) tokens.glowTint else tokens.fgSecondary
         )
         val digitSize = minOf((areaBottom - top) * 0.66f, ringRadius * 1.15f, f.cw * 0.30f).coerceAtLeast(8f)
         val digits = IosKit.paint(
@@ -453,16 +451,16 @@ object IosTimeWidgets {
         val baseline = ringCy + digitSize * 0.34f
         IosKit.text(canvas, formatCountdown(remaining), digitsLeft, baseline, f.right - digitsLeft, digits)
 
-        val side = tp(f, f.ch * 0.14f, if (active) tokens.glowTint else tokens.fgMuted, true, Paint.Align.RIGHT, 0.04f, min = 7f, max = 13f)
-        val doneText = if (pomodoro.completedSessionsToday > 0) "Done ${pomodoro.completedSessionsToday}" else "${pomodoro.durationMinutes} min"
+        val side = tp(f, f.ch * 0.14f, if (active) IosKit.accentText(tokens) else tokens.fgSecondary, true, Paint.Align.RIGHT, 0.04f, min = 7f, max = 13f)
+        val doneText = if (pomodoro.completedSessionsToday > 0) "Done ${pomodoro.completedSessionsToday}" else ""
         IosKit.text(canvas, doneText, f.right, baseline - digitSize * 0.04f, f.cw * 0.24f, side)
         if (c.showSubtitle) {
             val subText = when {
-                active -> "Focus session in progress"
-                remaining < focusTotalSeconds(pomodoro) -> "Paused - tap to continue"
-                else -> "${pomodoro.durationMinutes} min session ready"
+                active -> "Focus in progress"
+                remaining < focusTotalSeconds(pomodoro) -> "Tap to continue"
+                else -> "${pomodoro.durationMinutes} min session"
             }
-            val sub = tp(f, f.ch * 0.12f, tokens.fgMuted, false, Paint.Align.LEFT, 0.02f, min = 6.5f, max = 11f)
+            val sub = tp(f, f.ch * 0.12f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.02f, min = 6.5f, max = 11f)
             IosKit.text(canvas, subText, f.left, f.bottom, f.cw, sub)
         }
     }

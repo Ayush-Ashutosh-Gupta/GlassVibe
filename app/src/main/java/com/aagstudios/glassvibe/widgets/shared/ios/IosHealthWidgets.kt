@@ -16,6 +16,8 @@ import kotlin.math.roundToInt
  */
 object IosHealthWidgets {
 
+    private val scratchRect = ThreadLocal.withInitial { RectF() }
+
     const val ML_PER_GLASS = 250
     const val WATER_EMPTY_HINT = "Tap + to add a glass"
     const val ACTIVITY_EMPTY_HINT = "Open app to sync"
@@ -85,7 +87,7 @@ object IosHealthWidgets {
         val waterColor = tokens.secondaryTint
         val fraction = IosFormat.waterFraction(p)
         val hasWater = p.waterMlToday > 0
-        header(canvas, f, c, "Water", tokens.fgMuted)
+        header(canvas, f, c, "Water", tokens.fgSecondary)
 
         val headerSpace = if (c.showHeader) f.ch * 0.14f else 0f
         val footerSpace = if (c.showSubtitle) f.ch * 0.16f else 0f
@@ -99,18 +101,18 @@ object IosHealthWidgets {
         val centerSize = (radius * 0.60f).coerceIn(10f, 30f)
         IosKit.text(
             canvas, glassCount(p.waterMlToday).toString(), cx, cy + centerSize * 0.10f, radius * 1.5f,
-            tp(f, centerSize, if (hasWater) tokens.fgPrimary else tokens.fgMuted, true, Paint.Align.CENTER, min = 10f, max = 30f)
+            tp(f, centerSize, if (hasWater) tokens.fgPrimary else tokens.fgSecondary, true, Paint.Align.CENTER, min = 10f, max = 30f)
         )
         val subSize = (radius * 0.28f).coerceIn(6.5f, 11f)
         IosKit.text(
             canvas, "GLASSES", cx, cy + centerSize * 0.10f + subSize * 1.15f, radius * 1.8f,
-            tp(f, subSize, tokens.fgMuted, true, Paint.Align.CENTER, spacing = 0.10f, min = 6.5f, max = 11f)
+            tp(f, subSize, tokens.fgSecondary, true, Paint.Align.CENTER, spacing = 0.10f, min = 6.5f, max = 11f)
         )
 
         if (c.showSubtitle) {
             IosKit.text(
                 canvas, waterHint(p), f.left, f.bottom, f.cw * 0.96f,
-                tp(f, f.ch * 0.092f, if (hasWater) tokens.fgSecondary else tokens.fgMuted, false, min = 7f, max = 13f)
+                tp(f, f.ch * 0.092f, tokens.fgSecondary, true, min = 7f, max = 13f)
             )
         }
     }
@@ -119,9 +121,9 @@ object IosHealthWidgets {
     private fun drawActivitySummary(canvas: Canvas, f: IosFrame, c: WidgetCustomization, p: ProductivitySnapshot) {
         val tokens = f.tokens
         val hasSteps = p.stepCountToday != null
-        val accent = if (hasSteps) tokens.glowTint else tokens.fgMuted
+        val accent = if (hasSteps) tokens.glowTint else tokens.fgSecondary
         val fraction = IosFormat.stepsFraction(p)
-        header(canvas, f, c, "Activity", tokens.fgMuted)
+        header(canvas, f, c, "Activity", tokens.fgSecondary)
 
         if (f.isWide) {
             val radius = minOf(f.ch * 0.32f, f.cw * 0.15f).coerceAtLeast(14f)
@@ -134,24 +136,24 @@ object IosHealthWidgets {
                 canvas,
                 if (fraction != null) IosFormat.pct((fraction * 100f).roundToInt()) else IosFormat.DASH,
                 cx, cy + centerSize * 0.32f, radius * 1.7f,
-                tp(f, centerSize, if (hasSteps) tokens.fgPrimary else tokens.fgMuted, true, Paint.Align.CENTER, min = 9f, max = 22f)
+                tp(f, centerSize, if (hasSteps) tokens.fgPrimary else tokens.fgSecondary, true, Paint.Align.CENTER, min = 9f, max = 22f)
             )
             val textLeft = cx + radius + stroke + f.cw * 0.06f
             val textW = (f.right - textLeft).coerceAtLeast(40f)
             IosKit.text(
                 canvas, IosFormat.stepsLabel(p), textLeft, f.top + f.ch * 0.46f, textW,
-                tp(f, f.ch * 0.24f, if (hasSteps) tokens.fgPrimary else tokens.fgMuted, true, min = 14f, max = 34f)
+                tp(f, f.ch * 0.24f, if (hasSteps) tokens.fgPrimary else tokens.fgSecondary, true, min = 14f, max = 34f)
             )
             if (c.showSubtitle) {
                 IosKit.text(
                     canvas, activityHint(p), textLeft, f.top + f.ch * 0.64f, textW,
-                    tp(f, f.ch * 0.10f, if (hasSteps) tokens.fgSecondary else tokens.fgMuted, false, min = 7f, max = 14f)
+                    tp(f, f.ch * 0.10f, tokens.fgSecondary, true, min = 7f, max = 14f)
                 )
             }
             val glyphR = (f.ch * 0.11f).coerceIn(7f, 16f)
             IosKit.glyph(
                 canvas, SharedGlyph.FOOTSTEPS, f.right - glyphR, f.top + f.ch * 0.16f, glyphR, tokens,
-                if (hasSteps) tokens.fgPrimary else tokens.fgMuted, accent
+                if (hasSteps) tokens.fgPrimary else tokens.fgSecondary, accent
             )
             return
         }
@@ -169,15 +171,16 @@ object IosHealthWidgets {
             canvas,
             if (fraction != null) IosFormat.pct((fraction * 100f).roundToInt()) else IosFormat.DASH,
             cx, cy + centerSize * 0.32f, radius * 1.7f,
-            tp(f, centerSize, if (hasSteps) tokens.fgPrimary else tokens.fgMuted, true, Paint.Align.CENTER, min = 9f, max = 22f)
+            tp(f, centerSize, if (hasSteps) tokens.fgPrimary else tokens.fgSecondary, true, Paint.Align.CENTER, min = 9f, max = 22f)
         )
-        val barTop = f.bottom - (f.ch * 0.065f).coerceIn(4f, 10f)
-        val barRect = RectF(f.left, barTop, f.right, barTop + (f.ch * 0.065f).coerceIn(4f, 10f))
+        val barH = (f.ch * 0.065f).coerceIn(4f, 10f)
+        val barTop = f.bottom - barH
+        val barRect = scratchRect.get().apply { set(f.left, barTop, f.right, barTop + barH) }
         IosMetricDraw.bar(canvas, barRect, fraction, tokens, accent)
         if (c.showSubtitle) {
             IosKit.text(
                 canvas, IosFormat.stepsLabel(p), f.left, barTop - f.ch * 0.045f, f.cw * 0.95f,
-                tp(f, f.ch * 0.13f, if (hasSteps) tokens.fgPrimary else tokens.fgMuted, true, min = 9f, max = 18f)
+                tp(f, f.ch * 0.13f, if (hasSteps) tokens.fgPrimary else tokens.fgSecondary, true, min = 9f, max = 18f)
             )
         }
     }

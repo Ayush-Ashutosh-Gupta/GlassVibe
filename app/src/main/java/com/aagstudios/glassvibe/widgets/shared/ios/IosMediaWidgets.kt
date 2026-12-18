@@ -39,6 +39,22 @@ object IosMediaWidgets {
         "music_app_launch"
     )
 
+    // Per-thread scratch objects: no Paint/RectF/Path allocation during draw.
+    private val scratchRect = ThreadLocal.withInitial { RectF() }
+    private val scratchRect2 = ThreadLocal.withInitial { RectF() }
+    private val scratchRect3 = ThreadLocal.withInitial { RectF() }
+    private val scratchPath = ThreadLocal.withInitial { Path() }
+    private val scratchSrc = ThreadLocal.withInitial { Rect() }
+    private val artPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG) }
+    private val rimPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val knobPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val shapePaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val barPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val barSoftPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val reelPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val spokePaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val hubPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+
     // ---- Pure helpers (used by drawing and tests) ----
 
     fun hasSession(media: MediaStatusInfo): Boolean =
@@ -141,20 +157,36 @@ object IosMediaWidgets {
         min: Float = 6.5f,
         max: Float = 120f
     ): TextPaint {
-        val tokens = f.tokens
         return IosKit.paint(
             size = f.size(rawSize, min, max),
             color = color,
-            typeface = if (bold) tokens.boldTypeface else tokens.regularTypeface,
+            typeface = if (bold) f.tokens.boldTypeface else f.tokens.regularTypeface,
             align = align,
             letterSpacing = spacing
         )
     }
 
-    private fun header(canvas: Canvas, f: IosFrame, text: String, color: Int) {
-        val p = tp(f, f.ch * 0.10f, color, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 13f)
-        IosKit.text(canvas, text.uppercase(Locale.US), f.left, f.top + p.textSize, f.cw * 0.72f, p)
+    private fun header(
+        canvas: Canvas,
+        f: IosFrame,
+        text: String,
+        maxWidth: Float = f.cw * 0.72f
+    ) {
+        val p = tp(f, f.ch * 0.10f, f.tokens.fgSecondary, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 13f)
+        IosKit.text(canvas, text.uppercase(Locale.US), f.left, f.top + p.textSize, maxWidth, p)
     }
+
+    private fun chipPaint(f: IosFrame, active: Boolean): TextPaint =
+        tp(
+            f,
+            f.ch * 0.095f,
+            if (active) IosKit.accentText(f.tokens) else f.tokens.fgSecondary,
+            true,
+            Paint.Align.RIGHT,
+            0.10f,
+            min = 7f,
+            max = 11f
+        )
 
     private fun drawArtwork(
         canvas: Canvas,
@@ -164,7 +196,9 @@ object IosMediaWidgets {
     ) {
         if (rect.width() <= 2f || rect.height() <= 2f) return
         val radius = (min(rect.width(), rect.height()) * 0.22f).coerceIn(4f, 28f)
-        val path = Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) }
+        val path = scratchPath.get()!!
+        path.reset()
+        path.addRoundRect(rect, radius, radius, Path.Direction.CW)
         val bmp: Bitmap? = media.albumArt
         if (bmp != null && !bmp.isRecycled && bmp.width > 0 && bmp.height > 0) {
             canvas.save()
@@ -177,16 +211,18 @@ object IosMediaWidgets {
             if (bw / bh > targetRatio) sw = bh * targetRatio else sh = bw / targetRatio
             val sx = (bw - sw) * 0.5f
             val sy = (bh - sh) * 0.5f
-            val src = Rect(
+            val src = scratchSrc.get()!!
+            src.set(
                 sx.toInt().coerceIn(0, bmp.width - 1),
                 sy.toInt().coerceIn(0, bmp.height - 1),
                 (sx + sw).toInt().coerceIn(1, bmp.width),
                 (sy + sh).toInt().coerceIn(1, bmp.height)
             )
-            canvas.drawBitmap(
-                bmp, src, rect,
-                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            )
+            val ap = artPaint.get()!!
+            ap.reset()
+            ap.isAntiAlias = true
+            ap.isFilterBitmap = true
+            canvas.drawBitmap(bmp, src, rect, ap)
             canvas.restore()
         } else {
             IosKit.panel(canvas, rect, tokens, radius, tokens.glowTint, 0.92f)
@@ -195,11 +231,12 @@ object IosMediaWidgets {
                 min(rect.width(), rect.height()) * 0.30f, tokens
             )
         }
-        val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = (min(rect.width(), rect.height()) * 0.035f).coerceIn(1f, 3f)
-            color = WidgetVisualTokens.withAlpha(Color.WHITE, if (tokens.isDark) 112 else 175)
-        }
+        val rim = rimPaint.get()!!
+        rim.reset()
+        rim.isAntiAlias = true
+        rim.style = Paint.Style.STROKE
+        rim.strokeWidth = (min(rect.width(), rect.height()) * 0.035f).coerceIn(1f, 3f)
+        rim.color = WidgetVisualTokens.withAlpha(Color.WHITE, if (tokens.isDark) 112 else 175)
         canvas.drawRoundRect(rect, radius, radius, rim)
     }
 
@@ -216,10 +253,11 @@ object IosMediaWidgets {
         if (fraction != null && fraction > 0.001f) {
             val knobR = rect.height() * 0.9f
             val knobX = (rect.left + rect.width() * fraction).coerceIn(rect.left + knobR, rect.right - knobR)
-            val knob = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.FILL
-                color = tokens.fgPrimary
-            }
+            val knob = knobPaint.get()!!
+            knob.reset()
+            knob.isAntiAlias = true
+            knob.style = Paint.Style.FILL
+            knob.color = tokens.fgPrimary
             canvas.drawCircle(knobX, rect.centerY(), knobR, knob)
         }
     }
@@ -233,9 +271,7 @@ object IosMediaWidgets {
         maxWidth: Float,
         active: Boolean
     ) {
-        val p = tp(f, f.ch * 0.09f, f.tokens.glowTint, true, Paint.Align.RIGHT, 0.10f, min = 7f, max = 12f)
-        if (!active) p.color = f.tokens.fgMuted
-        IosKit.text(canvas, label, right, baseline, maxWidth, p)
+        IosKit.text(canvas, label, right, baseline, maxWidth, chipPaint(f, active))
     }
 
     // 1. MEDIUM — now playing card: artwork, title, artist, progress line (play/pause overlay button).
@@ -253,37 +289,59 @@ object IosMediaWidgets {
 
         if (f.isWide || f.cw > f.ch * 1.25f) {
             val artSide = min(f.ch * 0.92f, f.cw * 0.36f)
-            val art = RectF(f.left, f.cy - artSide * 0.5f, f.left + artSide, f.cy + artSide * 0.5f)
+            val art = scratchRect.get()!!
+            art.set(f.left, f.cy - artSide * 0.5f, f.left + artSide, f.cy + artSide * 0.5f)
             IosKit.glowDisc(canvas, art.centerX(), art.centerY(), artSide * 0.62f, tokens.glowTint, 0.14f)
             drawArtwork(canvas, art, media, tokens)
 
             val x = art.right + f.cw * 0.04f
             val w = (f.right - x).coerceAtLeast(10f)
-            if (c.showHeader) header(canvas, f, "NOW PLAYING", tokens.fgMuted)
+
+            val chipText = stateLabel(media)
+            val chipP = chipPaint(f, media.isPlaying)
+            val chipW = min(IosKit.measure(chipText, chipP), w * 0.5f)
+            val topBaseline = f.top + chipP.textSize
+            if (c.showHeader) {
+                val headP = tp(f, f.ch * 0.10f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 13f)
+                IosKit.text(canvas, "NOW PLAYING", x, topBaseline, w - chipW - 6f, headP)
+            }
+            IosKit.text(canvas, chipText, x + w, topBaseline, chipW + 1f, chipP)
+
             val titleP = tp(f, f.ch * 0.20f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.01f, min = 11f, max = 26f)
-            IosKit.text(canvas, title, x, f.top + f.ch * 0.40f, w, titleP)
-            val artistP = tp(f, f.ch * 0.135f, tokens.fgSecondary, false, Paint.Align.LEFT, min = 8f, max = 17f)
-            IosKit.text(canvas, artist, x, f.top + f.ch * 0.58f, w, artistP)
-            val barTop = f.top + f.ch * 0.70f
+            val titleBaseline = f.top + f.ch * 0.44f
+            IosKit.text(canvas, title, x, titleBaseline, w, titleP)
+            val artistP = tp(f, f.ch * 0.135f, tokens.fgSecondary, true, Paint.Align.LEFT, min = 8f, max = 17f)
+            val artistBaseline = titleBaseline + titleP.textSize * 0.30f + artistP.textSize
+            IosKit.text(canvas, artist, x, artistBaseline, w, artistP)
+
             val barH = (f.ch * 0.045f).coerceIn(3f, 7f)
-            val barRect = RectF(x, barTop, x + w, barTop + barH)
-            drawProgress(canvas, barRect, media, now, tokens)
-            val timeP = tp(f, f.ch * 0.105f, tokens.fgMuted, false, Paint.Align.LEFT, min = 7f, max = 12f)
-            IosKit.text(canvas, timeLabel(media, now), x, barRect.bottom + timeP.textSize + f.ch * 0.035f, w, timeP)
-            drawStateChip(canvas, f, stateLabel(media), x + w, f.top + f.ch * 0.14f, w * 0.5f, media.isPlaying)
+            val timeP = tp(f, f.ch * 0.105f, tokens.fgSecondary, true, Paint.Align.LEFT, min = 8f, max = 12f)
+            val timeBaseline = f.bottom
+            val barBottom = (timeBaseline - timeP.textSize - 4f).coerceAtMost(f.bottom)
+            val barTop = (artistBaseline + artistP.textSize * 0.30f + f.ch * 0.045f)
+                .coerceAtMost(barBottom - barH)
+                .coerceAtLeast(artistBaseline + 1f)
+            val bar = scratchRect2.get()!!
+            bar.set(x, barTop, x + w, barTop + barH)
+            drawProgress(canvas, bar, media, now, tokens)
+            IosKit.text(canvas, timeLabel(media, now), x, timeBaseline, w, timeP)
         } else {
-            val artSide = min(f.cw * 0.92f, f.ch * 0.56f)
-            val art = RectF(f.cx - artSide * 0.5f, f.top, f.cx + artSide * 0.5f, f.top + artSide)
+            val artSide = min(f.cw * 0.92f, f.ch * 0.50f)
+            val art = scratchRect.get()!!
+            art.set(f.cx - artSide * 0.5f, f.top, f.cx + artSide * 0.5f, f.top + artSide)
             IosKit.glowDisc(canvas, art.centerX(), art.centerY(), artSide * 0.62f, tokens.glowTint, 0.14f)
             drawArtwork(canvas, art, media, tokens)
-            val y = art.bottom + f.ch * 0.10f
             val titleP = tp(f, f.ch * 0.13f, tokens.fgPrimary, true, Paint.Align.LEFT, min = 10f, max = 20f)
-            IosKit.text(canvas, title, f.left, y, f.cw, titleP)
-            val artistP = tp(f, f.ch * 0.095f, tokens.fgSecondary, false, Paint.Align.LEFT, min = 8f, max = 15f)
-            IosKit.text(canvas, artist, f.left, y + artistP.textSize * 1.25f, f.cw, artistP)
-            val barTop = (y + artistP.textSize * 2.4f).coerceAtMost(f.bottom - 10f)
+            val artistP = tp(f, f.ch * 0.095f, tokens.fgSecondary, true, Paint.Align.LEFT, min = 8f, max = 15f)
             val barH = (f.ch * 0.032f).coerceIn(3f, 6f)
-            drawProgress(canvas, RectF(f.left, barTop, f.right, barTop + barH), media, now, tokens)
+            val titleBaseline = art.bottom + f.ch * 0.06f + titleP.textSize
+            IosKit.text(canvas, title, f.left, titleBaseline, f.cw, titleP)
+            val artistBaseline = titleBaseline + artistP.textSize * 1.20f
+            IosKit.text(canvas, artist, f.left, artistBaseline, f.cw, artistP)
+            val barTop = (artistBaseline + f.ch * 0.04f).coerceAtMost(f.bottom - barH)
+            val bar = scratchRect2.get()!!
+            bar.set(f.left, barTop, f.right, barTop + barH)
+            drawProgress(canvas, bar, media, now, tokens)
         }
     }
 
@@ -292,20 +350,33 @@ object IosMediaWidgets {
         val tokens = f.tokens
         val media = sys.media
         val side = min(f.cw, f.ch)
-        val art = RectF(f.cx - side * 0.5f, f.cy - side * 0.5f, f.cx + side * 0.5f, f.cy + side * 0.5f)
+        val art = scratchRect.get()!!
+        art.set(f.cx - side * 0.5f, f.cy - side * 0.5f, f.cx + side * 0.5f, f.cy + side * 0.5f)
         IosKit.glowDisc(canvas, art.centerX(), art.centerY(), side * 0.60f, tokens.glowTint, 0.16f)
         drawArtwork(canvas, art, media, tokens)
 
         val stripH = (side * 0.26f).coerceAtLeast(24f)
-        val strip = RectF(art.left + side * 0.05f, art.bottom - stripH - side * 0.05f, art.right - side * 0.05f, art.bottom - side * 0.05f)
+        val strip = scratchRect2.get()!!
+        strip.set(
+            art.left + side * 0.05f,
+            art.bottom - stripH - side * 0.05f,
+            art.right - side * 0.05f,
+            art.bottom - side * 0.05f
+        )
         IosKit.panel(canvas, strip, tokens, strip.height() * 0.34f, tokens.glowTint, 0.88f)
         val titleP = tp(f, stripH * 0.36f, tokens.fgPrimary, true, Paint.Align.LEFT, min = 8f, max = 16f)
-        IosKit.text(canvas, trackTitle(media), strip.left + strip.width() * 0.07f, strip.top + strip.height() * 0.46f, strip.width() * 0.86f, titleP)
-        val artistP = tp(f, stripH * 0.26f, tokens.fgSecondary, false, Paint.Align.LEFT, min = 7f, max = 12f)
-        IosKit.text(canvas, trackArtist(media), strip.left + strip.width() * 0.07f, strip.top + strip.height() * 0.80f, strip.width() * 0.86f, artistP)
+        IosKit.text(
+            canvas, trackTitle(media), strip.left + strip.width() * 0.07f,
+            strip.top + strip.height() * 0.46f, strip.width() * 0.86f, titleP
+        )
+        val artistP = tp(f, stripH * 0.26f, tokens.fgSecondary, true, Paint.Align.LEFT, min = 8f, max = 12f)
+        IosKit.text(
+            canvas, trackArtist(media), strip.left + strip.width() * 0.07f,
+            strip.top + strip.height() * 0.80f, strip.width() * 0.86f, artistP
+        )
     }
 
-    // 3. WIDE — controls: thumbnail, title, artist, live progress line.
+    // 3. WIDE — controls: thumbnail, title/state row, artist/time row, live progress line.
     private fun drawControls(
         canvas: Canvas,
         f: IosFrame,
@@ -316,23 +387,49 @@ object IosMediaWidgets {
         val media = sys.media
         val now = SystemClock.elapsedRealtime()
         val side = min(f.ch, f.cw * 0.24f)
-        val art = RectF(f.left, f.cy - side * 0.5f, f.left + side, f.cy + side * 0.5f)
+        val art = scratchRect.get()!!
+        art.set(f.left, f.cy - side * 0.5f, f.left + side, f.cy + side * 0.5f)
         IosKit.glowDisc(canvas, art.centerX(), art.centerY(), side * 0.62f, tokens.glowTint, 0.14f)
         drawArtwork(canvas, art, media, tokens)
+
         val x = art.right + f.cw * 0.04f
         val w = (f.right - x).coerceAtLeast(10f)
-        if (c.showHeader) header(canvas, f, "MEDIA", tokens.fgMuted)
+        val showHeader = c.showHeader && f.ch >= 60f
+        val chipText = stateLabel(media)
+        val chipP = chipPaint(f, media.isPlaying)
+        if (showHeader) {
+            val headP = tp(f, f.ch * 0.10f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 13f)
+            val hb = f.top + headP.textSize
+            val chipW = min(IosKit.measure(chipText, chipP), w * 0.35f)
+            IosKit.text(canvas, "MEDIA", x, hb, w - chipW - 6f, headP)
+            IosKit.text(canvas, chipText, x + w, hb, chipW + 1f, chipP)
+        }
+
+        val barH = (f.ch * 0.075f).coerceIn(3f, 6f)
+        val bar = scratchRect2.get()!!
+        bar.set(x, f.bottom - barH, x + w, f.bottom)
+
+        val artistP = tp(f, f.ch * 0.16f, tokens.fgSecondary, true, Paint.Align.LEFT, min = 8f, max = 14f)
+        val artistBaseline = bar.top - 3.5f
         val titleP = tp(f, f.ch * 0.24f, tokens.fgPrimary, true, Paint.Align.LEFT, min = 10f, max = 20f)
-        IosKit.text(canvas, trackTitle(media), x, f.top + f.ch * 0.36f, w, titleP)
-        val artistP = tp(f, f.ch * 0.16f, tokens.fgSecondary, false, Paint.Align.LEFT, min = 8f, max = 14f)
-        IosKit.text(canvas, trackArtist(media), x, f.top + f.ch * 0.57f, w, artistP)
-        val barTop = f.top + f.ch * 0.72f
-        val barH = (f.ch * 0.07f).coerceIn(3f, 6f)
-        val barRect = RectF(x, barTop, x + w, barTop + barH)
-        drawProgress(canvas, barRect, media, now, tokens)
-        val timeP = tp(f, f.ch * 0.14f, tokens.fgMuted, false, Paint.Align.LEFT, min = 7f, max = 11f)
-        IosKit.text(canvas, timeLabel(media, now), x, (f.bottom - f.ch * 0.01f).coerceAtLeast(barRect.bottom + timeP.textSize * 0.8f), w * 0.8f, timeP)
-        drawStateChip(canvas, f, stateLabel(media), f.right, f.top + f.ch * 0.20f, f.cw * 0.28f, media.isPlaying)
+        val titleBaseline = artistBaseline - artistP.textSize - 2.5f
+
+        val timeText = timeLabel(media, now)
+        val timeP = tp(f, f.ch * 0.14f, tokens.fgSecondary, true, Paint.Align.RIGHT, min = 8f, max = 11f)
+        val timeW = min(IosKit.measure(timeText, timeP), w * 0.42f)
+        val artistMax = (w - timeW - 6f).coerceAtLeast(w * 0.35f)
+        IosKit.text(canvas, trackArtist(media), x, artistBaseline, artistMax, artistP)
+        IosKit.text(canvas, timeText, x + w, artistBaseline, timeW + 1f, timeP)
+
+        val titleMax = if (showHeader) {
+            w
+        } else {
+            val chipW = min(IosKit.measure(chipText, chipP), w * 0.35f)
+            IosKit.text(canvas, chipText, x + w, titleBaseline, chipW + 1f, chipP)
+            (w - chipW - 6f).coerceAtLeast(w * 0.35f)
+        }
+        IosKit.text(canvas, trackTitle(media), x, titleBaseline, titleMax, titleP)
+        drawProgress(canvas, bar, media, now, tokens)
     }
 
     // 4. PILL — minimal: glass glyph disc + title/artist.
@@ -346,34 +443,42 @@ object IosMediaWidgets {
         val media = sys.media
         val discR = min(f.ch * 0.40f, f.cw * 0.18f)
         if (f.isWide || f.cw > f.ch * 1.25f) {
-            val disc = RectF(f.left, f.cy - discR, f.left + discR * 2f, f.cy + discR)
+            val disc = scratchRect.get()!!
+            disc.set(f.left, f.cy - discR, f.left + discR * 2f, f.cy + discR)
             IosKit.panel(canvas, disc, tokens, discR, tokens.glowTint, 0.9f)
             IosKit.glyph(canvas, SharedGlyph.MUSIC, disc.centerX(), disc.centerY(), discR * 0.56f, tokens)
             val x = disc.right + f.cw * 0.04f
             val w = (f.right - x).coerceAtLeast(10f)
             val titleP = tp(f, f.ch * 0.24f, tokens.fgPrimary, true, Paint.Align.LEFT, min = 10f, max = 20f)
-            IosKit.text(canvas, trackTitle(media), x, f.cy - f.ch * 0.02f, w, titleP)
-            val subP = tp(f, f.ch * 0.16f, tokens.fgSecondary, false, Paint.Align.LEFT, min = 8f, max = 13f)
-            IosKit.text(canvas, trackArtist(media), x, f.cy + subP.textSize * 1.05f, w, subP)
+            val titleBaseline = f.cy - f.ch * 0.02f
+            IosKit.text(canvas, trackTitle(media), x, titleBaseline, w, titleP)
+            val subP = tp(f, f.ch * 0.16f, tokens.fgSecondary, true, Paint.Align.LEFT, min = 8f, max = 13f)
+            val subBaseline = titleBaseline + titleP.textSize * 0.30f + subP.textSize
+            IosKit.text(canvas, trackArtist(media), x, subBaseline, w, subP)
             if (c.showBadge) {
                 val dotR = (f.ch * 0.045f).coerceIn(2f, 4f)
-                val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = if (media.isPlaying) tokens.glowTint else tokens.fgMuted
-                }
+                val dot = shapePaint.get()!!
+                dot.reset()
+                dot.isAntiAlias = true
+                dot.style = Paint.Style.FILL
+                dot.color = if (media.isPlaying) tokens.glowTint else tokens.fgSecondary
                 canvas.drawCircle(f.right - dotR, f.top + dotR * 1.6f, dotR, dot)
             }
         } else {
-            val disc = RectF(f.cx - discR, f.top + f.ch * 0.08f, f.cx + discR, f.top + f.ch * 0.08f + discR * 2f)
+            val disc = scratchRect.get()!!
+            disc.set(f.cx - discR, f.top + f.ch * 0.08f, f.cx + discR, f.top + f.ch * 0.08f + discR * 2f)
             IosKit.panel(canvas, disc, tokens, discR, tokens.glowTint, 0.9f)
             IosKit.glyph(canvas, SharedGlyph.MUSIC, disc.centerX(), disc.centerY(), discR * 0.56f, tokens)
             val titleP = tp(f, f.ch * 0.13f, tokens.fgPrimary, true, Paint.Align.LEFT, min = 9f, max = 16f)
-            IosKit.text(canvas, trackTitle(media), f.left, disc.bottom + titleP.textSize * 1.2f, f.cw, titleP)
-            val subP = tp(f, f.ch * 0.095f, tokens.fgSecondary, false, Paint.Align.LEFT, min = 8f, max = 12f)
-            IosKit.text(canvas, trackArtist(media), f.left, disc.bottom + titleP.textSize * 1.2f + subP.textSize * 1.2f, f.cw, subP)
+            val titleBaseline = (disc.bottom + titleP.textSize * 1.15f).coerceAtMost(f.bottom - titleP.textSize)
+            IosKit.text(canvas, trackTitle(media), f.left, titleBaseline, f.cw, titleP)
+            val subP = tp(f, f.ch * 0.095f, tokens.fgSecondary, true, Paint.Align.LEFT, min = 8f, max = 12f)
+            val subBaseline = (titleBaseline + subP.textSize * 1.20f).coerceAtMost(f.bottom)
+            IosKit.text(canvas, trackArtist(media), f.left, subBaseline, f.cw, subP)
         }
     }
 
-    // 5. LARGE — full player: big album art glass frame, title, artist, progress line.
+    // 5. LARGE — full player: header, big album art, title, artist, progress line.
     private fun drawLarge(
         canvas: Canvas,
         f: IosFrame,
@@ -383,27 +488,47 @@ object IosMediaWidgets {
         val tokens = f.tokens
         val media = sys.media
         val now = SystemClock.elapsedRealtime()
-        if (c.showHeader) header(canvas, f, "NOW PLAYING", tokens.fgMuted)
-        drawStateChip(canvas, f, stateLabel(media), f.right, f.top + f.ch * 0.035f + tp(f, 10f, tokens.fgMuted).textSize, f.cw * 0.45f, media.isPlaying)
+        val chipText = stateLabel(media)
+        val chipP = chipPaint(f, media.isPlaying)
+        var cursor = f.top
+        if (c.showHeader) {
+            val headP = tp(f, f.ch * 0.10f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 13f)
+            val hb = f.top + headP.textSize
+            val chipW = min(IosKit.measure(chipText, chipP), f.cw * 0.45f)
+            IosKit.text(canvas, "NOW PLAYING", f.left, hb, f.cw - chipW - 8f, headP)
+            IosKit.text(canvas, chipText, f.right, hb, chipW + 1f, chipP)
+            cursor = hb + 5f
+        } else {
+            val hb = f.top + chipP.textSize
+            IosKit.text(canvas, chipText, f.right, hb, f.cw * 0.45f, chipP)
+            cursor = hb + 5f
+        }
 
-        val topOffset = if (c.showHeader) f.ch * 0.08f else 0f
-        val reserved = f.ch * 0.30f
-        val side = min(f.cw * 0.94f, (f.ch - topOffset - reserved).coerceAtLeast(f.ch * 0.25f))
-        val art = RectF(f.cx - side * 0.5f, f.top + topOffset, f.cx + side * 0.5f, f.top + topOffset + side)
+        val titleP = tp(f, f.ch * 0.075f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.01f, min = 11f, max = 22f)
+        val artistP = tp(f, f.ch * 0.046f, tokens.fgSecondary, true, Paint.Align.LEFT, min = 8f, max = 15f)
+        val timeP = tp(f, f.ch * 0.042f, tokens.fgSecondary, true, Paint.Align.LEFT, min = 8f, max = 12f)
+        val barH = (f.ch * 0.016f).coerceIn(3f, 6f)
+
+        val timeBaseline = f.bottom
+        val barBottom = timeBaseline - timeP.textSize - 3.5f
+        val barTop = barBottom - barH
+        val artistBaseline = barTop - 4.5f
+        val titleBaseline = artistBaseline - artistP.textSize - 3.5f
+        val textTop = titleBaseline - titleP.textSize
+
+        val available = (textTop - 5f - cursor).coerceAtLeast(12f)
+        val side = min(f.cw * 0.94f, available)
+        val art = scratchRect.get()!!
+        art.set(f.cx - side * 0.5f, cursor, f.cx + side * 0.5f, cursor + side)
         IosKit.glowDisc(canvas, art.centerX(), art.centerY(), side * 0.58f, tokens.glowTint, 0.18f)
         drawArtwork(canvas, art, media, tokens)
 
-        val titleP = tp(f, f.ch * 0.062f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.01f, min = 11f, max = 26f)
-        val titleY = art.bottom + titleP.textSize * 1.35f
-        IosKit.text(canvas, trackTitle(media), f.left, titleY, f.cw, titleP)
-        val artistP = tp(f, f.ch * 0.043f, tokens.fgSecondary, false, Paint.Align.LEFT, min = 8f, max = 16f)
-        IosKit.text(canvas, trackArtist(media), f.left, titleY + artistP.textSize * 1.35f, f.cw, artistP)
-        val barH = (f.ch * 0.014f).coerceIn(3f, 6f)
-        val barTop = titleY + artistP.textSize * 1.35f + f.ch * 0.018f
-        val barRect = RectF(f.left, barTop, f.right, barTop + barH)
-        drawProgress(canvas, barRect, media, now, tokens)
-        val timeP = tp(f, f.ch * 0.034f, tokens.fgMuted, false, Paint.Align.LEFT, min = 7f, max = 12f)
-        IosKit.text(canvas, timeLabel(media, now), f.left, barRect.bottom + timeP.textSize + f.ch * 0.008f, f.cw, timeP)
+        IosKit.text(canvas, trackTitle(media), f.left, titleBaseline, f.cw, titleP)
+        IosKit.text(canvas, trackArtist(media), f.left, artistBaseline, f.cw, artistP)
+        val bar = scratchRect2.get()!!
+        bar.set(f.left, barTop, f.right, barBottom)
+        drawProgress(canvas, bar, media, now, tokens)
+        IosKit.text(canvas, timeLabel(media, now), f.left, timeBaseline, f.cw, timeP)
     }
 
     // 6. MEDIUM — visualizer: bars driven by the real playback clock.
@@ -419,15 +544,39 @@ object IosMediaWidgets {
         val title = trackTitle(media)
         val artist = trackArtist(media)
         val barCount = 16
-        val barsTop = f.top + f.ch * (if (c.showHeader) 0.34f else 0.24f)
-        val barsBottom = f.bottom - f.ch * 0.10f
+
+        var cursor = f.top
+        if (c.showHeader) {
+            val headP = tp(f, f.ch * 0.10f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.14f, min = 7f, max = 13f)
+            IosKit.text(canvas, "VISUALIZER", f.left, cursor + headP.textSize, f.cw * 0.6f, headP)
+            cursor += headP.textSize + 4f
+        }
+        val titleP = tp(f, f.ch * 0.14f, tokens.fgPrimary, true, Paint.Align.LEFT, min = 9f, max = 18f)
+        val titleBaseline = cursor + titleP.textSize
+        IosKit.text(canvas, title, f.left, titleBaseline, f.cw * 0.66f, titleP)
+        val artistP = tp(f, f.ch * 0.10f, tokens.fgSecondary, true, Paint.Align.RIGHT, min = 8f, max = 13f)
+        IosKit.text(canvas, artist, f.right, titleBaseline, f.cw * 0.32f, artistP)
+
+        val barsTop = (titleBaseline + titleP.textSize * 0.25f + 4f)
+        val badgeOn = c.showBadge
+        val chipP = chipPaint(f, media.isPlaying)
+        val barsBottom = if (badgeOn) f.bottom - chipP.textSize - 3f else f.bottom
         val maxH = (barsBottom - barsTop).coerceAtLeast(6f)
         val gap = (f.cw / barCount) * 0.28f
         val barW = ((f.cw - gap * (barCount - 1)) / barCount).coerceAtLeast(1.5f)
         val playing = media.isPlaying && hasSession(media)
         val phase = if (playing) livePositionMs(media, now) / 1000.0 else 0.0
-        val active = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tokens.glowTint }
-        val soft = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tokens.primaryTint }
+        val active = barPaint.get()!!
+        active.reset()
+        active.isAntiAlias = true
+        active.style = Paint.Style.FILL
+        active.color = tokens.glowTint
+        val soft = barSoftPaint.get()!!
+        soft.reset()
+        soft.isAntiAlias = true
+        soft.style = Paint.Style.FILL
+        soft.color = tokens.primaryTint
+        val barRect = scratchRect.get()!!
         for (i in 0 until barCount) {
             val x = f.left + i * (barW + gap)
             val factor = if (playing) {
@@ -438,16 +587,12 @@ object IosMediaWidgets {
                 0.10f + 0.05f * abs(sin(i * 0.9).toFloat())
             }
             val h = (maxH * factor).coerceAtLeast(2f)
-            val rect = RectF(x, barsBottom - h, x + barW, barsBottom)
-            canvas.drawRoundRect(rect, barW * 0.5f, barW * 0.5f, if (i % 2 == 0) active else soft)
+            barRect.set(x, barsBottom - h, x + barW, barsBottom)
+            val r = barW * 0.5f
+            canvas.drawRoundRect(barRect, r, r, if (i % 2 == 0) active else soft)
         }
-        if (c.showHeader) header(canvas, f, "VISUALIZER", tokens.fgMuted)
-        val titleP = tp(f, f.ch * 0.16f, tokens.fgPrimary, true, Paint.Align.LEFT, min = 9f, max = 22f)
-        IosKit.text(canvas, title, f.left, barsTop - f.ch * 0.02f, f.cw * 0.68f, titleP)
-        val artistP = tp(f, f.ch * 0.105f, tokens.fgSecondary, false, Paint.Align.RIGHT, min = 8f, max = 14f)
-        IosKit.text(canvas, artist, f.right, barsTop - f.ch * 0.02f, f.cw * 0.30f, artistP)
-        if (c.showBadge) {
-            drawStateChip(canvas, f, stateLabel(media), f.right, barsBottom + f.ch * 0.10f, f.cw * 0.4f, media.isPlaying)
+        if (badgeOn) {
+            drawStateChip(canvas, f, stateLabel(media), f.right, f.bottom, f.cw * 0.4f, media.isPlaying)
         }
     }
 
@@ -463,46 +608,60 @@ object IosMediaWidgets {
         val now = SystemClock.elapsedRealtime()
         val playing = media.isPlaying && hasSession(media)
         val bodyH = f.ch * 0.66f
-        val body = RectF(f.left, f.top + (f.ch - bodyH) * 0.45f, f.right, f.top + (f.ch - bodyH) * 0.45f + bodyH)
+        val body = scratchRect.get()!!
+        body.set(f.left, f.top + (f.ch - bodyH) * 0.5f, f.right, f.top + (f.ch - bodyH) * 0.5f + bodyH)
         IosKit.glowDisc(canvas, f.cx, body.centerY(), body.width() * 0.42f, tokens.glowTint, 0.12f)
         IosKit.panel(canvas, body, tokens, body.height() * 0.16f, tokens.glowTint, 0.92f)
 
-        val window = RectF(
+        val window = scratchRect2.get()!!
+        window.set(
             body.left + body.width() * 0.12f,
             body.top + body.height() * 0.14f,
             body.right - body.width() * 0.12f,
             body.top + body.height() * 0.63f
         )
-        val windowFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = WidgetVisualTokens.withAlpha(tokens.cardInnerSurface, if (tokens.isDark) 190 else 150)
-        }
-        canvas.drawRoundRect(window, window.height() * 0.18f, window.height() * 0.18f, windowFill)
+        val windowFill = shapePaint.get()!!
+        windowFill.reset()
+        windowFill.isAntiAlias = true
+        windowFill.style = Paint.Style.FILL
+        windowFill.color = WidgetVisualTokens.withAlpha(tokens.cardInnerSurface, if (tokens.isDark) 190 else 150)
+        val wr = window.height() * 0.18f
+        canvas.drawRoundRect(window, wr, wr, windowFill)
 
         val reelR = window.height() * 0.34f
         val reelY = window.centerY()
         val leftX = window.left + window.width() * 0.27f
         val rightX = window.right - window.width() * 0.27f
         val spin = if (playing) (livePositionMs(media, now) / 1000.0 * 140.0).toFloat() else 0f
-        val reelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = (reelR * 0.20f).coerceIn(1.2f, 3f)
-            color = tokens.fgPrimary
-        }
-        val spokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            strokeWidth = (reelR * 0.16f).coerceIn(1f, 2.5f)
-            color = tokens.glowTint
-            strokeCap = Paint.Cap.ROUND
-        }
-        for ((idx, cx) in listOf(leftX, rightX).withIndex()) {
-            val reel = RectF(cx - reelR, reelY - reelR, cx + reelR, reelY + reelR)
-            canvas.drawOval(reel, reelPaint)
+        val ring = reelPaint.get()!!
+        ring.reset()
+        ring.isAntiAlias = true
+        ring.style = Paint.Style.STROKE
+        ring.strokeWidth = (reelR * 0.20f).coerceIn(1.2f, 3f)
+        ring.color = tokens.fgPrimary
+        val spokes = spokePaint.get()!!
+        spokes.reset()
+        spokes.isAntiAlias = true
+        spokes.style = Paint.Style.STROKE
+        spokes.strokeWidth = (reelR * 0.16f).coerceIn(1f, 2.5f)
+        spokes.strokeCap = Paint.Cap.ROUND
+        spokes.color = tokens.glowTint
+        val hub = hubPaint.get()!!
+        hub.reset()
+        hub.isAntiAlias = true
+        hub.style = Paint.Style.FILL
+        hub.color = tokens.fgPrimary
+        val reel = scratchRect3.get()!!
+        for (idx in 0..1) {
+            val cx = if (idx == 0) leftX else rightX
+            reel.set(cx - reelR, reelY - reelR, cx + reelR, reelY + reelR)
+            canvas.drawOval(reel, ring)
             for (s in 0 until 3) {
                 val a = Math.toRadians((spin * (if (idx == 0) 1f else 0.8f) + s * 120f).toDouble())
                 val dx = (reelR * 0.62f * Math.cos(a)).toFloat()
                 val dy = (reelR * 0.62f * Math.sin(a)).toFloat()
-                canvas.drawLine(cx, reelY, cx + dx, reelY + dy, spokePaint)
+                canvas.drawLine(cx, reelY, cx + dx, reelY + dy, spokes)
             }
-            val hub = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tokens.fgPrimary }
             canvas.drawCircle(cx, reelY, reelR * 0.22f, hub)
         }
         // tape bridge between reels
@@ -510,18 +669,25 @@ object IosMediaWidgets {
             canvas,
             leftX + reelR * 1.08f, reelY + reelR * 0.55f,
             rightX - reelR * 1.08f, reelY + reelR * 0.55f,
-            WidgetVisualTokens.withAlpha(tokens.fgMuted, 120),
+            WidgetVisualTokens.withAlpha(tokens.fgSecondary, 120),
             (reelR * 0.18f).coerceIn(1f, 3f)
         )
 
         val labelP = tp(f, body.height() * 0.15f, tokens.fgPrimary, true, Paint.Align.LEFT, min = 9f, max = 16f)
         val labelY = body.bottom - body.height() * 0.12f
-        IosKit.text(canvas, trackTitle(media), body.left + body.width() * 0.10f, labelY, body.width() * 0.62f, labelP)
-        if (c.showBadge) {
-            drawStateChip(
-                canvas, f, if (playing) "PLAY" else if (hasSession(media)) "PAUSE" else "IDLE",
-                body.right - body.width() * 0.08f, labelY, body.width() * 0.28f, playing
-            )
+        val labelX = body.left + body.width() * 0.10f
+        val stateText = if (playing) "PLAY" else if (hasSession(media)) "PAUSE" else "IDLE"
+        val chipP = chipPaint(f, playing)
+        val chipW = min(IosKit.measure(stateText, chipP), body.width() * 0.28f)
+        val chipped = c.showBadge
+        val titleMax = if (chipped) {
+            (body.right - body.width() * 0.08f - chipW - 8f - labelX).coerceAtLeast(body.width() * 0.30f)
+        } else {
+            body.width() * 0.80f
+        }
+        IosKit.text(canvas, trackTitle(media), labelX, labelY, titleMax, labelP)
+        if (chipped) {
+            IosKit.text(canvas, stateText, body.right - body.width() * 0.08f, labelY, chipW + 1f, chipP)
         }
     }
 
@@ -536,23 +702,35 @@ object IosMediaWidgets {
         val media = sys.media
         val device = IosKit.sanitizeLabel(media.outputDeviceName, "Phone Speaker")
         val discR = min(f.cw, f.ch) * 0.17f
+        val nameP = tp(f, f.ch * 0.115f, tokens.fgPrimary, true, Paint.Align.LEFT, min = 9f, max = 16f)
+        val volP = tp(f, f.ch * 0.09f, tokens.fgSecondary, true, Paint.Align.LEFT, min = 8f, max = 12f)
+        val barH = (f.ch * 0.035f).coerceIn(3f, 6f)
+        val headerPad = if (c.showHeader) f.ch * 0.06f else 0f
+        val blockH = headerPad + discR * 2f + nameP.textSize * 1.35f + volP.textSize * 1.35f + f.ch * 0.045f + barH
+        val start = f.top + ((f.ch - blockH) * 0.5f).coerceAtLeast(0f)
         val discCx = f.left + discR
-        val discCy = f.top + discR + (if (c.showHeader) f.ch * 0.06f else 0f)
+        val discCy = start + headerPad + discR
         IosKit.glowDisc(canvas, discCx, discCy, discR * 1.5f, tokens.glowTint, 0.16f)
-        IosKit.panel(canvas, RectF(discCx - discR, discCy - discR, discCx + discR, discCy + discR), tokens, discR, tokens.glowTint, 0.9f)
+        val disc = scratchRect.get()!!
+        disc.set(discCx - discR, discCy - discR, discCx + discR, discCy + discR)
+        IosKit.panel(canvas, disc, tokens, discR, tokens.glowTint, 0.9f)
         IosKit.glyph(canvas, SharedGlyph.SPEAKER, discCx, discCy, discR * 0.54f, tokens)
         if (c.showHeader) {
-            val hp = tp(f, f.ch * 0.11f, tokens.fgMuted, true, Paint.Align.RIGHT, 0.12f, min = 7f, max = 12f)
-            IosKit.text(canvas, stateLabel(media), f.right, discCy, f.cw * 0.48f, hp)
+            val hp = tp(
+                f, f.ch * 0.10f,
+                if (media.isPlaying) IosKit.accentText(tokens) else tokens.fgSecondary,
+                true, Paint.Align.RIGHT, 0.12f, min = 7f, max = 12f
+            )
+            IosKit.text(canvas, stateLabel(media), f.right, discCy + hp.textSize * 0.35f, f.cw * 0.48f, hp)
         }
-        val nameP = tp(f, f.ch * 0.115f, tokens.fgPrimary, true, Paint.Align.LEFT, min = 9f, max = 16f)
         val nameY = discCy + discR + nameP.textSize * 1.35f
         IosKit.text(canvas, device, f.left, nameY, f.cw, nameP)
-        val volP = tp(f, f.ch * 0.09f, tokens.fgSecondary, false, Paint.Align.LEFT, min = 8f, max = 12f)
-        IosKit.text(canvas, "Volume ${media.volumePercent.coerceIn(0, 100)}%", f.left, nameY + volP.textSize * 1.35f, f.cw, volP)
-        val barH = (f.ch * 0.035f).coerceIn(3f, 6f)
-        val barTop = (nameY + volP.textSize * 1.35f + f.ch * 0.045f).coerceAtMost(f.bottom - barH)
-        IosMetricDraw.bar(canvas, RectF(f.left, barTop, f.right, barTop + barH), volumeFraction(media), tokens)
+        val volY = nameY + volP.textSize * 1.35f
+        IosKit.text(canvas, "Volume ${media.volumePercent.coerceIn(0, 100)}%", f.left, volY, f.cw, volP)
+        val barTop = (volY + f.ch * 0.045f).coerceAtMost(f.bottom - barH)
+        val bar = scratchRect2.get()!!
+        bar.set(f.left, barTop, f.right, barTop + barH)
+        IosMetricDraw.bar(canvas, bar, volumeFraction(media), tokens)
     }
 
     // 9. MEDIUM — playlist shortcut: open music, with current track context.
@@ -564,20 +742,25 @@ object IosMediaWidgets {
     ) {
         val tokens = f.tokens
         val media = sys.media
-        if (c.showHeader) header(canvas, f, "PLAYLIST", tokens.fgMuted)
+        if (c.showHeader) header(canvas, f, "PLAYLIST", f.cw * 0.5f)
         val tileSide = min(f.ch * 0.76f, f.cw * 0.30f)
-        val tile = RectF(f.left, f.cy - tileSide * 0.5f + f.ch * 0.04f, f.left + tileSide, f.cy + tileSide * 0.5f + f.ch * 0.04f)
+        val tile = scratchRect.get()!!
+        tile.set(f.left, f.cy - tileSide * 0.5f, f.left + tileSide, f.cy + tileSide * 0.5f)
         IosKit.glowDisc(canvas, tile.centerX(), tile.centerY(), tileSide * 0.62f, tokens.glowTint, 0.16f)
         IosKit.panel(canvas, tile, tokens, tileSide * 0.28f, tokens.glowTint, 0.95f)
         IosKit.glyph(canvas, SharedGlyph.MUSIC, tile.centerX(), tile.centerY(), tileSide * 0.30f, tokens)
         val x = tile.right + f.cw * 0.045f
         val w = (f.right - x).coerceAtLeast(10f)
         val headP = tp(f, f.ch * 0.12f, tokens.fgPrimary, true, Paint.Align.LEFT, min = 10f, max = 18f)
-        IosKit.text(canvas, "Open Music", x, f.cy - f.ch * 0.02f, w, headP)
         val subText = if (hasSession(media)) trackTitle(media) else "Choose your playlist"
-        val subP = tp(f, f.ch * 0.095f, tokens.fgSecondary, false, Paint.Align.LEFT, min = 8f, max = 13f)
-        IosKit.text(canvas, subText, x, f.cy + subP.textSize * 1.15f, w, subP)
-        drawStateChip(canvas, f, "TAP TO OPEN", f.right, f.bottom, w, false)
+        val subP = tp(f, f.ch * 0.095f, tokens.fgSecondary, true, Paint.Align.LEFT, min = 8f, max = 13f)
+        val gap = f.ch * 0.03f
+        val blockH = headP.textSize * 0.95f + gap + subP.textSize * 0.95f
+        val top = f.cy - blockH * 0.5f
+        val headBaseline = top + headP.textSize * 0.95f
+        val subBaseline = headBaseline + gap + subP.textSize * 0.95f
+        IosKit.text(canvas, "Open Music", x, headBaseline, w, headP)
+        IosKit.text(canvas, subText, x, subBaseline, w, subP)
     }
 
     // 10. SMALL — app launch tile for the installed music player.
@@ -590,16 +773,22 @@ object IosMediaWidgets {
         val tokens = f.tokens
         val label = launchAppLabel(sys)
         val tileSide = min(f.cw, f.ch) * 0.46f
-        val tile = RectF(f.cx - tileSide * 0.5f, f.top + f.ch * 0.06f, f.cx + tileSide * 0.5f, f.top + f.ch * 0.06f + tileSide)
+        val labelP = tp(f, f.ch * 0.105f, tokens.fgPrimary, true, Paint.Align.CENTER, min = 9f, max = 16f)
+        val subP = tp(f, f.ch * 0.078f, tokens.fgSecondary, true, Paint.Align.CENTER, 0.12f, min = 7f, max = 11f)
+        val gap = tileSide * 0.08f
+        val subGap = if (c.showSubtitle) subP.textSize * 0.35f else 0f
+        val blockH = tileSide + gap + labelP.textSize * 0.92f +
+            (if (c.showSubtitle) subGap + subP.textSize * 0.95f else 0f)
+        val top = f.top + ((f.ch - blockH) * 0.5f).coerceAtLeast(0f)
+        val tile = scratchRect.get()!!
+        tile.set(f.cx - tileSide * 0.5f, top, f.cx + tileSide * 0.5f, top + tileSide)
         IosKit.glowDisc(canvas, tile.centerX(), tile.centerY(), tileSide * 0.72f, tokens.glowTint, 0.18f)
         IosKit.panel(canvas, tile, tokens, tileSide * 0.27f, tokens.glowTint, 0.95f)
         IosKit.glyph(canvas, SharedGlyph.MUSIC, tile.centerX(), tile.centerY(), tileSide * 0.30f, tokens)
-        val labelP = tp(f, f.ch * 0.105f, tokens.fgPrimary, true, Paint.Align.CENTER, min = 9f, max = 16f)
-        val labelY = (tile.bottom + labelP.textSize * 1.15f).coerceAtMost(f.bottom - f.ch * 0.10f)
+        val labelY = tile.bottom + gap + labelP.textSize * 0.92f
         IosKit.text(canvas, label, f.cx, labelY, f.cw, labelP)
         if (c.showSubtitle) {
-            val subP = tp(f, f.ch * 0.078f, tokens.fgMuted, true, Paint.Align.CENTER, 0.12f, min = 7f, max = 11f)
-            val subY = (labelY + subP.textSize * 1.3f).coerceAtMost(f.bottom - f.ch * 0.01f)
+            val subY = labelY + subGap + subP.textSize * 0.95f
             IosKit.text(canvas, "OPEN APP", f.cx, subY, f.cw, subP)
         }
     }

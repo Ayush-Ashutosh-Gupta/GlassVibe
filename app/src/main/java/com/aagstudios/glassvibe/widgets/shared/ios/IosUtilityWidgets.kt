@@ -2,6 +2,7 @@ package com.aagstudios.glassvibe.widgets.shared.ios
 
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RectF
 import com.aagstudios.glassvibe.model.BirthdayTarget
 import com.aagstudios.glassvibe.model.WidgetCustomization
 import com.aagstudios.glassvibe.utils.RealSystemDataState
@@ -14,6 +15,8 @@ import com.aagstudios.glassvibe.widgets.shared.SharedGlyph
  * those. Every tap is a real action; the torch tile only lights a flash unit the device has.
  */
 object IosUtilityWidgets {
+
+    private val scratchRect = ThreadLocal.withInitial { RectF() }
 
     const val TORCH_ON_LABEL = "On"
     const val TORCH_OFF_LABEL = "Off"
@@ -92,7 +95,7 @@ object IosUtilityWidgets {
         if (!c.showSubtitle) return
         IosKit.text(
             canvas, text, f.left, f.bottom, f.cw * 0.96f,
-            tp(f, f.ch * 0.092f, color, false, min = 7f, max = 13f)
+            tp(f, f.ch * 0.092f, color, true, min = 7f, max = 13f)
         )
     }
 
@@ -100,7 +103,7 @@ object IosUtilityWidgets {
     private fun drawCalculator(canvas: Canvas, f: IosFrame, c: WidgetCustomization) {
         val tokens = f.tokens
         val accent = tokens.glowTint
-        header(canvas, f, c, "Calculator", tokens.fgMuted)
+        header(canvas, f, c, "Calculator", tokens.fgSecondary)
         val headerSpace = if (c.showHeader) f.ch * 0.14f else 0f
         val footerSpace = if (c.showSubtitle) f.ch * 0.16f else 0f
         val availH = (f.ch - headerSpace - footerSpace).coerceAtLeast(20f)
@@ -114,7 +117,7 @@ object IosUtilityWidgets {
             val symSize = r * 1.5f
             IosKit.text(
                 canvas, "=", gx, cy + symSize * 0.34f, r * 2.2f,
-                tp(f, symSize, if (tokens.isDark) tokens.fgPrimary else accent, true, Paint.Align.CENTER, min = 12f, max = 40f)
+                tp(f, symSize, if (tokens.isDark) tokens.fgPrimary else IosKit.accentText(tokens), true, Paint.Align.CENTER, min = 12f, max = 40f)
             )
             val textLeft = gx + r * 1.6f
             val textW = (f.right - textLeft).coerceAtLeast(40f)
@@ -125,7 +128,7 @@ object IosUtilityWidgets {
             if (c.showSubtitle) {
                 IosKit.text(
                     canvas, CALCULATOR_HINT, textLeft, f.top + f.ch * 0.72f, textW,
-                    tp(f, f.ch * 0.10f, tokens.fgSecondary, false, min = 7f, max = 14f)
+                    tp(f, f.ch * 0.10f, tokens.fgSecondary, true, min = 7f, max = 14f)
                 )
             }
             return
@@ -140,13 +143,20 @@ object IosUtilityWidgets {
             for (col in 0 until 3) {
                 val l = left + col * (cell + gap)
                 val t = top + row * (cell + gap)
+                val light = !tokens.isDark
                 val color = when {
                     col == 2 -> tokens.glowTint
                     row == 3 -> tokens.secondaryTint
-                    else -> tokens.fgMuted
+                    else -> if (light) tokens.fgSecondary else tokens.fgMuted
                 }
                 val isEq = row == 3 && col == 1
-                IosKit.glowDisc(canvas, l + cell * 0.5f, t + cell * 0.5f, cell * 0.5f, color, if (isEq) 0.9f else if (col == 2) 0.55f else 0.20f)
+                val alpha = when {
+                    isEq -> if (light) 0.95f else 0.9f
+                    col == 2 -> if (light) 0.85f else 0.55f
+                    row == 3 -> if (light) 0.70f else 0.20f
+                    else -> if (light) 0.42f else 0.20f
+                }
+                IosKit.glowDisc(canvas, l + cell * 0.5f, t + cell * 0.5f, cell * 0.5f, color, alpha)
             }
         }
         val eqSize = cell * 1.1f
@@ -161,7 +171,7 @@ object IosUtilityWidgets {
     private fun drawScanner(canvas: Canvas, f: IosFrame, c: WidgetCustomization) {
         val tokens = f.tokens
         val accent = tokens.glowTint
-        header(canvas, f, c, "Scanner", tokens.fgMuted)
+        header(canvas, f, c, "Scanner", tokens.fgSecondary)
         val headerSpace = if (c.showHeader) f.ch * 0.14f else 0f
         val footerSpace = if (c.showSubtitle) f.ch * 0.16f else 0f
         val availH = (f.ch - headerSpace - footerSpace).coerceAtLeast(20f)
@@ -181,7 +191,7 @@ object IosUtilityWidgets {
             if (c.showSubtitle) {
                 IosKit.text(
                     canvas, SCANNER_HINT, textLeft, f.top + f.ch * 0.72f, textW,
-                    tp(f, f.ch * 0.10f, tokens.fgSecondary, false, min = 7f, max = 14f)
+                    tp(f, f.ch * 0.10f, tokens.fgSecondary, true, min = 7f, max = 14f)
                 )
             }
             return
@@ -192,9 +202,10 @@ object IosUtilityWidgets {
     }
 
     private fun drawViewfinder(canvas: Canvas, cx: Float, cy: Float, r: Float, accent: Int, tokens: com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens) {
+        val box = scratchRect.get().apply { set(cx - r, cy - r, cx + r, cy + r) }
         IosKit.panel(
             canvas,
-            android.graphics.RectF(cx - r, cy - r, cx + r, cy + r),
+            box,
             tokens = tokens,
             accentTint = accent,
             fillAlpha = if (tokens.isDark) 0.30f else 0.22f
@@ -223,18 +234,18 @@ object IosUtilityWidgets {
         val tokens = f.tokens
         val active = supported && on
         val accent = when {
-            !supported -> tokens.fgMuted
+            !supported -> tokens.fgSecondary
             active -> tokens.glowTint
             else -> tokens.secondaryTint
         }
-        header(canvas, f, c, "Torch", tokens.fgMuted)
+        header(canvas, f, c, "Torch", tokens.fgSecondary)
         if (active) {
             IosKit.glowDisc(canvas, f.left + f.cw * 0.5f, f.top + f.ch * 0.50f, f.cw * 0.42f, accent, if (tokens.isDark) 0.24f else 0.14f)
         }
         val glyphR = (minOf(f.cw, f.ch) * 0.085f).coerceIn(7f, 18f)
         val glyphColor = when {
-            !supported -> tokens.fgMuted
-            active -> tokens.glowTint
+            !supported -> tokens.fgSecondary
+            active -> IosKit.accentText(tokens)
             else -> tokens.fgSecondary
         }
         IosKit.glyph(canvas, SharedGlyph.BOLT, f.right - glyphR, f.top + f.ch * 0.15f, glyphR, tokens, glyphColor, accent)
@@ -242,9 +253,9 @@ object IosUtilityWidgets {
         val labelSize = f.ch * 0.30f
         IosKit.text(
             canvas, label, f.left + f.cw * 0.5f, f.top + f.ch * 0.56f, f.cw * 0.92f,
-            tp(f, labelSize, if (!supported) tokens.fgMuted else if (active) tokens.fgPrimary else tokens.fgPrimary, true, Paint.Align.CENTER, min = 16f, max = 56f)
+            tp(f, labelSize, if (!supported) tokens.fgSecondary else tokens.fgPrimary, true, Paint.Align.CENTER, min = 16f, max = 56f)
         )
-        subtitle(canvas, f, c, torchHint(supported), if (!supported) tokens.fgMuted else tokens.fgSecondary)
+        subtitle(canvas, f, c, torchHint(supported), tokens.fgSecondary)
     }
 
     /** util_birthday_countdown: days until the stored birthday or anniversary. */
@@ -252,27 +263,27 @@ object IosUtilityWidgets {
         val tokens = f.tokens
         val now = System.currentTimeMillis()
         val set = target.isSet && target.daysRemaining(now) != null
-        val accent = if (set) tokens.glowTint else tokens.fgMuted
-        header(canvas, f, c, "Countdown", tokens.fgMuted)
+        val accent = if (set) tokens.glowTint else tokens.fgSecondary
+        header(canvas, f, c, "Countdown", tokens.fgSecondary)
         val value = birthdayValueLabel(target, now)
         val isToday = set && value == "Today"
         val glyphR = (minOf(f.cw, f.ch) * 0.09f).coerceIn(8f, 18f)
         IosKit.glyph(
             canvas, SharedGlyph.CALENDAR, f.right - glyphR, f.top + f.ch * 0.15f, glyphR, tokens,
-            if (set) (if (tokens.isDark) tokens.fgPrimary else accent) else tokens.fgMuted, accent
+            if (set) (if (tokens.isDark) tokens.fgPrimary else IosKit.accentText(tokens)) else tokens.fgSecondary, accent
         )
         val valueTop = if (c.showHeader) f.ch * 0.22f else f.ch * 0.08f
         val valueSize = if (isToday) f.ch * 0.26f else f.ch * 0.36f
         IosKit.text(
             canvas, value, f.left, f.top + valueTop + valueSize * 0.80f, f.cw * 0.86f,
-            tp(f, valueSize, if (set) tokens.fgPrimary else tokens.fgMuted, true, min = 14f, max = 58f)
+            tp(f, valueSize, if (set) tokens.fgPrimary else tokens.fgSecondary, true, min = 14f, max = 58f)
         )
         if (set && !isToday) {
             IosKit.text(
                 canvas, "days", f.left, f.top + valueTop + valueSize * 0.80f + f.ch * 0.13f, f.cw * 0.86f,
-                tp(f, f.ch * 0.10f, accent, true, min = 7f, max = 15f)
+                tp(f, f.ch * 0.10f, IosKit.accentText(tokens), true, min = 7f, max = 15f)
             )
         }
-        subtitle(canvas, f, c, birthdayHint(target, now), if (set) tokens.fgSecondary else tokens.fgMuted)
+        subtitle(canvas, f, c, birthdayHint(target, now), tokens.fgSecondary)
     }
 }
