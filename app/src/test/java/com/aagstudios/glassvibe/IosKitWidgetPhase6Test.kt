@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
 import com.aagstudios.glassvibe.model.BirthdayTarget
 import com.aagstudios.glassvibe.model.ExpenseEntry
@@ -297,6 +298,47 @@ class IosKitWidgetPhase6Test {
 
             // Tapping an overlay that does not exist is ignored.
             assertEquals(IosGameEngine.encode(fresh), IosGameEngine.encode(IosGameEngine.tap(fresh, 7, NOW)))
+        }
+    }
+
+    @Test
+    fun timingGamesScoreOnTheLiveClockAndNeverTickInBackground() {
+        val timingIds = listOf(
+            "game_widget_reaction", "game_widget_perfect_pour",
+            "game_widget_fill_glass", "game_widget_water_ripple"
+        )
+        val widgetById = WidgetCatalogRepository.allWidgets.associateBy { it.id }
+        val data = RichData.build()
+        for (id in timingIds) {
+            assertNull("$id must not alarm tick while playing", IosWidgetUpdateScheduler.cadenceFor(id))
+            val start = IosGameEngine.start(id, 42L, NOW, 0)
+            assertEquals("$id fresh must expose one tap choice", 1, IosGameWidgets.choices(start).size)
+            assertEquals("$id prompt must explain timing", true, IosGameWidgets.prompt(start).isNotBlank())
+
+            val hitAt = if (id == "game_widget_water_ripple") {
+                NOW + start.target.toLong() - 200L
+            } else {
+                NOW + start.target.toLong()
+            }
+            val hit = IosGameEngine.tap(start, -1, hitAt)
+            assertEquals("$id tap on target must win", IosGameEngine.STATUS_WON, hit.status)
+            assertTrue("$id win must score > 0", hit.score > 0)
+            assertEquals(1, hit.moves)
+
+            val miss = IosGameEngine.tap(start, -1, NOW + start.target.toLong() * 2L)
+            assertEquals("$id tap off target must lose", IosGameEngine.STATUS_LOST, miss.status)
+            assertEquals(0, miss.score)
+
+            val widget = requireNotNull(widgetById[id])
+            val (w, h) = renderSize(widget.sizeType)
+            for (dark in listOf(false, true)) {
+                val customization = WidgetCustomization(isDarkGlass = dark)
+                val live = start.copy(startedAtMs = SystemClock.elapsedRealtime() - start.target / 2L)
+                IosGameStore.save(context, 1, live)
+                val bitmap = render(widget, w, h, customization, data, appWidgetId = 1)
+                assertTrue("$id live timing render produced no pixels (dark=$dark)", bitmapHasVisiblePixels(bitmap))
+                assertEquals("$id live state must survive redraw", live, IosGameStore.load(context, 1, id))
+            }
         }
     }
 

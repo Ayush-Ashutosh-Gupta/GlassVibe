@@ -32,8 +32,13 @@ object IosWidgetDrawer {
         val tokens = WidgetVisualTokens.resolve(context, customization)
         val id = widget.id
         val density = context.resources.displayMetrics.density
+        val isGame = IosWidgetRouting.isGame(id)
         val overlayInset = if (hasOverlayControls(id)) 32f * density else 0f
-        val frame = IosKit.frame(width.toFloat(), height.toFloat(), tokens, overlayInset)
+        val frame = if (isGame) {
+            IosKit.gameFrame(width.toFloat(), height.toFloat(), tokens)
+        } else {
+            IosKit.frame(width.toFloat(), height.toFloat(), tokens, overlayInset)
+        }
         when {
             IosWidgetRouting.isClock(id) -> IosClockWidgets.draw(canvas, frame, id, customization, sysData)
             IosWidgetRouting.isDate(id) -> IosDateWidgets.draw(canvas, frame, id, customization, sysData)
@@ -71,7 +76,14 @@ object IosWidgetDrawer {
             )
             else -> Unit
         }
-        IosKit.drawCredit(canvas, width.toFloat(), height.toFloat(), tokens)
+        if (isGame) {
+            IosKit.drawCredit(
+                canvas, width.toFloat(), height.toFloat(), tokens,
+                colorOverride = WidgetVisualTokens.withAlpha(0xFFFFFFFF.toInt(), 225)
+            )
+        } else {
+            IosKit.drawCredit(canvas, width.toFloat(), height.toFloat(), tokens)
+        }
     }
 
     /** Widgets that carry real RemoteViews overlay buttons (play/pause, start/reset, lap). */
