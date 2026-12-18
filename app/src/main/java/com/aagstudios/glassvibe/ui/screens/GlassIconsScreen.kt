@@ -1,6 +1,7 @@
 package com.aagstudios.glassvibe.ui.screens
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,12 +57,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aagstudios.glassvibe.model.InstalledAppShortcut
-import com.aagstudios.glassvibe.repository.WidgetCatalogRepository
 import com.aagstudios.glassvibe.ui.theme.ThemeManager
 import com.aagstudios.glassvibe.utils.RealSystemDataProvider
-import com.aagstudios.glassvibe.widgets.AppWidgetPinHelper
+import com.aagstudios.glassvibe.launcher.GlassHomeActivity
+import com.aagstudios.glassvibe.launcher.GlassIconCustomizer
 import com.aagstudios.glassvibe.widgets.GlassIconsWidgetProvider
-import com.aagstudios.glassvibe.widgets.PinRequestResult
+import com.aagstudios.glassvibe.repository.WidgetCatalogRepository
 import com.aagstudios.glassvibe.widgets.shared.ios.GlassIconStyle
 import com.aagstudios.glassvibe.widgets.shared.ios.IosGlassIconRenderer
 import com.aagstudios.glassvibe.widgets.shared.ios.IosKit
@@ -100,6 +101,7 @@ fun GlassIconsPickerContent(
     headerSubtitle: String,
     confirmLabel: String,
     modifier: Modifier = Modifier,
+    showLauncherActions: Boolean = false,
     onClose: () -> Unit,
     onConfirm: (ShortcutConfig) -> String?
 ) {
@@ -202,7 +204,7 @@ fun GlassIconsPickerContent(
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = "Tap the widget on your home screen to open the real app.",
+                    text = "Pin as a home screen shortcut with this finished icon. It opens the real app.",
                     color = palette.textSecondary,
                     fontSize = 11.sp
                 )
@@ -256,6 +258,80 @@ fun GlassIconsPickerContent(
                         maxLines = 1
                     )
                 }
+            }
+        }
+
+        if (showLauncherActions) {
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = {
+                        statusMessage = try {
+                            context.startActivity(Intent(context, GlassHomeActivity::class.java))
+                            "Opening GlassVibe Launcher. Tap any icon to open the real app."
+                        } catch (_: Exception) {
+                            "Could not open GlassVibe Launcher."
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.chipSurface)
+                ) {
+                    Text("Open Launcher", color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Button(
+                    onClick = {
+                        statusMessage = if (GlassIconCustomizer.applyLauncherIcon(context, selectedStyle)) {
+                            "GlassVibe icon switched to ${selectedStyle.label}. Check your home screen; it may need a moment to refresh."
+                        } else {
+                            "Could not switch the GlassVibe icon on this device."
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primaryAccent)
+                ) {
+                    Text(
+                        "GlassVibe Icon",
+                        color = if (palette.isDark) Color(0xFF070707) else Color.White,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = {
+                        statusMessage = try {
+                            context.startActivity(GlassIconCustomizer.homeSettingsIntent())
+                            "Choose GlassVibe as your default home app. Switch back any time from here."
+                        } catch (_: Exception) {
+                            "Open system settings > Home app to choose GlassVibe."
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.chipSurface)
+                ) {
+                    Text("Default Home App", color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Text(
+                    text = "Icon: ${GlassIconCustomizer.selectedIconStyle(context).label}\nStyle: ${selectedStyle.label}",
+                    color = palette.textSecondary,
+                    fontSize = 10.sp,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
@@ -435,7 +511,7 @@ fun GlassIconsConfigureHost(
             palette = palette,
             initial = initial,
             headerTitle = "Glass App Icon",
-            headerSubtitle = "Pick an app and one of 7 glass styles",
+            headerSubtitle = "Widget: pick an app and one of 7 glass styles",
             confirmLabel = "Save & Place Widget",
             modifier = Modifier
                 .fillMaxSize()
@@ -474,8 +550,9 @@ fun GlassIconsScreen(onBack: () -> Unit) {
             palette = palette,
             initial = null,
             headerTitle = "Glass Icons",
-            headerSubtitle = "Glass widgets for every installed app",
-            confirmLabel = "Add to Home Screen",
+            headerSubtitle = "Finished app icons in 7 styles, no glass sheet",
+            confirmLabel = "Pin Icon Shortcut",
+            showLauncherActions = true,
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
@@ -490,16 +567,21 @@ fun GlassIconsScreen(onBack: () -> Unit) {
 }
 
 private fun pinShortcut(context: Context, config: ShortcutConfig): String? {
-    val item = WidgetCatalogRepository.findById(GlassIconsWidgetProvider.WIDGET_ID) ?: return null
-    return when (val result = AppWidgetPinHelper.pinWidgetToHomeScreen(
+    val installed = RealSystemDataProvider.queryInstalledLaunchableApps(context)
+        .any { it.packageName == config.packageName } ||
+        GlassIconCustomizer.launchIntentFor(context, config.packageName) != null
+    if (!installed) {
+        return "${config.label} is not installed or has no launchable screen."
+    }
+    val pinned = GlassIconCustomizer.pinRemadeShortcut(
         context = context,
-        widget = item,
-        customization = item.defaultCustomization,
-        shortcutConfig = config
-    )) {
-        is PinRequestResult.AwaitingConfirmation ->
-            "Confirm placement of ${config.label} on your home screen."
-        is PinRequestResult.UnsupportedLauncher -> result.reason
-        is PinRequestResult.Error -> result.message
+        packageName = config.packageName,
+        label = config.label,
+        style = config.style
+    )
+    return if (pinned) {
+        "Confirm adding the ${config.label} shortcut. Its icon is the full ${config.style.label} remake and opens the real app."
+    } else {
+        "This launcher does not support pinned shortcuts. Use GlassVibe Launcher to show ${config.label} with the remade icon."
     }
 }

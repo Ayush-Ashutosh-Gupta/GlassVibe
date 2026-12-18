@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_clear_crystal_bg">#3D8BFF</color>
+    <color name="ic_launcher_frosted_bg">#F4F9FF</color>
+    <color name="ic_launcher_dark_crystal_bg">#2B3042</color>
+    <color name="ic_launcher_tinted_bg">#7C5CFF</color>
+    <color name="ic_launcher_outline_bg">#1A2338</color>
+    <color name="ic_launcher_neon_glow_bg">#1A1236</color>
+    <color name="ic_launcher_coloured_glass_bg">#4C8DFF</color>
+</resources>
