@@ -62,6 +62,16 @@ object IosKit {
     private val scratchRect = ThreadLocal.withInitial { RectF() }
     private val creditPaint = ThreadLocal.withInitial { TextPaint(Paint.ANTI_ALIAS_FLAG) }
 
+    // Text paints come from a bounded per-thread pool, reset at the start of each widget draw.
+    // Every paint() call inside one draw returns a distinct object, so held paints never alias.
+    private const val PAINT_POOL_SIZE = 48
+    private val paintPool = ThreadLocal.withInitial { Array(PAINT_POOL_SIZE) { TextPaint(Paint.ANTI_ALIAS_FLAG) } }
+    private val paintCursor = ThreadLocal.withInitial { intArrayOf(0) }
+
+    fun beginPaintScope() {
+        paintCursor.get()!![0] = 0
+    }
+
     // Shaders are immutable before draw, so identical geometry+colour reuses the native shader.
     private data class ShaderKey(
         val kind: Int,
@@ -112,12 +122,23 @@ object IosKit {
         typeface: Typeface = Typeface.DEFAULT,
         align: Paint.Align = Paint.Align.LEFT,
         letterSpacing: Float = 0f
-    ): TextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = color
-        this.textSize = size
-        this.typeface = typeface
-        this.textAlign = align
-        this.letterSpacing = letterSpacing
+    ): TextPaint {
+        val cursor = paintCursor.get()!!
+        val index = cursor[0]
+        val tp = if (index < PAINT_POOL_SIZE) {
+            cursor[0] = index + 1
+            paintPool.get()!![index]
+        } else {
+            TextPaint(Paint.ANTI_ALIAS_FLAG)
+        }
+        tp.reset()
+        tp.flags = Paint.ANTI_ALIAS_FLAG
+        tp.color = color
+        tp.textSize = size
+        tp.typeface = typeface
+        tp.textAlign = align
+        tp.letterSpacing = letterSpacing
+        return tp
     }
 
     /**
@@ -151,14 +172,17 @@ object IosKit {
         val p = creditPaint.get()!!
         p.reset()
         p.isAntiAlias = true
-        p.color = WidgetVisualTokens.withAlpha(tokens.fgMuted, 128)
+        p.color = WidgetVisualTokens.withAlpha(tokens.fgMuted, 168)
         p.textSize = size
         p.typeface = tokens.regularTypeface
         p.textAlign = tokens.paintAlign
         p.letterSpacing = 0.015f
+        val avail = (width - hPad * 2f).coerceAtLeast(10f)
+        val measured = p.measureText(CREDIT_TEXT)
+        if (measured > avail) p.textSize = (size * avail / measured).coerceAtLeast(7.5f)
         val x = tokens.alignedX(hPad, width - hPad)
         val baseline = height - vPad * 0.62f
-        text(canvas, CREDIT_TEXT, x, baseline, (width - hPad * 2f).coerceAtLeast(10f), p)
+        canvas.drawText(CREDIT_TEXT, x, baseline, p)
     }
 
     /** Frosted sub-panel with continuous corners, top glint and a soft rim. */

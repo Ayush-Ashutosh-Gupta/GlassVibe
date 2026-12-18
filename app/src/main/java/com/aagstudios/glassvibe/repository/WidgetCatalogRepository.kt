@@ -257,7 +257,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.MEDIUM_4x2,
                 tags = listOf("weather", "hourly", "forecast", "timeline"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.FROSTED,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 8
                 )
             )
@@ -286,7 +286,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.SMALL_2x2,
                 tags = listOf("weather", "temperature", "thermometer", "card"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.PRISM,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 6,
                     secondaryTintIndex = 3,
                     fontStyle = FontStyleOption.GEOMETRIC
@@ -304,7 +304,7 @@ object WidgetCatalogRepository {
                 isPopular = true,
                 tags = listOf("weather", "animated", "liquid", "rain", "clouds"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.LIQUID,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 4,
                     secondaryTintIndex = 8,
                     manualLiquidLevel = 0.42f
@@ -320,7 +320,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.MEDIUM_4x2,
                 tags = listOf("weather", "sunrise", "sunset", "sun", "solar", "astronomy"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.FROSTED,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 3,
                     secondaryTintIndex = 6
                 )
@@ -335,7 +335,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.SMALL_2x2,
                 tags = listOf("weather", "uv", "aqi", "air quality", "pollution"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.NEON_EDGE,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 1,
                     secondaryTintIndex = 4
                 )
@@ -351,7 +351,7 @@ object WidgetCatalogRepository {
                 isNewRelease = true,
                 tags = listOf("weather", "uv", "sun", "index"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.PRISM,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 3,
                     secondaryTintIndex = 6
                 )
@@ -734,7 +734,7 @@ object WidgetCatalogRepository {
                 sizeType = WidgetSizeType.WIDE_4x1,
                 tags = listOf("countdown", "milestone", "launch", "deadline"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.NEON_EDGE,
+                    glassStyle = GlassStyle.CRYSTAL,
                     tintIndex = 2
                 )
             )
@@ -1748,7 +1748,7 @@ object WidgetCatalogRepository {
                 isNewRelease = true,
                 tags = listOf("decorative", "date", "elegant", "serif", "calendar"),
                 defaultCustomization = WidgetCustomization(
-                    glassStyle = GlassStyle.MATTE_DARK,
+                    glassStyle = GlassStyle.FROSTED,
                     tintIndex = 3,
                     fontStyle = FontStyleOption.EDITORIAL_SERIF
                 )

@@ -40,7 +40,6 @@ object DecorativeGamesSharedDrawers {
         )
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tokens.fgPrimary; typeface = tokens.boldTypeface; textAlign = tokens.paintAlign }
         val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tokens.fgMuted; typeface = tokens.regularTypeface; textAlign = tokens.paintAlign }
-        val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tokens.glowTint; typeface = tokens.boldTypeface; textAlign = tokens.paintAlign }
 
         val maxW = (w - pad * 2f).coerceAtLeast(24f)
         val ax = tokens.alignedX(pad, w - pad)
@@ -126,15 +125,6 @@ object DecorativeGamesSharedDrawers {
                 }
                 titlePaint.textSize = (unit * 0.13f * tokens.textScale).coerceIn(10f, 24f)
                 SharedTextHelper.drawFittedText(canvas, "Retro Cyber", ax, contentTop + (h - contentTop) * 0.44f, maxW * 0.58f, titlePaint)
-            }
-
-            "deco_elegant_date" -> {
-                titlePaint.textSize = (unit * 0.24f * tokens.textScale).coerceIn(16f, 44f)
-                SharedTextHelper.drawFittedText(canvas, "${sys.calendar.dayOfMonth}", ax, contentTop + (h - contentTop) * 0.46f, maxW, titlePaint)
-                if (customization.showSubtitle) {
-                    accentPaint.textSize = (unit * 0.092f * tokens.textScale).coerceIn(9f, 18f)
-                    SharedTextHelper.drawFittedText(canvas, "${sys.calendar.dayOfWeek} • ${sys.calendar.monthTitle}", ax, contentTop + (h - contentTop) * 0.78f, maxW, accentPaint)
-                }
             }
 
             else -> {

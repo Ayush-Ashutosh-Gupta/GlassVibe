@@ -112,17 +112,26 @@ object IosWeatherWidgets {
         else -> "Hazardous"
     }
 
+    private val trackPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val fillPaint = ThreadLocal.withInitial { Paint(Paint.ANTI_ALIAS_FLAG) }
+    private val scratchRect = ThreadLocal.withInitial { RectF() }
+
     private fun bar(canvas: Canvas, rect: RectF, fraction: Float, tokens: WidgetVisualTokens, fillColor: Int = tokens.glowTint) {
         val h = rect.height().coerceAtLeast(2f)
         val r = h * 0.5f
-        val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = WidgetVisualTokens.withAlpha(tokens.fgMuted, 55)
-        }
+        val track = trackPaint.get()!!
+        track.reset()
+        track.isAntiAlias = true
+        track.color = WidgetVisualTokens.withAlpha(tokens.fgMuted, 55)
         canvas.drawRoundRect(rect, r, r, track)
         val f = fraction.coerceIn(0f, 1f)
         if (f > 0.001f) {
-            val fillRect = RectF(rect.left, rect.top, rect.left + (rect.width() * f).coerceAtLeast(h), rect.bottom)
-            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fillColor }
+            val fillRect = scratchRect.get()!!
+            fillRect.set(rect.left, rect.top, rect.left + (rect.width() * f).coerceAtLeast(h), rect.bottom)
+            val fill = fillPaint.get()!!
+            fill.reset()
+            fill.isAntiAlias = true
+            fill.color = fillColor
             canvas.drawRoundRect(fillRect, r, r, fill)
         }
     }
@@ -139,7 +148,7 @@ object IosWeatherWidgets {
         val tokens = f.tokens
         IosKit.text(
             canvas, label.uppercase(), cx, top + f.ch * 0.075f, width,
-            tp(f, f.ch * 0.065f, tokens.fgMuted, true, Paint.Align.CENTER, 0.10f)
+            tp(f, f.ch * 0.065f, tokens.fgSecondary, true, Paint.Align.CENTER, 0.10f)
         )
         IosKit.text(
             canvas, value, cx, top + f.ch * 0.175f, width,
@@ -164,29 +173,28 @@ object IosWeatherWidgets {
         IosKit.glyph(canvas, glyph, iconCx, iconCy, f.ch * 0.18f, tokens)
 
         val x0 = f.left + f.ch * 0.43f
-        val tempPaint = tp(f, f.ch * 0.46f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.03f, min = 18f, max = 58f)
-        val tempW = tempPaint.measureText(tempText(w))
-        IosKit.text(canvas, tempText(w), x0, f.top + f.ch * 0.54f, f.cw * 0.36f, tempPaint)
+        val tempPaint = tp(f, f.ch * 0.44f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.03f, min = 18f, max = 56f)
+        val tempMaxW = (f.right - x0 - f.cw * 0.36f).coerceAtLeast(10f)
+        IosKit.text(canvas, tempText(w), x0, f.top + f.ch * 0.56f, tempMaxW, tempPaint)
         IosKit.text(
-            canvas, conditionText(w), x0, f.top + f.ch * 0.78f, f.cw * 0.46f,
+            canvas, conditionText(w), x0, f.top + f.ch * 0.80f, f.cw * 0.52f,
             tp(f, f.ch * 0.105f, tokens.fgSecondary, false, Paint.Align.LEFT, max = 20f)
         )
 
-        val rightX = f.right
+        val rightW = (f.right - x0).coerceAtLeast(10f)
         IosKit.text(
-            canvas, cityText(w), rightX, f.top + f.ch * 0.16f, f.right - (x0 + tempW + f.unit * 0.03f),
-            tp(f, f.ch * 0.095f, tokens.glowTint, true, Paint.Align.RIGHT, 0.06f, max = 18f)
+            canvas, cityText(w), f.right, f.top + f.ch * 0.15f, rightW,
+            tp(f, f.ch * 0.095f, tokens.fgSecondary, true, Paint.Align.RIGHT, 0.06f, max = 18f)
         )
         if (c.showSecondaryMetric) {
             IosKit.text(
-                canvas, highLowText(w), rightX, f.top + f.ch * 0.62f, f.right - (x0 + tempW + f.unit * 0.03f),
-                tp(f, f.ch * 0.10f, tokens.fgPrimary, true, Paint.Align.RIGHT, 0f, max = 20f)
+                canvas, highLowText(w), f.right, f.top + f.ch * 0.56f, f.cw * 0.34f,
+                tp(f, f.ch * 0.10f, tokens.fgPrimary, true, Paint.Align.RIGHT, 0f, max = 19f)
             )
-        }
-        if (!data && c.showSubtitle) {
+        } else if (!data && c.showSubtitle) {
             IosKit.text(
-                canvas, "Tap to configure", rightX, f.top + f.ch * 0.82f, f.cw * 0.45f,
-                tp(f, f.ch * 0.085f, tokens.fgMuted, false, Paint.Align.RIGHT, max = 16f)
+                canvas, "Tap to configure", f.right, f.top + f.ch * 0.56f, f.cw * 0.34f,
+                tp(f, f.ch * 0.085f, tokens.fgSecondary, false, Paint.Align.RIGHT, max = 16f)
             )
         }
     }
@@ -212,32 +220,30 @@ object IosWeatherWidgets {
         if (c.showHeader) {
             IosKit.text(
                 canvas, cityText(w).uppercase(), anchorX, f.top + f.ch * 0.09f, leftW,
-                tp(f, f.ch * 0.075f, tokens.glowTint, true, align, 0.14f, max = 18f)
+                tp(f, f.ch * 0.072f, tokens.fgSecondary, true, align, 0.14f, max = 17f)
             )
         }
         IosKit.text(
-            canvas, tempText(w), anchorX, f.top + f.ch * 0.45f, leftW,
-            tp(f, f.ch * 0.42f, tokens.fgPrimary, true, align, -0.03f, min = 22f, max = 84f)
+            canvas, tempText(w), anchorX, f.top + f.ch * 0.48f, leftW,
+            tp(f, f.ch * 0.40f, tokens.fgPrimary, true, align, -0.03f, min = 22f, max = 76f)
         )
         if (c.showSubtitle) {
             IosKit.text(
-                canvas, conditionText(w), anchorX, f.top + f.ch * 0.61f, leftW,
-                tp(f, f.ch * 0.10f, tokens.fgSecondary, false, align, 0f, max = 22f)
+                canvas, conditionText(w), anchorX, f.top + f.ch * 0.64f, leftW,
+                tp(f, f.ch * 0.10f, tokens.fgSecondary, false, align, 0f, max = 21f)
             )
         }
         IosKit.text(
-            canvas, highLowText(w), anchorX, f.top + f.ch * 0.77f, leftW,
+            canvas, highLowText(w), anchorX, f.top + f.ch * 0.78f, leftW,
             tp(f, f.ch * 0.10f, tokens.fgPrimary, true, align, 0f, max = 20f)
         )
         if (c.showSecondaryMetric) {
-            val metrics = buildList {
-                add("Humidity ${parseIntOrDash(w.humidityPercent, "%")}")
-                add("Wind ${parseIntOrDash(w.windSpeedKmh, " km/h")}")
-                add("Rain ${parseIntOrDash(w.precipitationProb, "%")}")
-            }
+            val metrics = "Humidity " + parseIntOrDash(w.humidityPercent, "%") +
+                "  ·  Wind " + parseIntOrDash(w.windSpeedKmh, " km/h") +
+                "  ·  Rain " + parseIntOrDash(w.precipitationProb, "%")
             IosKit.text(
-                canvas, metrics.joinToString("  ·  "), anchorX, f.bottom - f.ch * 0.02f, leftW,
-                tp(f, f.ch * 0.072f, tokens.fgMuted, false, align, 0f, max = 16f)
+                canvas, metrics, anchorX, f.bottom - f.ch * 0.03f, leftW,
+                tp(f, f.ch * 0.070f, tokens.fgSecondary, false, align, 0f, max = 15f)
             )
         }
 
@@ -250,17 +256,19 @@ object IosWeatherWidgets {
 
         if (c.showSecondaryMetric) {
             val tileW = min(f.cw * 0.34f, iconR * 3.2f)
-            val tileRect = RectF(f.right - tileW, f.bottom - f.ch * 0.30f, f.right, f.bottom + f.ch * 0.01f)
+            val tileTop = f.bottom - f.ch * 0.27f
+            val tileRect = scratchRect.get()!!
+            tileRect.set(f.right - tileW, tileTop, f.right, f.bottom)
             IosKit.panel(canvas, tileRect, tokens, IosKit.defaultPanelRadius(tileRect))
             IosKit.text(
                 canvas, "Feels ${IosKit.formatTemp(w.apparentTempC ?: w.temperatureC)}",
                 tileRect.centerX(), tileRect.centerY() + f.ch * 0.035f, tileRect.width() * 0.9f,
-                tp(f, f.ch * 0.10f, tokens.fgPrimary, true, Paint.Align.CENTER, 0f, max = 20f)
+                tp(f, f.ch * 0.095f, tokens.fgPrimary, true, Paint.Align.CENTER, 0f, max = 19f)
             )
         } else if (!hasData(w)) {
             IosKit.text(
-                canvas, "Set location", anchorX, f.bottom - f.ch * 0.02f, leftW,
-                tp(f, f.ch * 0.078f, tokens.fgMuted, false, align, 0f, max = 16f)
+                canvas, "Set location", anchorX, f.bottom - f.ch * 0.03f, leftW,
+                tp(f, f.ch * 0.078f, tokens.fgSecondary, false, align, 0f, max = 16f)
             )
         }
     }
@@ -274,21 +282,21 @@ object IosWeatherWidgets {
         val summaryH = f.ch * 0.42f
         IosKit.text(
             canvas, cityText(w), f.left, f.top + f.ch * 0.075f, f.cw * 0.62f,
-            tp(f, f.ch * 0.072f, tokens.glowTint, true, Paint.Align.LEFT, 0.10f, max = 18f)
+            tp(f, f.ch * 0.072f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.10f, max = 18f)
         )
         val tempPaint = tp(f, f.ch * 0.26f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.02f, min = 20f, max = 52f)
         IosKit.text(canvas, tempText(w), f.left, f.top + summaryH - f.ch * 0.02f, f.cw * 0.30f, tempPaint)
         val tempW = tempPaint.measureText(tempText(w))
         IosKit.text(
-            canvas, conditionText(w), f.left + tempW + f.unit * 0.035f, f.top + summaryH - f.ch * 0.07f,
+            canvas, conditionText(w), f.left + tempW + f.unit * 0.035f, f.top + summaryH - f.ch * 0.145f,
             f.cw * 0.44f - tempW,
-            tp(f, f.ch * 0.095f, tokens.fgSecondary, false, Paint.Align.LEFT, max = 20f)
+            tp(f, f.ch * 0.088f, tokens.fgSecondary, false, Paint.Align.LEFT, max = 19f)
         )
         if (c.showSecondaryMetric) {
             IosKit.text(
-                canvas, highLowText(w), f.left + tempW + f.unit * 0.035f, f.top + summaryH - f.ch * 0.005f,
+                canvas, highLowText(w), f.left + tempW + f.unit * 0.035f, f.top + summaryH - f.ch * 0.02f,
                 f.cw * 0.44f - tempW,
-                tp(f, f.ch * 0.08f, tokens.fgMuted, true, Paint.Align.LEFT, max = 17f)
+                tp(f, f.ch * 0.076f, tokens.fgMuted, true, Paint.Align.LEFT, max = 16f)
             )
         }
         val iconCx = f.right - f.unit * 0.09f
@@ -318,7 +326,7 @@ object IosWeatherWidgets {
             val isNow = i == 0
             IosKit.text(
                 canvas, if (isNow) "NOW" else h.hourLabel, cx, panelRect.top + f.ch * 0.11f, colW * 0.94f,
-                if (isNow) tp(f, f.ch * 0.072f, tokens.glowTint, true, Paint.Align.CENTER, 0.08f, max = 16f) else hourPaint
+                if (isNow) tp(f, f.ch * 0.072f, tokens.fgPrimary, true, Paint.Align.CENTER, 0.08f, max = 16f) else hourPaint
             )
             IosKit.glyph(
                 canvas, IosKit.weatherGlyph(h.weatherCode, hasData(w)),
@@ -342,27 +350,29 @@ object IosWeatherWidgets {
         val w = sys.weather
         val summaryH = f.ch * 0.34f
         IosKit.text(
-            canvas, cityText(w), f.left, f.top + f.ch * 0.075f, f.cw * 0.64f,
-            tp(f, f.ch * 0.062f, tokens.glowTint, true, Paint.Align.LEFT, 0.10f, max = 18f)
+            canvas, cityText(w), f.left, f.top + f.ch * 0.085f, f.cw * 0.62f,
+            tp(f, f.ch * 0.070f, tokens.fgPrimary, true, Paint.Align.LEFT, 0.10f, max = 18f)
         )
-        val tempPaint = tp(f, f.ch * 0.24f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.03f, min = 22f, max = 66f)
-        IosKit.text(canvas, tempText(w), f.left, f.top + summaryH - f.ch * 0.035f, f.cw * 0.40f, tempPaint)
+        val tempPaint = tp(f, f.ch * 0.24f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.03f, min = 20f, max = 58f)
+        IosKit.text(canvas, tempText(w), f.left, f.top + summaryH - f.ch * 0.035f, f.cw * 0.36f, tempPaint)
         val tempW = tempPaint.measureText(tempText(w))
+        val textX = f.left + tempW + f.unit * 0.035f
+        val iconReserve = min(summaryH * 0.85f, f.cw * 0.24f)
+        val textRight = f.right - iconReserve
+        val colW = (textRight - textX).coerceAtLeast(10f)
         IosKit.text(
-            canvas, conditionText(w), f.left + tempW + f.unit * 0.035f, f.top + summaryH - f.ch * 0.11f,
-            f.cw * 0.52f - tempW,
+            canvas, conditionText(w), textX, f.top + f.ch * 0.15f, colW,
             tp(f, f.ch * 0.082f, tokens.fgSecondary, false, Paint.Align.LEFT, max = 19f)
         )
         if (c.showSecondaryMetric) {
             IosKit.text(
-                canvas, highLowText(w), f.left + tempW + f.unit * 0.035f, f.top + summaryH - f.ch * 0.03f,
-                f.cw * 0.52f - tempW,
-                tp(f, f.ch * 0.075f, tokens.fgMuted, true, Paint.Align.LEFT, max = 17f)
+                canvas, highLowText(w), textX, f.top + f.ch * 0.27f, colW,
+                tp(f, f.ch * 0.072f, tokens.fgSecondary, true, Paint.Align.LEFT, max = 16f)
             )
         }
-        val iconCx = f.right - f.unit * 0.13f
+        val iconCx = f.right - f.unit * 0.12f
         val iconCy = f.top + summaryH * 0.45f
-        val iconR = min(summaryH * 0.36f, f.unit * 0.12f)
+        val iconR = min(summaryH * 0.34f, f.unit * 0.11f)
         if (hasData(w)) IosKit.glowDisc(canvas, iconCx, iconCy, iconR * 1.7f, tokens.glowTint, 0.24f)
         IosKit.glyph(canvas, glyphFor(w), iconCx, iconCy, iconR, tokens)
 
@@ -392,16 +402,25 @@ object IosWeatherWidgets {
         val maxHigh = days.maxOfOrNull { it.highC } ?: 1
         val span = (maxHigh - minLow).coerceAtLeast(1)
 
-        val dayPaint = tp(f, f.ch * 0.078f, tokens.fgPrimary, true, Paint.Align.LEFT, 0.04f, max = 18f)
-        val tempPaintSmall = tp(f, f.ch * 0.078f, tokens.fgPrimary, true, Paint.Align.RIGHT, 0f, max = 18f)
-        val lowPaint = tp(f, f.ch * 0.078f, tokens.fgMuted, false, Paint.Align.RIGHT, 0f, max = 18f)
+        val dayPaint = tp(f, f.ch * 0.070f, tokens.fgPrimary, true, Paint.Align.LEFT, 0.04f, max = 16f)
+        val tempPaintSmall = tp(f, f.ch * 0.070f, tokens.fgPrimary, true, Paint.Align.RIGHT, 0f, max = 16f)
+        val lowPaint = tp(f, f.ch * 0.070f, tokens.fgSecondary, false, Paint.Align.RIGHT, 0f, max = 16f)
 
-        val dayColW = f.cw * 0.24f
-        val glyphCx = f.left + f.cw * 0.34f
-        val lowRight = f.left + f.cw * 0.62f
-        val barLeft = f.left + f.cw * 0.66f
-        val barRight = f.right - f.cw * 0.15f
+        val dayColW = f.cw * 0.21f
+        val glyphCx = f.left + f.cw * 0.28f
+        val lowRight = f.left + f.cw * 0.50f
+        val barLeft = f.left + f.cw * 0.54f
+        val barRight = f.right - f.cw * 0.14f
         val highRight = f.right
+        val barSpan = (barRight - barLeft).coerceAtLeast(1f)
+        val track = trackPaint.get()!!
+        val fill = fillPaint.get()!!
+        val barShader = android.graphics.LinearGradient(
+            barLeft, 0f, barRight, 0f,
+            tokens.glowTint, WidgetVisualTokens.blendColors(tokens.glowTint, tokens.primaryTint, 0.55f),
+            android.graphics.Shader.TileMode.CLAMP
+        )
+        val barRect = scratchRect.get()!!
 
         days.forEachIndexed { i, d ->
             val top = rowsTop + rowH * i
@@ -413,27 +432,26 @@ object IosWeatherWidgets {
             }
             IosKit.text(canvas, label, f.left, cy + dayPaint.textSize * 0.35f, dayColW, dayPaint)
             IosKit.glyph(canvas, IosKit.weatherGlyph(d.weatherCode, hasData(w)), glyphCx, cy, rowH * 0.27f, tokens)
-            IosKit.text(canvas, "${d.lowC}°", lowRight, cy + lowPaint.textSize * 0.35f, f.cw * 0.10f, lowPaint)
+            IosKit.text(canvas, "${d.lowC}°", lowRight, cy + lowPaint.textSize * 0.35f, f.cw * 0.11f, lowPaint)
 
             val barH = (rowH * 0.18f).coerceIn(3f, 6f)
-            val trackRect = RectF(barLeft, cy - barH * 0.5f, barRight, cy + barH * 0.5f)
-            val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = WidgetVisualTokens.withAlpha(tokens.fgMuted, 45)
-            }
-            canvas.drawRoundRect(trackRect, barH * 0.5f, barH * 0.5f, track)
-            val startF = (d.lowC - minLow).toFloat() / span
-            val endF = (d.highC - minLow).toFloat() / span
-            val x1 = barLeft + trackRect.width() * startF.coerceIn(0f, 1f)
-            val x2 = barLeft + trackRect.width() * endF.coerceIn(0f, 1f)
-            val fillRect = RectF(x1.coerceAtMost(x2 - barH), cy - barH * 0.5f, x2.coerceAtLeast(x1 + barH), cy + barH * 0.5f)
-            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = android.graphics.LinearGradient(
-                    fillRect.left, 0f, fillRect.right, 0f,
-                    tokens.glowTint, WidgetVisualTokens.blendColors(tokens.glowTint, tokens.primaryTint, 0.55f),
-                    android.graphics.Shader.TileMode.CLAMP
-                )
-            }
-            canvas.drawRoundRect(fillRect, barH * 0.5f, barH * 0.5f, fill)
+            track.reset()
+            track.isAntiAlias = true
+            track.color = WidgetVisualTokens.withAlpha(tokens.fgMuted, 45)
+            barRect.set(barLeft, cy - barH * 0.5f, barRight, cy + barH * 0.5f)
+            canvas.drawRoundRect(barRect, barH * 0.5f, barH * 0.5f, track)
+            val startF = ((d.lowC - minLow).toFloat() / span).coerceIn(0f, 1f)
+            val endF = ((d.highC - minLow).toFloat() / span).coerceIn(0f, 1f)
+            val x1 = barLeft + barSpan * startF
+            val x2 = barLeft + barSpan * endF
+            fill.reset()
+            fill.isAntiAlias = true
+            fill.shader = barShader
+            barRect.set(
+                x1.coerceAtMost(x2 - barH), cy - barH * 0.5f,
+                x2.coerceAtLeast(x1 + barH), cy + barH * 0.5f
+            )
+            canvas.drawRoundRect(barRect, barH * 0.5f, barH * 0.5f, fill)
             IosKit.text(canvas, "${d.highC}°", highRight, cy + tempPaintSmall.textSize * 0.35f, f.cw * 0.13f, tempPaintSmall)
             if (i < days.lastIndex) {
                 val y = rowsTop + rowH * (i + 1)
@@ -443,6 +461,7 @@ object IosWeatherWidgets {
                 )
             }
         }
+        fill.shader = null
     }
 
     // ---- 5. SMALL — temperature hero card ----
@@ -458,7 +477,7 @@ object IosWeatherWidgets {
         if (c.showHeader) {
             IosKit.text(
                 canvas, conditionText(w).uppercase(), f.left, f.top + f.ch * 0.10f, f.cw * 0.72f,
-                tp(f, f.ch * 0.078f, tokens.glowTint, true, Paint.Align.LEFT, 0.12f, max = 18f)
+                tp(f, f.ch * 0.078f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.12f, max = 18f)
             )
         }
         IosKit.text(
@@ -504,20 +523,17 @@ object IosWeatherWidgets {
         val colW = (f.right - x0).coerceAtLeast(10f)
         IosKit.text(
             canvas, cityText(w), x0, f.top + f.ch * 0.11f, colW,
-            tp(f, f.ch * 0.082f, tokens.glowTint, true, Paint.Align.LEFT, 0.12f, max = 19f)
+            tp(f, f.ch * 0.082f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.12f, max = 19f)
         )
         IosKit.text(
             canvas, conditionText(w), x0, f.top + f.ch * 0.38f, colW,
             tp(f, f.ch * 0.19f, tokens.fgPrimary, true, Paint.Align.LEFT, 0f, min = 14f, max = 36f)
         )
-        IosKit.text(
-            canvas, tempText(w), x0, f.top + f.ch * 0.78f, colW,
-            tp(f, f.ch * 0.40f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.04f, min = 24f, max = 84f)
-        )
+        val tempPaint = tp(f, f.ch * 0.40f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.04f, min = 24f, max = 84f)
+        IosKit.text(canvas, tempText(w), x0, f.top + f.ch * 0.78f, colW, tempPaint)
         if (c.showSubtitle) {
             val highLow = highLowText(w)
-            val tempW = tp(f, f.ch * 0.40f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.04f, min = 24f, max = 84f)
-                .measureText(tempText(w))
+            val tempW = tempPaint.measureText(tempText(w))
             IosKit.text(
                 canvas, highLow, x0 + tempW + f.unit * 0.035f, f.top + f.ch * 0.78f, colW - tempW - f.unit * 0.03f,
                 tp(f, f.ch * 0.088f, tokens.fgSecondary, false, Paint.Align.LEFT, 0f, max = 18f)
@@ -551,7 +567,7 @@ object IosWeatherWidgets {
 
         IosKit.text(
             canvas, "SUN CYCLE", f.left, f.top + f.ch * 0.09f, f.cw * 0.5f,
-            tp(f, f.ch * 0.075f, tokens.glowTint, true, Paint.Align.LEFT, 0.16f, max = 18f)
+            tp(f, f.ch * 0.072f, tokens.fgPrimary, true, Paint.Align.LEFT, 0.16f, max = 17f)
         )
         IosKit.text(
             canvas, cityText(w), f.right, f.top + f.ch * 0.09f, f.cw * 0.44f,
@@ -577,7 +593,10 @@ object IosWeatherWidgets {
                 val sunX = arcCx + arcR * cos(rad).toFloat()
                 val sunY = baseY + arcR * sin(rad).toFloat()
                 IosKit.glowDisc(canvas, sunX, sunY, arcR * 0.26f, tokens.glowTint, 0.45f)
-                val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tokens.glowTint }
+                val dot = fillPaint.get()!!
+                dot.reset()
+                dot.isAntiAlias = true
+                dot.color = tokens.glowTint
                 canvas.drawCircle(sunX, sunY, (arcR * 0.085f).coerceIn(3f, 8f), dot)
             }
         }
@@ -631,7 +650,7 @@ object IosWeatherWidgets {
         val uv = w.uvIndex
         IosKit.text(
             canvas, "UV INDEX", leftRect.centerX(), leftRect.top + f.ch * 0.11f, tileW * 0.9f,
-            tp(f, f.ch * 0.068f, tokens.glowTint, true, Paint.Align.CENTER, 0.12f, max = 15f)
+            tp(f, f.ch * 0.066f, tokens.fgPrimary, true, Paint.Align.CENTER, 0.12f, max = 15f)
         )
         IosKit.glowDisc(canvas, leftRect.centerX(), leftRect.top + f.ch * 0.40f, tileW * 0.42f, tokens.glowTint, if (uv != null) 0.26f else 0.10f)
         IosKit.text(
@@ -652,7 +671,7 @@ object IosWeatherWidgets {
         val aqi = w.aqiUs
         IosKit.text(
             canvas, "AIR QUALITY", rightRect.centerX(), rightRect.top + f.ch * 0.11f, tileW * 0.9f,
-            tp(f, f.ch * 0.068f, tokens.glowTint, true, Paint.Align.CENTER, 0.12f, max = 15f)
+            tp(f, f.ch * 0.066f, tokens.fgPrimary, true, Paint.Align.CENTER, 0.12f, max = 15f)
         )
         IosKit.glowDisc(canvas, rightRect.centerX(), rightRect.top + f.ch * 0.40f, tileW * 0.42f, tokens.primaryTint, if (aqi != null) 0.26f else 0.10f)
         IosKit.text(
@@ -678,11 +697,11 @@ object IosWeatherWidgets {
         val uv = w.uvIndex
         IosKit.text(
             canvas, "UV INDEX", f.left, f.top + f.ch * 0.09f, f.cw * 0.60f,
-            tp(f, f.ch * 0.078f, tokens.glowTint, true, Paint.Align.LEFT, 0.16f, max = 17f)
+            tp(f, f.ch * 0.075f, tokens.fgPrimary, true, Paint.Align.LEFT, 0.16f, max = 17f)
         )
         IosKit.text(
             canvas, cityText(w), f.right, f.top + f.ch * 0.09f, f.cw * 0.36f,
-            tp(f, f.ch * 0.072f, tokens.fgMuted, false, Paint.Align.RIGHT, max = 15f)
+            tp(f, f.ch * 0.070f, tokens.fgSecondary, false, Paint.Align.RIGHT, max = 15f)
         )
 
         val cx = f.left + f.cw * 0.30f
@@ -715,19 +734,29 @@ object IosWeatherWidgets {
         val segW = (f.cw - segGap * 4f) / 5f
         val thresholds = floatArrayOf(3f, 6f, 8f, 11f)
         val active = uv ?: 0f
+        val segRect = scratchRect.get()!!
+        val track = trackPaint.get()!!
+        val fill = fillPaint.get()!!
+        val segTop = barTop
+        val segBottom = barTop + f.ch * 0.045f
+        val segRadius = (segBottom - segTop) * 0.5f
         for (i in 0 until 5) {
-            val rect = RectF(f.left + (segW + segGap) * i, barTop, f.left + (segW + segGap) * i + segW, barTop + f.ch * 0.045f)
+            val segLeft = f.left + (segW + segGap) * i
+            val segRight = segLeft + segW
             val start = if (i == 0) 0f else thresholds[i - 1]
             val end = if (i < 4) thresholds[i] else 12f
             val segFraction = ((active - start) / (end - start)).coerceIn(0f, 1f)
-            val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = WidgetVisualTokens.withAlpha(tokens.fgMuted, 55) }
-            canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, track)
+            track.reset()
+            track.isAntiAlias = true
+            track.color = WidgetVisualTokens.withAlpha(tokens.fgMuted, 55)
+            segRect.set(segLeft, segTop, segRight, segBottom)
+            canvas.drawRoundRect(segRect, segRadius, segRadius, track)
             if (segFraction > 0f) {
-                val fillRect = RectF(rect.left, rect.top, rect.left + rect.width() * segFraction, rect.bottom)
-                val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = WidgetVisualTokens.blendColors(tokens.glowTint, tokens.primaryTint, i / 4f)
-                }
-                canvas.drawRoundRect(fillRect, rect.height() / 2f, rect.height() / 2f, fill)
+                fill.reset()
+                fill.isAntiAlias = true
+                fill.color = WidgetVisualTokens.blendColors(tokens.glowTint, tokens.primaryTint, i / 4f)
+                segRect.set(segLeft, segTop, segLeft + segW * segFraction, segBottom)
+                canvas.drawRoundRect(segRect, segRadius, segRadius, fill)
             }
         }
     }
@@ -739,16 +768,16 @@ object IosWeatherWidgets {
         val w = sys.weather
         val aqi = w.aqiUs
         IosKit.text(
-            canvas, "AIR QUALITY", f.left, f.top + f.ch * 0.13f, f.cw * 0.34f,
-            tp(f, f.ch * 0.088f, tokens.glowTint, true, Paint.Align.LEFT, 0.14f, max = 17f)
+            canvas, "AIR QUALITY", f.left, f.top + f.ch * 0.10f, f.cw * 0.34f,
+            tp(f, f.ch * 0.082f, tokens.fgPrimary, true, Paint.Align.LEFT, 0.14f, max = 16f)
         )
-        val aqiPaint = tp(f, f.ch * 0.46f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.03f, min = 22f, max = 62f)
-        IosKit.glowDisc(canvas, f.left + f.cw * 0.09f, f.top + f.ch * 0.44f, f.ch * 0.34f, tokens.glowTint, if (aqi != null) 0.26f else 0.10f)
-        IosKit.text(canvas, aqi?.toString() ?: "—", f.left, f.top + f.ch * 0.58f, f.cw * 0.30f, aqiPaint)
+        val aqiPaint = tp(f, f.ch * 0.42f, tokens.fgPrimary, true, Paint.Align.LEFT, -0.03f, min = 20f, max = 58f)
+        IosKit.glowDisc(canvas, f.left + f.cw * 0.09f, f.top + f.ch * 0.42f, f.ch * 0.32f, tokens.glowTint, if (aqi != null) 0.26f else 0.10f)
+        IosKit.text(canvas, aqi?.toString() ?: "—", f.left, f.top + f.ch * 0.56f, f.cw * 0.30f, aqiPaint)
         val aqiW = aqiPaint.measureText(aqi?.toString() ?: "—")
         IosKit.text(
-            canvas, "AQI", f.left + aqiW + f.unit * 0.02f, f.top + f.ch * 0.55f, f.cw * 0.10f,
-            tp(f, f.ch * 0.095f, tokens.fgMuted, true, Paint.Align.LEFT, 0.10f, max = 17f)
+            canvas, "AQI", f.left + aqiW + f.unit * 0.045f, f.top + f.ch * 0.53f, f.cw * 0.10f,
+            tp(f, f.ch * 0.088f, tokens.fgSecondary, true, Paint.Align.LEFT, 0.10f, max = 16f)
         )
 
         val x0 = f.left + f.cw * 0.37f
@@ -769,8 +798,8 @@ object IosWeatherWidgets {
         )
         if (aqi == null) {
             IosKit.text(
-                canvas, "No air quality data", x0, f.bottom + f.ch * 0.02f, colW,
-                tp(f, f.ch * 0.07f, tokens.fgMuted, false, Paint.Align.LEFT, max = 15f)
+                canvas, "No air quality data", x0, f.bottom - f.ch * 0.005f, colW,
+                tp(f, f.ch * 0.07f, tokens.fgSecondary, false, Paint.Align.LEFT, max = 15f)
             )
         }
     }
@@ -793,7 +822,7 @@ object IosWeatherWidgets {
         val tempPaint = tp(f, topH * 0.30f, tokens.fgPrimary, true, Paint.Align.RIGHT, -0.03f, min = 20f, max = 64f)
         IosKit.text(canvas, tempText(w), f.right, f.top + topH * 0.34f, f.cw * 0.26f, tempPaint)
         val tempW = tempPaint.measureText(tempText(w))
-        val condW = (f.right - f.cw * 0.26f - f.unit * 0.03f - textX).coerceAtLeast(20f)
+        val condW = (f.right - tempW - f.unit * 0.03f - textX).coerceAtLeast(20f)
         if (c.showSubtitle) {
             IosKit.text(
                 canvas, conditionText(w), textX, f.top + topH * 0.24f, condW,
