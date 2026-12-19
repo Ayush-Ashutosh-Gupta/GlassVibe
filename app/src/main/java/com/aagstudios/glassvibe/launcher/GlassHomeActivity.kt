@@ -94,7 +94,7 @@ private fun GlassHomeScreen() {
     val activeTheme by ThemeManager.activeTheme.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     var appStyles by remember { mutableStateOf(GlassIconCustomizer.appStyles(context)) }
-    var apps by remember { mutableStateOf(RealSystemDataProvider.queryInstalledLaunchableApps(context)) }
+    var apps by remember { mutableStateOf<List<InstalledAppShortcut>>(emptyList()) }
     var query by rememberSaveable { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
 
@@ -109,6 +109,7 @@ private fun GlassHomeScreen() {
     }
 
     DisposableEffect(Unit) {
+        val appContext = context.applicationContext
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, intent: Intent?) {
                 refresh++
@@ -122,21 +123,21 @@ private fun GlassHomeScreen() {
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+                appContext.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
             } else {
                 @Suppress("UnspecifiedRegisterReceiverFlag")
-                context.registerReceiver(receiver, filter)
+                appContext.registerReceiver(receiver, filter)
             }
         } catch (_: Exception) {
         }
         onDispose {
-            try { context.unregisterReceiver(receiver) } catch (_: Exception) {}
+            try { appContext.unregisterReceiver(receiver) } catch (_: Exception) {}
         }
     }
 
     LaunchedEffect(refresh) {
         apps = withContext(Dispatchers.IO) {
-            RealSystemDataProvider.queryInstalledLaunchableApps(context)
+            RealSystemDataProvider.queryInstalledLaunchableApps(context.applicationContext)
         }
         appStyles = GlassIconCustomizer.appStyles(context)
     }

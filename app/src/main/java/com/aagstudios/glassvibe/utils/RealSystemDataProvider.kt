@@ -795,12 +795,19 @@ object RealSystemDataProvider {
             }
             resolveInfos
                 .asSequence()
-                .filter { includeSelf || it.activityInfo?.packageName != context.packageName }
-                .map {
-                    InstalledAppShortcut(
-                        packageName = it.activityInfo.packageName,
-                        label = it.loadLabel(pm).toString()
-                    )
+                .mapNotNull { info ->
+                    try {
+                        val activityInfo = info.activityInfo ?: return@mapNotNull null
+                        val pkg = activityInfo.packageName
+                        if (pkg.isNullOrBlank()) return@mapNotNull null
+                        if (!includeSelf && pkg == context.packageName) return@mapNotNull null
+                        InstalledAppShortcut(
+                            packageName = pkg,
+                            label = info.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: pkg
+                        )
+                    } catch (_: Exception) {
+                        null
+                    }
                 }
                 .distinctBy { it.packageName }
                 .sortedBy { it.label.lowercase() }

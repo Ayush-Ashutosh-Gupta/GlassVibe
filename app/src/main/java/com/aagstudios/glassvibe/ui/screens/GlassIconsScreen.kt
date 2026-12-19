@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -73,8 +72,6 @@ import com.aagstudios.glassvibe.ui.theme.ThemeManager
 import com.aagstudios.glassvibe.utils.RealSystemDataProvider
 import com.aagstudios.glassvibe.launcher.GlassHomeActivity
 import com.aagstudios.glassvibe.launcher.GlassIconCustomizer
-import com.aagstudios.glassvibe.widgets.GlassIconsWidgetProvider
-import com.aagstudios.glassvibe.repository.WidgetCatalogRepository
 import com.aagstudios.glassvibe.widgets.shared.ios.GlassIconStyle
 import com.aagstudios.glassvibe.widgets.shared.ios.IosGlassIconRenderer
 import com.aagstudios.glassvibe.widgets.shared.ios.IosKit
@@ -93,14 +90,43 @@ fun GlassIconPreview(
 ) {
     val context = LocalContext.current
     val px = with(LocalDensity.current) { size.roundToPx() }.coerceAtLeast(16)
-    val bitmap = remember(packageName, style, isDark, px) {
-        IosGlassIconRenderer.renderToBitmap(context, packageName, style, isDark, px)
+    val bitmap by produceState<Bitmap?>(
+        initialValue = null,
+        context.applicationContext,
+        packageName,
+        style,
+        isDark,
+        px
+    ) {
+        value = withContext(Dispatchers.Default) {
+            try {
+                IosGlassIconRenderer.renderToBitmap(
+                    context.applicationContext,
+                    packageName,
+                    style,
+                    isDark,
+                    px
+                )
+            } catch (_: Exception) {
+                null
+            }
+        }
     }
-    Image(
-        bitmap = bitmap.asImageBitmap(),
-        contentDescription = "${style.label} glass icon",
-        modifier = modifier.size(size)
-    )
+    val bmp = bitmap
+    if (bmp != null && !bmp.isRecycled) {
+        Image(
+            bitmap = bmp.asImageBitmap(),
+            contentDescription = "${style.label} glass icon",
+            modifier = modifier.size(size)
+        )
+    } else {
+        Box(
+            modifier = modifier
+                .size(size)
+                .clip(RoundedCornerShape((size.value * 0.2237f).dp))
+                .background(Color(0x22FFFFFF))
+        )
+    }
 }
 
 /** Draws the installed app's real launcher icon, with no glass restyle. */
@@ -165,6 +191,7 @@ fun GlassIconsPickerContent(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var apps by remember { mutableStateOf<List<InstalledAppShortcut>>(emptyList()) }
+    var appsLoaded by remember { mutableStateOf(false) }
     var refreshTick by remember { mutableIntStateOf(0) }
     var selectedPackage by remember { mutableStateOf(initial?.packageName.orEmpty()) }
     var selectedStyle by remember {
@@ -191,6 +218,7 @@ fun GlassIconsPickerContent(
     }
 
     DisposableEffect(Unit) {
+        val appContext = context.applicationContext
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, intent: Intent?) {
                 refreshTick++
@@ -204,26 +232,27 @@ fun GlassIconsPickerContent(
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+                appContext.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
             } else {
                 @Suppress("UnspecifiedRegisterReceiverFlag")
-                context.registerReceiver(receiver, filter)
+                appContext.registerReceiver(receiver, filter)
             }
         } catch (_: Exception) {
         }
         onDispose {
-            try { context.unregisterReceiver(receiver) } catch (_: Exception) {}
+            try { appContext.unregisterReceiver(receiver) } catch (_: Exception) {}
         }
     }
 
     LaunchedEffect(refreshTick) {
         val loaded = withContext(Dispatchers.IO) {
             RealSystemDataProvider.queryInstalledLaunchableApps(
-                context = context,
+                context = context.applicationContext,
                 includeSelf = perAppStyles
             )
         }
         apps = loaded
+        appsLoaded = true
         val currentPkg = selectedPackage
         if (currentPkg.isBlank() || loaded.none { it.packageName == currentPkg }) {
             val initialPkg = initial?.packageName
@@ -314,7 +343,11 @@ fun GlassIconsPickerContent(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = selectedConfig?.label ?: "Loading installed apps...",
+                    text = selectedConfig?.label ?: if (appsLoaded) {
+                        "No installed apps found"
+                    } else {
+                        "Loading installed apps..."
+                    },
                     color = palette.textPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,

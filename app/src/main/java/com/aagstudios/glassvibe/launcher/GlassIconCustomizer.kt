@@ -214,8 +214,12 @@ object GlassIconCustomizer {
     /** Launch intent for a real installed app, or null when it has no launcher activity. */
     fun launchIntentFor(context: Context, packageName: String): Intent? {
         if (packageName.isBlank()) return null
-        return context.packageManager.getLaunchIntentForPackage(packageName)?.apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        return try {
+            context.packageManager.getLaunchIntentForPackage(packageName)?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -241,7 +245,7 @@ object GlassIconCustomizer {
         return try {
             if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) return false
             val icon = IosGlassIconRenderer.renderToBitmap(
-                context = context,
+                context = context.applicationContext,
                 packageName = packageName,
                 style = style,
                 isDark = true,
