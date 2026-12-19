@@ -28,6 +28,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -136,6 +137,45 @@ class IosKitWidgetPhase7Test {
             isDark = true
         )
         assertTrue("null package preview centre must be visible", Color.alpha(none.getPixel(80, 80)) >= 40)
+    }
+
+    @Test
+    fun realAppIconUsesRequestedSizeAndCache() {
+        val pkg = "com.example.iconapp"
+        val shadowPm = org.robolectric.Shadows.shadowOf(context.packageManager)
+        shadowPm.setApplicationIcon(pkg, android.graphics.drawable.ColorDrawable(Color.RED))
+        val small = IosGlassIconRenderer.loadAppIcon(context, pkg, 64)
+        assertNotNull(small)
+        assertEquals(64, small!!.width)
+        assertEquals(64, small.height)
+        assertSame(small, IosGlassIconRenderer.loadAppIcon(context, pkg, 64))
+        val large = IosGlassIconRenderer.loadAppIcon(context, pkg, 128)
+        assertNotNull(large)
+        assertEquals(128, large!!.width)
+        assertEquals(128, large.height)
+    }
+
+    @Test
+    fun renderedIconUsesRequestedSizeAndCache() {
+        val first = IosGlassIconRenderer.renderToBitmap(
+            context = context,
+            packageName = null,
+            style = GlassIconStyle.CLEAR_CRYSTAL,
+            isDark = false,
+            sizePx = 48
+        )
+        assertEquals(48, first.width)
+        assertEquals(48, first.height)
+        assertSame(
+            first,
+            IosGlassIconRenderer.renderToBitmap(
+                context = context,
+                packageName = null,
+                style = GlassIconStyle.CLEAR_CRYSTAL,
+                isDark = false,
+                sizePx = 48
+            )
+        )
     }
 
     @Test

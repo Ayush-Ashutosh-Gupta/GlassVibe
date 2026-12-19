@@ -70,15 +70,69 @@ object IosGlassIconRenderer {
 
     fun specialPackages(): Set<String> = RECIPES.keys
 
-    private data class CacheKey(val pkg: String, val stamp: Long, val size: Int)
+    private const val APP_ICON_CACHE_MAX_BYTES = 6 * 1024 * 1024
+    private const val RENDER_CACHE_MAX_BYTES = 10 * 1024 * 1024
 
-    private val cache = object : LinkedHashMap<CacheKey, Bitmap>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CacheKey, Bitmap>?): Boolean = size > 48
+    /**
+     * Least-recently-used bitmap cache with a byte budget. Eviction only drops the
+     * reference, never recycles, so a bitmap already on screen stays valid.
+     */
+    private class BitmapCache<K : Any>(private val maxBytes: Int) {
+        private class Entry(val bitmap: Bitmap, val bytes: Int)
+
+        private val entries = LinkedHashMap<K, Entry>(16, 0.75f, true)
+        private var totalBytes = 0
+
+        @Synchronized
+        fun get(key: K): Bitmap? {
+            val entry = entries[key] ?: return null
+            if (entry.bitmap.isRecycled) {
+                entries.remove(key)
+                totalBytes -= entry.bytes
+                return null
+            }
+            return entry.bitmap
+        }
+
+        /** Stores [bmp] unless a live bitmap already exists for [key]. Returns the bitmap to use. */
+        @Synchronized
+        fun putIfAbsent(key: K, bmp: Bitmap): Bitmap {
+            val existing = entries[key]
+            if (existing != null) {
+                if (!existing.bitmap.isRecycled) return existing.bitmap
+                entries.remove(key)
+                totalBytes -= existing.bytes
+            }
+            val bytes = try {
+                bmp.byteCount
+            } catch (_: Exception) {
+                0
+            }
+            if (bytes <= 0 || bytes > maxBytes) return bmp
+            entries[key] = Entry(bmp, bytes)
+            totalBytes += bytes
+            val it = entries.entries.iterator()
+            while (totalBytes > maxBytes && it.hasNext()) {
+                val entry = it.next()
+                if (entry.key == key) continue
+                totalBytes -= entry.value.bytes
+                it.remove()
+            }
+            return bmp
+        }
     }
 
-    /** Loads the installed app's real icon as a square bitmap, cached by package and update stamp. */
-    fun loadAppIcon(context: Context, packageName: String): Bitmap? {
+    private data class CacheKey(val pkg: String, val stamp: Long, val size: Int)
+
+    private val cache = BitmapCache<CacheKey>(APP_ICON_CACHE_MAX_BYTES)
+
+    /**
+     * Loads the installed app's real icon as a square bitmap at [sizePx] pixels, cached by
+     * package, update stamp and size. The default size stays 192 for widget and launcher callers.
+     */
+    fun loadAppIcon(context: Context, packageName: String, sizePx: Int = 192): Bitmap? {
         if (packageName.isBlank()) return null
+        val size = sizePx.coerceIn(16, 512)
         val pm = context.packageManager
         val stamp = try {
             @Suppress("DEPRECATION")
@@ -86,23 +140,19 @@ object IosGlassIconRenderer {
         } catch (_: Exception) {
             0L
         }
-        val key = CacheKey(packageName, stamp, 192)
-        synchronized(cache) { cache[key]?.let { return it } }
+        val key = CacheKey(packageName, stamp, size)
+        cache.get(key)?.let { return it }
         val bmp = try {
             val drawable = pm.getApplicationIcon(packageName)
-            val bmp = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888)
+            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
-            drawable.setBounds(0, 0, 192, 192)
+            drawable.setBounds(0, 0, size, size)
             drawable.draw(c)
             bmp
         } catch (_: Exception) {
             return null
         }
-        synchronized(cache) {
-            cache[key]?.let { return it }
-            cache[key] = bmp
-        }
-        return bmp
+        return cache.putIfAbsent(key, bmp)
     }
 
     private val sampleLock = Any()
@@ -140,9 +190,7 @@ object IosGlassIconRenderer {
         val stamp: Long
     )
 
-    private val renderCache = object : LinkedHashMap<RenderKey, Bitmap>(64, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<RenderKey, Bitmap>?): Boolean = size > 120
-    }
+    private val renderCache = BitmapCache<RenderKey>(RENDER_CACHE_MAX_BYTES)
 
     private fun updateStamp(context: Context, packageName: String): Long = try {
         @Suppress("DEPRECATION")
@@ -167,10 +215,10 @@ object IosGlassIconRenderer {
         val pkg = packageName.orEmpty()
         val stamp = if (pkg.isBlank()) 0L else updateStamp(context, pkg)
         val key = RenderKey(pkg, style, isDark, size, stamp)
-        synchronized(renderCache) { renderCache[key]?.let { if (!it.isRecycled) return it } }
+        renderCache.get(key)?.let { return it }
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        val artwork = if (pkg.isBlank()) sampleBitmap(context) else loadAppIcon(context, pkg)
+        val artwork = if (pkg.isBlank()) sampleBitmap(context) else loadAppIcon(context, pkg, size)
         renderIcon(
             canvas = canvas,
             bounds = RectF(0f, 0f, size.toFloat(), size.toFloat()),
@@ -179,11 +227,7 @@ object IosGlassIconRenderer {
             brand = recipeFor(pkg),
             isDark = isDark
         )
-        synchronized(renderCache) {
-            renderCache[key]?.let { if (!it.isRecycled) return it }
-            renderCache[key] = bmp
-        }
-        return bmp
+        return renderCache.putIfAbsent(key, bmp)
     }
 
     // ------------------------------------------------------------------------------------
