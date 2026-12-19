@@ -1,1 +1,9 @@
-/build
+# Ignore build output, except the tracked signed release APK for download.
+/build/*
+!/build/outputs/
+/build/outputs/*
+!/build/outputs/apk/
+/build/outputs/apk/*
+!/build/outputs/apk/release/
+/build/outputs/apk/release/*
+!/build/outputs/apk/release/app-release.apk
