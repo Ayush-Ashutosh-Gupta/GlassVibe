@@ -77,7 +77,6 @@ object IosGlassIconRenderer {
     }
 
     /** Loads the installed app's real icon as a square bitmap, cached by package and update stamp. */
-    @Synchronized
     fun loadAppIcon(context: Context, packageName: String): Bitmap? {
         if (packageName.isBlank()) return null
         val pm = context.packageManager
@@ -88,39 +87,49 @@ object IosGlassIconRenderer {
             0L
         }
         val key = CacheKey(packageName, stamp, 192)
-        cache[key]?.let { return it }
-        return try {
+        synchronized(cache) { cache[key]?.let { return it } }
+        val bmp = try {
             val drawable = pm.getApplicationIcon(packageName)
             val bmp = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
             drawable.setBounds(0, 0, 192, 192)
             drawable.draw(c)
-            cache[key] = bmp
             bmp
         } catch (_: Exception) {
-            null
+            return null
         }
+        synchronized(cache) {
+            cache[key]?.let { return it }
+            cache[key] = bmp
+        }
+        return bmp
     }
 
+    private val sampleLock = Any()
     private var sampleCacheDensity = -1
     private var sampleCache: Bitmap? = null
 
-    @Synchronized
     fun sampleBitmap(context: Context): Bitmap? {
         val density = context.resources.displayMetrics.densityDpi
-        sampleCache?.let { if (sampleCacheDensity == density) return it }
-        return try {
+        synchronized(sampleLock) {
+            sampleCache?.let { if (sampleCacheDensity == density) return it }
+        }
+        val bmp = try {
             val d = ContextCompat.getDrawable(context, R.drawable.ic_glass_icon_sample)
             val bmp = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
             d?.setBounds(0, 0, 144, 144)
             d?.draw(c)
-            sampleCacheDensity = density
-            sampleCache = bmp
             bmp
         } catch (_: Exception) {
-            null
+            return null
         }
+        synchronized(sampleLock) {
+            sampleCache?.let { if (sampleCacheDensity == density) return it }
+            sampleCacheDensity = density
+            sampleCache = bmp
+        }
+        return bmp
     }
 
     private data class RenderKey(
@@ -147,7 +156,6 @@ object IosGlassIconRenderer {
      * GlassVibe Launcher. Results are cached per package, style, theme, size and app update
      * stamp so scrolling the launcher does not redraw icons.
      */
-    @Synchronized
     fun renderToBitmap(
         context: Context,
         packageName: String?,
@@ -159,7 +167,7 @@ object IosGlassIconRenderer {
         val pkg = packageName.orEmpty()
         val stamp = if (pkg.isBlank()) 0L else updateStamp(context, pkg)
         val key = RenderKey(pkg, style, isDark, size, stamp)
-        renderCache[key]?.let { if (!it.isRecycled) return it }
+        synchronized(renderCache) { renderCache[key]?.let { if (!it.isRecycled) return it } }
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val artwork = if (pkg.isBlank()) sampleBitmap(context) else loadAppIcon(context, pkg)
@@ -171,7 +179,10 @@ object IosGlassIconRenderer {
             brand = recipeFor(pkg),
             isDark = isDark
         )
-        renderCache[key] = bmp
+        synchronized(renderCache) {
+            renderCache[key]?.let { if (!it.isRecycled) return it }
+            renderCache[key] = bmp
+        }
         return bmp
     }
 
