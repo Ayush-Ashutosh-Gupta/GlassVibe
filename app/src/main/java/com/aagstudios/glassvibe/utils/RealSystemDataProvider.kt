@@ -780,7 +780,10 @@ object RealSystemDataProvider {
         }
     }
 
-    fun queryInstalledLaunchableApps(context: Context): List<InstalledAppShortcut> {
+    fun queryInstalledLaunchableApps(
+        context: Context,
+        includeSelf: Boolean = false
+    ): List<InstalledAppShortcut> {
         return try {
             val pm = context.packageManager
             val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -792,7 +795,7 @@ object RealSystemDataProvider {
             }
             resolveInfos
                 .asSequence()
-                .filter { it.activityInfo?.packageName != context.packageName }
+                .filter { includeSelf || it.activityInfo?.packageName != context.packageName }
                 .map {
                     InstalledAppShortcut(
                         packageName = it.activityInfo.packageName,

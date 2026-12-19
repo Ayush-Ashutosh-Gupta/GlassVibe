@@ -74,9 +74,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Optional lightweight home screen. It shows installed apps with GlassVibe's full remade
- * icons and opens the real apps when tapped. The user chooses it as default home and can
- * switch back to any other launcher from the button in the top bar or system settings.
+ * Optional lightweight home screen. It shows installed apps with their saved glass style,
+ * or their normal icon when no style is saved, and opens the real apps when tapped. The user
+ * chooses it as default home and can switch back from the top bar or system settings.
  */
 class GlassHomeActivity : ComponentActivity() {
 
@@ -93,7 +93,7 @@ private fun GlassHomeScreen() {
     val context = LocalContext.current
     val activeTheme by ThemeManager.activeTheme.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
-    var style by remember { mutableStateOf(GlassIconCustomizer.homeStyle(context)) }
+    var appStyles by remember { mutableStateOf(GlassIconCustomizer.appStyles(context)) }
     var apps by remember { mutableStateOf(RealSystemDataProvider.queryInstalledLaunchableApps(context)) }
     var query by rememberSaveable { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
@@ -138,7 +138,7 @@ private fun GlassHomeScreen() {
         apps = withContext(Dispatchers.IO) {
             RealSystemDataProvider.queryInstalledLaunchableApps(context)
         }
-        style = GlassIconCustomizer.homeStyle(context)
+        appStyles = GlassIconCustomizer.appStyles(context)
     }
 
     // A home screen stays put when the user presses Back.
@@ -225,8 +225,17 @@ private fun GlassHomeScreen() {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val allAppsStyle = if (
+                    apps.isNotEmpty() &&
+                    apps.all { appStyles[it.packageName] != null } &&
+                    apps.map { appStyles[it.packageName] }.distinct().size == 1
+                ) {
+                    appStyles[apps.first().packageName]
+                } else {
+                    null
+                }
                 GlassIconStyle.entries.forEach { s ->
-                    val selected = s == style
+                    val selected = s == allAppsStyle
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -234,8 +243,15 @@ private fun GlassHomeScreen() {
                             .background(if (selected) Color(0x88FFFFFF) else glassCard)
                             .border(1.dp, if (selected) Color.White else glassBorder, RoundedCornerShape(10.dp))
                             .clickable {
-                                style = s
-                                GlassIconCustomizer.setHomeStyle(context, s)
+                                if (apps.isNotEmpty() &&
+                                    GlassIconCustomizer.applyStyleToAllApps(
+                                        context,
+                                        apps.map { it.packageName },
+                                        s
+                                    )
+                                ) {
+                                    appStyles = GlassIconCustomizer.appStyles(context)
+                                }
                             }
                             .padding(vertical = 6.dp),
                         contentAlignment = Alignment.Center
@@ -265,7 +281,7 @@ private fun GlassHomeScreen() {
                 items(filtered, key = { it.packageName }) { app ->
                     AppCell(
                         app = app,
-                        style = style,
+                        style = appStyles[app.packageName],
                         size = 54.dp,
                         textPrimary = textPrimary,
                         isDark = activeTheme.isDarkTheme
@@ -292,7 +308,7 @@ private fun GlassHomeScreen() {
                     dockApps.forEach { app ->
                         AppCell(
                             app = app,
-                            style = style,
+                            style = appStyles[app.packageName],
                             size = 46.dp,
                             textPrimary = textPrimary,
                             isDark = activeTheme.isDarkTheme,
@@ -333,7 +349,7 @@ private fun GlassPillButton(
 @Composable
 private fun AppCell(
     app: InstalledAppShortcut,
-    style: GlassIconStyle,
+    style: GlassIconStyle?,
     size: Dp,
     textPrimary: Color,
     isDark: Boolean,
@@ -345,13 +361,17 @@ private fun AppCell(
     val bitmap by produceState<android.graphics.Bitmap?>(initialValue = null, app.packageName, style, isDark) {
         value = withContext(Dispatchers.Default) {
             try {
-                IosGlassIconRenderer.renderToBitmap(
-                    context = context.applicationContext,
-                    packageName = app.packageName,
-                    style = style,
-                    isDark = isDark,
-                    sizePx = 160
-                )
+                if (style == null) {
+                    IosGlassIconRenderer.loadAppIcon(context.applicationContext, app.packageName)
+                } else {
+                    IosGlassIconRenderer.renderToBitmap(
+                        context = context.applicationContext,
+                        packageName = app.packageName,
+                        style = style,
+                        isDark = isDark,
+                        sizePx = 160
+                    )
+                }
             } catch (_: Exception) {
                 null
             }

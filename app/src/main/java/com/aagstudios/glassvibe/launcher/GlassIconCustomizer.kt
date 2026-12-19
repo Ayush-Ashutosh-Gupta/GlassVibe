@@ -24,6 +24,13 @@ object GlassIconCustomizer {
     private const val KEY_STYLE = "launcher_icon_style"
     private const val KEY_HOME_STYLE = "home_style"
     private const val KEY_CACHE_BUST = "alias_switch_stamp"
+    private const val KEY_APP_STYLES = "app_styles"
+    private const val KEY_UNDO_STACK = "app_style_undo"
+    private const val FIELD_SEP = "|"
+    private const val ENTRY_SEP = ";"
+    private const val UNDO_SEP = "~"
+    private const val EMPTY_SNAPSHOT = "-"
+    private const val MAX_UNDO = 20
 
     private val aliases: Map<GlassIconStyle, String> = mapOf(
         GlassIconStyle.CLEAR_CRYSTAL to "com.aagstudios.glassvibe.IconStyleClearCrystal",
@@ -94,6 +101,114 @@ object GlassIconCustomizer {
 
     fun setHomeStyle(context: Context, style: GlassIconStyle) {
         prefs(context).edit().putString(KEY_HOME_STYLE, style.id).apply()
+    }
+
+    // Per-app glass styles. A package with no saved style shows its normal app icon.
+    // Every change stores the previous map so the user can undo back to normal icons.
+
+    private fun encodeStyles(styles: Map<String, GlassIconStyle>): String {
+        if (styles.isEmpty()) return EMPTY_SNAPSHOT
+        return styles.entries.joinToString(ENTRY_SEP) { (pkg, style) -> pkg + FIELD_SEP + style.id }
+    }
+
+    private fun decodeStyles(raw: String?): Map<String, GlassIconStyle> {
+        if (raw.isNullOrBlank() || raw == EMPTY_SNAPSHOT) return emptyMap()
+        val result = LinkedHashMap<String, GlassIconStyle>()
+        for (entry in raw.split(ENTRY_SEP)) {
+            val cut = entry.indexOf(FIELD_SEP)
+            if (cut <= 0) continue
+            val pkg = entry.substring(0, cut)
+            val style = GlassIconStyle.fromId(entry.substring(cut + FIELD_SEP.length))
+            if (pkg.isNotEmpty() && style != null) result[pkg] = style
+        }
+        return result
+    }
+
+    private fun readUndoStack(prefs: android.content.SharedPreferences): List<String> {
+        val raw = prefs.getString(KEY_UNDO_STACK, null) ?: return emptyList()
+        if (raw.isEmpty()) return emptyList()
+        return raw.split(UNDO_SEP)
+    }
+
+    private fun writeStyles(
+        prefs: android.content.SharedPreferences,
+        styles: Map<String, GlassIconStyle>,
+        undoStack: List<String>
+    ) {
+        prefs.edit()
+            .putString(KEY_APP_STYLES, encodeStyles(styles))
+            .putString(KEY_UNDO_STACK, undoStack.takeLast(MAX_UNDO).joinToString(UNDO_SEP))
+            .commit()
+    }
+
+    /** Saved per-app glass styles. Missing packages use their normal app icon. */
+    fun appStyles(context: Context): Map<String, GlassIconStyle> =
+        decodeStyles(prefs(context).getString(KEY_APP_STYLES, null))
+
+    /** Glass style saved for one app, or null when that app uses its normal icon. */
+    fun styleForApp(context: Context, packageName: String): GlassIconStyle? =
+        appStyles(context)[packageName]
+
+    fun setAppStyle(context: Context, packageName: String, style: GlassIconStyle): Boolean {
+        val pkg = packageName.trim()
+        if (pkg.isEmpty()) return false
+        val p = prefs(context)
+        val current = decodeStyles(p.getString(KEY_APP_STYLES, null))
+        if (current[pkg] == style) return true
+        val updated = LinkedHashMap(current).apply { put(pkg, style) }
+        writeStyles(p, updated, readUndoStack(p) + encodeStyles(current))
+        return true
+    }
+
+    /** Restores one app to its normal icon in GlassVibe Launcher. */
+    fun clearAppStyle(context: Context, packageName: String): Boolean {
+        val pkg = packageName.trim()
+        if (pkg.isEmpty()) return false
+        val p = prefs(context)
+        val current = decodeStyles(p.getString(KEY_APP_STYLES, null))
+        if (!current.containsKey(pkg)) return false
+        val updated = LinkedHashMap(current).apply { remove(pkg) }
+        writeStyles(p, updated, readUndoStack(p) + encodeStyles(current))
+        return true
+    }
+
+    /** Applies one glass style to all supplied apps as one undoable change. */
+    fun applyStyleToAllApps(
+        context: Context,
+        packageNames: List<String>,
+        style: GlassIconStyle
+    ): Boolean {
+        val packages = packageNames.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (packages.isEmpty()) return false
+        val p = prefs(context)
+        val current = decodeStyles(p.getString(KEY_APP_STYLES, null))
+        val updated = LinkedHashMap(current)
+        for (pkg in packages) updated[pkg] = style
+        if (updated == current) return true
+        writeStyles(p, updated, readUndoStack(p) + encodeStyles(current))
+        return true
+    }
+
+    /** Restores every app to its normal icon in GlassVibe Launcher as one undoable change. */
+    fun resetAllAppStyles(context: Context): Boolean {
+        val p = prefs(context)
+        val current = decodeStyles(p.getString(KEY_APP_STYLES, null))
+        if (current.isEmpty()) return false
+        writeStyles(p, emptyMap(), readUndoStack(p) + encodeStyles(current))
+        return true
+    }
+
+    fun canUndo(context: Context): Boolean = readUndoStack(prefs(context)).isNotEmpty()
+
+    /** Undoes the last per-app style change and restores its previous styles. */
+    fun undoAppStyleChange(context: Context): Boolean {
+        val p = prefs(context)
+        val stack = readUndoStack(p)
+        if (stack.isEmpty()) return false
+        val previous = stack.last()
+        val updated = decodeStyles(previous)
+        writeStyles(p, updated, stack.dropLast(1))
+        return true
     }
 
     /** Launch intent for a real installed app, or null when it has no launcher activity. */
