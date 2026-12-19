@@ -1,7 +1,11 @@
 package com.aagstudios.glassvibe.ui.screens
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,8 +40,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +55,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -55,6 +64,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aagstudios.glassvibe.model.InstalledAppShortcut
 import com.aagstudios.glassvibe.ui.theme.ThemeManager
@@ -67,6 +79,8 @@ import com.aagstudios.glassvibe.widgets.shared.ios.GlassIconStyle
 import com.aagstudios.glassvibe.widgets.shared.ios.IosGlassIconRenderer
 import com.aagstudios.glassvibe.widgets.shared.ios.IosKit
 import com.aagstudios.glassvibe.widgets.shared.ios.ShortcutConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Draws one real app icon remade as glass at [size] dp. */
 @Composable
@@ -89,9 +103,51 @@ fun GlassIconPreview(
     )
 }
 
+/** Draws the installed app's real launcher icon, with no glass restyle. */
+@Composable
+private fun RealAppIcon(
+    packageName: String?,
+    size: Dp,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val bitmap by produceState<Bitmap?>(initialValue = null, packageName) {
+        value = if (packageName.isNullOrBlank()) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                try {
+                    IosGlassIconRenderer.loadAppIcon(context.applicationContext, packageName)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
+    }
+    val bmp = bitmap
+    if (bmp != null && !bmp.isRecycled) {
+        Image(
+            bitmap = bmp.asImageBitmap(),
+            contentDescription = "Real app icon",
+            contentScale = ContentScale.Fit,
+            modifier = modifier.size(size)
+        )
+    } else {
+        Box(
+            modifier = modifier
+                .size(size)
+                .clip(RoundedCornerShape((size.value * 0.22f).dp))
+                .background(Color(0x22FFFFFF))
+        )
+    }
+}
+
 /**
- * Shared UI for Phase 7: installed launchable apps with search, selected app preview,
+ * Shared UI for installed launchable apps with search, selected app preview,
  * and the seven glass style tiles rendered with the real icon artwork.
+ *
+ * When [perAppStyles] is true, styles are saved per package and can be undone.
+ * The app list reloads on resume and when packages are installed or removed.
  */
 @Composable
 fun GlassIconsPickerContent(
@@ -102,25 +158,88 @@ fun GlassIconsPickerContent(
     confirmLabel: String,
     modifier: Modifier = Modifier,
     showLauncherActions: Boolean = false,
+    perAppStyles: Boolean = false,
     onClose: () -> Unit,
     onConfirm: (ShortcutConfig) -> String?
 ) {
     val context = LocalContext.current
-    val apps = remember {
-        RealSystemDataProvider.queryInstalledLaunchableApps(context)
-    }
-    var selectedPackage by remember(initial, apps) {
-        mutableStateOf(
-            initial?.packageName?.takeIf { pkg -> apps.any { it.packageName == pkg } }
-                ?: apps.firstOrNull()?.packageName
-                ?: ""
-        )
-    }
-    var selectedStyle by remember(initial) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var apps by remember { mutableStateOf<List<InstalledAppShortcut>>(emptyList()) }
+    var refreshTick by remember { mutableIntStateOf(0) }
+    var selectedPackage by remember { mutableStateOf(initial?.packageName.orEmpty()) }
+    var selectedStyle by remember {
         mutableStateOf(initial?.style ?: GlassIconStyle.CLEAR_CRYSTAL)
     }
+    var appStyles by remember { mutableStateOf(GlassIconCustomizer.appStyles(context)) }
+    var undoAvailable by remember { mutableStateOf(GlassIconCustomizer.canUndo(context)) }
     var query by remember { mutableStateOf("") }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    fun reloadStyleState() {
+        appStyles = GlassIconCustomizer.appStyles(context)
+        undoAvailable = GlassIconCustomizer.canUndo(context)
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val obs = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                refreshTick++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
+
+    DisposableEffect(Unit) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) {
+                refreshTick++
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
+                context.registerReceiver(receiver, filter)
+            }
+        } catch (_: Exception) {
+        }
+        onDispose {
+            try { context.unregisterReceiver(receiver) } catch (_: Exception) {}
+        }
+    }
+
+    LaunchedEffect(refreshTick) {
+        val loaded = withContext(Dispatchers.IO) {
+            RealSystemDataProvider.queryInstalledLaunchableApps(
+                context = context,
+                includeSelf = perAppStyles
+            )
+        }
+        apps = loaded
+        val currentPkg = selectedPackage
+        if (currentPkg.isBlank() || loaded.none { it.packageName == currentPkg }) {
+            val initialPkg = initial?.packageName
+            val nextPkg = if (!initialPkg.isNullOrBlank() && loaded.any { it.packageName == initialPkg }) {
+                initialPkg
+            } else {
+                loaded.firstOrNull()?.packageName.orEmpty()
+            }
+            selectedPackage = nextPkg
+            if (perAppStyles) {
+                selectedStyle = GlassIconCustomizer.styleForApp(context, nextPkg)
+                    ?: GlassIconStyle.CLEAR_CRYSTAL
+            }
+        }
+        reloadStyleState()
+    }
 
     val filteredApps = remember(apps, query) {
         val q = query.trim().lowercase()
@@ -130,9 +249,12 @@ fun GlassIconsPickerContent(
     }
     val selectedApp: InstalledAppShortcut? = apps.firstOrNull { it.packageName == selectedPackage }
         ?: filteredApps.firstOrNull()
+    val persistedSelectedStyle: GlassIconStyle? = selectedApp?.packageName?.let { appStyles[it] }
+    val showsNormalIcon = perAppStyles && selectedApp != null && persistedSelectedStyle == null
     val selectedConfig = selectedApp?.let {
         ShortcutConfig(packageName = it.packageName, label = it.label, style = selectedStyle)
     }
+    val canConfirm = selectedConfig != null && (!perAppStyles || persistedSelectedStyle != null)
 
     Column(modifier = modifier) {
         Row(
@@ -180,15 +302,19 @@ fun GlassIconsPickerContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            GlassIconPreview(
-                packageName = selectedConfig?.packageName,
-                style = selectedStyle,
-                isDark = palette.isDark,
-                size = 84.dp
-            )
+            if (showsNormalIcon) {
+                RealAppIcon(packageName = selectedApp?.packageName, size = 84.dp)
+            } else {
+                GlassIconPreview(
+                    packageName = selectedConfig?.packageName,
+                    style = selectedStyle,
+                    isDark = palette.isDark,
+                    size = 84.dp
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = selectedConfig?.label ?: "No installed apps found",
+                    text = selectedConfig?.label ?: "Loading installed apps...",
                     color = palette.textPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
@@ -197,14 +323,18 @@ fun GlassIconsPickerContent(
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = selectedStyle.label,
-                    color = palette.primaryAccent,
+                    text = if (showsNormalIcon) "Normal icon (no glass style)" else selectedStyle.label,
+                    color = if (showsNormalIcon) palette.textSecondary else palette.primaryAccent,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 12.sp
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = "Pin as a home screen shortcut with this finished icon. It opens the real app.",
+                    text = if (perAppStyles) {
+                        "Pick a glass style for this app. Pin a shortcut that opens the real app."
+                    } else {
+                        "Pin as a home screen shortcut with this finished icon. It opens the real app."
+                    },
                     color = palette.textSecondary,
                     fontSize = 11.sp
                 )
@@ -225,8 +355,48 @@ fun GlassIconsPickerContent(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            if (perAppStyles) {
+                val isNormalSelected = selectedApp != null && persistedSelectedStyle == null
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isNormalSelected) palette.primaryAccent.copy(alpha = 0.28f) else palette.chipSurface)
+                        .border(
+                            1.dp,
+                            if (isNormalSelected) palette.primaryAccent else palette.cardBorder,
+                            RoundedCornerShape(14.dp)
+                        )
+                        .clickable {
+                            val app = selectedApp ?: return@clickable
+                            val cleared = GlassIconCustomizer.clearAppStyle(context, app.packageName)
+                            if (cleared) {
+                                selectedStyle = GlassIconStyle.CLEAR_CRYSTAL
+                                reloadStyleState()
+                                statusMessage = "${app.label} now uses its normal icon in GlassVibe Launcher. Pinned shortcuts stay until you remove them."
+                            } else {
+                                statusMessage = "${app.label} already uses its normal icon."
+                            }
+                        }
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    RealAppIcon(packageName = selectedApp?.packageName, size = 46.dp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Normal",
+                        color = palette.textPrimary,
+                        fontSize = 10.sp,
+                        fontWeight = if (isNormalSelected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
+            }
             GlassIconStyle.entries.forEach { style ->
-                val isSel = style == selectedStyle
+                val isSel = if (perAppStyles) {
+                    persistedSelectedStyle == style
+                } else {
+                    style == selectedStyle
+                }
                 Column(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
@@ -238,7 +408,17 @@ fun GlassIconsPickerContent(
                         )
                         .clickable {
                             selectedStyle = style
-                            statusMessage = null
+                            if (perAppStyles) {
+                                val app = selectedApp
+                                if (app != null && GlassIconCustomizer.setAppStyle(context, app.packageName, style)) {
+                                    reloadStyleState()
+                                    statusMessage = "${app.label} now uses ${style.label} in GlassVibe Launcher."
+                                } else if (app == null) {
+                                    statusMessage = "Pick an installed app first."
+                                }
+                            } else {
+                                statusMessage = null
+                            }
                         }
                         .padding(horizontal = 8.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -259,6 +439,77 @@ fun GlassIconsPickerContent(
                     )
                 }
             }
+        }
+
+        if (perAppStyles) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = {
+                        val app = selectedApp
+                        if (GlassIconCustomizer.undoAppStyleChange(context)) {
+                            val restored = app?.let {
+                                GlassIconCustomizer.styleForApp(context, it.packageName)
+                            }
+                            selectedStyle = restored ?: GlassIconStyle.CLEAR_CRYSTAL
+                            reloadStyleState()
+                            statusMessage = "Undid the last style change. GlassVibe Launcher shows the previous icons."
+                        } else {
+                            statusMessage = "Nothing to undo."
+                        }
+                    },
+                    enabled = undoAvailable,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.chipSurface,
+                        disabledContainerColor = palette.chipSurface
+                    )
+                ) {
+                    Text(
+                        "Undo Last",
+                        color = if (undoAvailable) palette.textPrimary else palette.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Button(
+                    onClick = {
+                        if (GlassIconCustomizer.resetAllAppStyles(context)) {
+                            selectedStyle = GlassIconStyle.CLEAR_CRYSTAL
+                            reloadStyleState()
+                            statusMessage = "All apps are back to normal icons in GlassVibe Launcher. Pinned shortcuts already on the home screen must be removed there."
+                        } else {
+                            statusMessage = "All apps already use their normal icons."
+                        }
+                    },
+                    enabled = appStyles.isNotEmpty(),
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.chipSurface,
+                        disabledContainerColor = palette.chipSurface
+                    )
+                ) {
+                    Text(
+                        "Normal Icons",
+                        color = if (appStyles.isNotEmpty()) palette.textPrimary else palette.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Undo restores normal icons in GlassVibe Launcher. Pinned shortcuts stay on the home screen until you remove them.",
+                color = palette.textSecondary,
+                fontSize = 10.sp
+            )
         }
 
         if (showLauncherActions) {
@@ -327,7 +578,8 @@ fun GlassIconsPickerContent(
                     Text("Default Home App", color = palette.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Text(
-                    text = "Icon: ${GlassIconCustomizer.selectedIconStyle(context).label}\nStyle: ${selectedStyle.label}",
+                    text = "Icon: ${GlassIconCustomizer.selectedIconStyle(context).label}\n" +
+                        "This app: ${persistedSelectedStyle?.label ?: if (perAppStyles) "Normal" else selectedStyle.label}",
                     color = palette.textSecondary,
                     fontSize = 10.sp,
                     modifier = Modifier.weight(1f)
@@ -395,17 +647,15 @@ fun GlassIconsPickerContent(
                         .clickable {
                             selectedPackage = app.packageName
                             statusMessage = null
+                            if (perAppStyles) {
+                                selectedStyle = appStyles[app.packageName] ?: GlassIconStyle.CLEAR_CRYSTAL
+                            }
                         }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    GlassIconPreview(
-                        packageName = app.packageName,
-                        style = selectedStyle,
-                        isDark = palette.isDark,
-                        size = 40.dp
-                    )
+                    RealAppIcon(packageName = app.packageName, size = 40.dp)
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = app.label,
@@ -423,12 +673,22 @@ fun GlassIconsPickerContent(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    if (perAppStyles) {
+                        val chosen = appStyles[app.packageName]
+                        Text(
+                            text = chosen?.label ?: "Normal",
+                            color = if (chosen != null) palette.primaryAccent else palette.textSecondary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
             if (filteredApps.isEmpty()) {
                 item {
                     Text(
-                        text = "No app matches \"$query\".",
+                        text = if (query.isBlank()) "No installed apps found." else "No app matches \"$query\".",
                         color = palette.textSecondary,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(vertical = 16.dp)
@@ -463,21 +723,26 @@ fun GlassIconsPickerContent(
                 val cfg = selectedConfig ?: return@Button
                 statusMessage = onConfirm(cfg)
             },
-            enabled = selectedConfig != null,
+            enabled = canConfirm,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 10.dp)
                 .height(50.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = palette.primaryAccent,
-                disabledContainerColor = palette.chipSurface
+                disabledContainerColor = palette.chipSurface,
+                disabledContentColor = palette.textSecondary
             ),
             shape = RoundedCornerShape(16.dp),
             contentPadding = PaddingValues(horizontal = 12.dp)
         ) {
             Text(
                 text = confirmLabel,
-                color = if (palette.isDark) Color(0xFF070707) else Color.White,
+                color = if (canConfirm) {
+                    if (palette.isDark) Color(0xFF070707) else Color.White
+                } else {
+                    palette.textSecondary
+                },
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp
             )
@@ -527,7 +792,7 @@ fun GlassIconsConfigureHost(
     }
 }
 
-/** In-app Glass Icons screen: every installed app, 7 styles, pin to home screen. */
+/** In-app Glass Icons screen: every installed app, real icons, per-app style, undo, pin shortcut. */
 @Composable
 fun GlassIconsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -550,9 +815,10 @@ fun GlassIconsScreen(onBack: () -> Unit) {
             palette = palette,
             initial = null,
             headerTitle = "Glass Icons",
-            headerSubtitle = "Finished app icons in 7 styles, no glass sheet",
+            headerSubtitle = "A glass style for each app, with undo",
             confirmLabel = "Pin Icon Shortcut",
             showLauncherActions = true,
+            perAppStyles = true,
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
@@ -567,11 +833,13 @@ fun GlassIconsScreen(onBack: () -> Unit) {
 }
 
 private fun pinShortcut(context: Context, config: ShortcutConfig): String? {
-    val installed = RealSystemDataProvider.queryInstalledLaunchableApps(context)
-        .any { it.packageName == config.packageName } ||
-        GlassIconCustomizer.launchIntentFor(context, config.packageName) != null
+    val installed = GlassIconCustomizer.launchIntentFor(context, config.packageName) != null
     if (!installed) {
         return "${config.label} is not installed or has no launchable screen."
+    }
+    val saved = GlassIconCustomizer.setAppStyle(context, config.packageName, config.style)
+    if (!saved) {
+        return "Could not save the style for ${config.label}."
     }
     val pinned = GlassIconCustomizer.pinRemadeShortcut(
         context = context,
@@ -580,8 +848,8 @@ private fun pinShortcut(context: Context, config: ShortcutConfig): String? {
         style = config.style
     )
     return if (pinned) {
-        "Confirm adding the ${config.label} shortcut. Its icon is the full ${config.style.label} remake and opens the real app."
+        "Confirm adding the ${config.label} shortcut. It opens the real app. ${config.label} uses ${config.style.label} in GlassVibe Launcher."
     } else {
-        "This launcher does not support pinned shortcuts. Use GlassVibe Launcher to show ${config.label} with the remade icon."
+        "This launcher does not support pinned shortcuts. Use GlassVibe Launcher to show ${config.label} with the ${config.style.label} icon."
     }
 }
