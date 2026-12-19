@@ -39,8 +39,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,11 +52,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -83,6 +88,88 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+private const val ICON_IMAGE_CACHE_MAX_BYTES = 6 * 1024 * 1024
+
+private data class IconImageKey(
+    val packageName: String?,
+    val style: GlassIconStyle?,
+    val isDark: Boolean,
+    val sizePx: Int
+)
+
+/** Bounded LRU cache of ready-to-draw icons for this screen, so scroll re-entry needs no work. */
+private class IconImageCache(private val maxBytes: Int) {
+    private class Entry(val bitmap: Bitmap, val image: ImageBitmap, val bytes: Int)
+
+    private val entries = LinkedHashMap<IconImageKey, Entry>(16, 0.75f, true)
+    private var totalBytes = 0
+
+    @Synchronized
+    fun get(key: IconImageKey): ImageBitmap? {
+        val entry = entries[key] ?: return null
+        if (entry.bitmap.isRecycled) {
+            entries.remove(key)
+            totalBytes -= entry.bytes
+            return null
+        }
+        return entry.image
+    }
+
+    @Synchronized
+    fun put(key: IconImageKey, bitmap: Bitmap): ImageBitmap {
+        val bytes = try {
+            bitmap.byteCount
+        } catch (_: Exception) {
+            0
+        }
+        if (bytes <= 0 || bytes > maxBytes) return bitmap.asImageBitmap()
+        entries.remove(key)?.let { totalBytes -= it.bytes }
+        val image = bitmap.asImageBitmap()
+        entries[key] = Entry(bitmap, image, bytes)
+        totalBytes += bytes
+        val it = entries.entries.iterator()
+        while (totalBytes > maxBytes && it.hasNext()) {
+            val entry = it.next()
+            if (entry.key == key) continue
+            totalBytes -= entry.value.bytes
+            it.remove()
+        }
+        return image
+    }
+}
+
+private val LocalGlassIconImageCache = staticCompositionLocalOf<IconImageCache?> { null }
+private val LocalGlassIconLoadingEnabled = compositionLocalOf { true }
+
+/**
+ * Returns a cached icon right away when one exists. Otherwise it loads asynchronously and
+ * shows the call site's placeholder until the bitmap is ready.
+ */
+@Composable
+private fun rememberGlassIconImage(
+    key: IconImageKey,
+    load: suspend () -> Bitmap?
+): ImageBitmap? {
+    val cache = LocalGlassIconImageCache.current
+    val loadingEnabled = LocalGlassIconLoadingEnabled.current
+    val cached = cache?.get(key)
+    val image by produceState<ImageBitmap?>(initialValue = cached, key, loadingEnabled) {
+        if (!loadingEnabled) return@produceState
+        if (value != null) return@produceState
+        val loaded = try {
+            load()
+        } catch (_: Exception) {
+            null
+        }
+        value = if (loaded != null && !loaded.isRecycled) {
+            cache?.put(key, loaded) ?: loaded.asImageBitmap()
+        } else {
+            null
+        }
+    }
+    return image
+}
+
 /** Draws one real app icon remade as glass at [size] dp. */
 @Composable
 fun GlassIconPreview(
@@ -94,32 +181,27 @@ fun GlassIconPreview(
 ) {
     val context = LocalContext.current
     val px = with(LocalDensity.current) { size.roundToPx() }.coerceAtLeast(16)
-    val bitmap by produceState<Bitmap?>(
-        initialValue = null,
-        context.applicationContext,
-        packageName,
-        style,
-        isDark,
-        px
-    ) {
-        value = withContext(Dispatchers.Default) {
-            try {
-                IosGlassIconRenderer.renderToBitmap(
-                    context.applicationContext,
-                    packageName,
-                    style,
-                    isDark,
-                    px
-                )
-            } catch (_: Exception) {
-                null
+    val image = rememberGlassIconImage(
+        key = IconImageKey(packageName, style, isDark, px),
+        load = {
+            withContext(Dispatchers.Default) {
+                try {
+                    IosGlassIconRenderer.renderToBitmap(
+                        context.applicationContext,
+                        packageName,
+                        style,
+                        isDark,
+                        px
+                    )
+                } catch (_: Exception) {
+                    null
+                }
             }
         }
-    }
-    val bmp = bitmap
-    if (bmp != null && !bmp.isRecycled) {
+    )
+    if (image != null) {
         Image(
-            bitmap = bmp.asImageBitmap(),
+            bitmap = image,
             contentDescription = "${style.label} glass icon",
             modifier = modifier.size(size)
         )
@@ -141,23 +223,26 @@ private fun RealAppIcon(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val bitmap by produceState<Bitmap?>(initialValue = null, packageName) {
-        value = if (packageName.isNullOrBlank()) {
-            null
-        } else {
-            withContext(Dispatchers.IO) {
-                try {
-                    IosGlassIconRenderer.loadAppIcon(context.applicationContext, packageName)
-                } catch (_: Exception) {
-                    null
+    val px = with(LocalDensity.current) { size.roundToPx() }.coerceAtLeast(16)
+    val image = rememberGlassIconImage(
+        key = IconImageKey(packageName, null, false, px),
+        load = {
+            if (packageName.isNullOrBlank()) {
+                null
+            } else {
+                withContext(Dispatchers.IO) {
+                    try {
+                        IosGlassIconRenderer.loadAppIcon(context.applicationContext, packageName, px)
+                    } catch (_: Exception) {
+                        null
+                    }
                 }
             }
         }
-    }
-    val bmp = bitmap
-    if (bmp != null && !bmp.isRecycled) {
+    )
+    if (image != null) {
         Image(
-            bitmap = bmp.asImageBitmap(),
+            bitmap = image,
             contentDescription = "Real app icon",
             contentScale = ContentScale.Fit,
             modifier = modifier.size(size)
@@ -212,6 +297,16 @@ fun GlassIconsPickerContent(
     var query by rememberSaveable { mutableStateOf("") }
     var statusMessage by rememberSaveable { mutableStateOf("") }
     var isConfirming by remember { mutableStateOf(false) }
+    val imageCache = remember { IconImageCache(ICON_IMAGE_CACHE_MAX_BYTES) }
+    var iconsReady by remember { mutableStateOf(false) }
+
+    // The app list loads labels only. Let the names draw once, then start icon work on the next frame.
+    LaunchedEffect(appsLoaded) {
+        if (appsLoaded) {
+            withFrameNanos { }
+            iconsReady = true
+        }
+    }
 
     fun reloadStyleState() {
         appStyles = GlassIconCustomizer.appStyles(context)
@@ -309,6 +404,10 @@ fun GlassIconsPickerContent(
     }
     val canConfirm = selectedConfig != null && (!perAppStyles || persistedSelectedStyle != null)
 
+    CompositionLocalProvider(
+        LocalGlassIconImageCache provides imageCache,
+        LocalGlassIconLoadingEnabled provides iconsReady
+    ) {
     Column(modifier = modifier) {
         Row(
             modifier = Modifier
@@ -692,7 +791,11 @@ fun GlassIconsPickerContent(
             contentPadding = PaddingValues(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            items(filteredApps, key = { it.packageName }) { app ->
+            items(
+                items = filteredApps,
+                key = { it.packageName },
+                contentType = { "installed-app" }
+            ) { app ->
                 val isSel = app.packageName == selectedApp?.packageName
                 Row(
                     modifier = Modifier
@@ -820,6 +923,7 @@ fun GlassIconsPickerContent(
                 fontSize = 15.sp
             )
         }
+    }
     }
 }
 
