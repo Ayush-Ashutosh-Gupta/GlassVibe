@@ -63,7 +63,8 @@ data class ShortcutConfig(
     val tintColor: Int = 0,
     val showLabel: Boolean = false,
     val labelFont: LabelFont = LabelFont.SYSTEM,
-    val labelColor: Int = 0
+    val labelColor: Int = 0,
+    val cornerRadiusPercent: Int = 0
 ) {
     companion object {
         const val MIN_SIZE_PERCENT = 55
@@ -103,7 +104,8 @@ object IosShortcutStore {
         config.tintColor.toString(),
         if (config.showLabel) "1" else "0",
         config.labelFont.id,
-        config.labelColor.toString()
+        config.labelColor.toString(),
+        config.cornerRadiusPercent.coerceIn(0, 100).toString()
     ).joinToString(SEP)
 
     fun decode(raw: String?): ShortcutConfig? {
@@ -123,6 +125,7 @@ object IosShortcutStore {
         }
         val labelFont = LabelFont.fromId(parts.getOrNull(7)?.trim()) ?: LabelFont.SYSTEM
         val labelColor = parts.getOrNull(8)?.trim()?.toIntOrNull() ?: 0
+        val cornerRadiusPercent = (parts.getOrNull(9)?.trim()?.toIntOrNull() ?: 0).coerceIn(0, 100)
         return ShortcutConfig(
             packageName = pkg,
             label = parts[1].trim().ifEmpty { pkg },
@@ -132,7 +135,8 @@ object IosShortcutStore {
             tintColor = tintColor,
             showLabel = showLabel,
             labelFont = labelFont,
-            labelColor = labelColor
+            labelColor = labelColor,
+            cornerRadiusPercent = cornerRadiusPercent
         )
     }
 
@@ -142,6 +146,29 @@ object IosShortcutStore {
     fun save(context: Context, appWidgetId: Int, config: ShortcutConfig) {
         prefs(context).edit().putString(key(appWidgetId), encode(config)).commit()
         version.incrementAndGet()
+    }
+
+    /** Removes saved shortcut configs that point to an uninstalled package. */
+    fun clearWidgetsForPackage(context: Context, packageName: String): Int {
+        if (packageName.isBlank()) return 0
+        val p = prefs(context)
+        val editor = p.edit()
+        var removed = 0
+        for (entry in p.all.entries.toList()) {
+            val key = entry.key
+            if (!key.startsWith(KEY_PREFIX) && !key.startsWith(PIN_DRAFT_PREFIX) && !key.startsWith(DRAFT_PREFIX)) continue
+            val raw = entry.value as? String ?: continue
+            val config = decode(raw) ?: continue
+            if (config.packageName == packageName) {
+                editor.remove(key)
+                removed++
+            }
+        }
+        if (removed > 0) {
+            editor.commit()
+            version.incrementAndGet()
+        }
+        return removed
     }
 
     fun clearWidget(context: Context, appWidgetId: Int) {

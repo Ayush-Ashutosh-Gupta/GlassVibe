@@ -44,6 +44,7 @@ object IosShortcutWidgets {
         val sizePercent = (config?.sizePercent ?: 100)
             .coerceIn(ShortcutConfig.MIN_SIZE_PERCENT, ShortcutConfig.MAX_SIZE_PERCENT)
         val tintColor = config?.tintColor ?: 0
+        val cornerRadiusPercent = config?.cornerRadiusPercent ?: 0
         val showLabel = config?.showLabel == true
         val density = context.resources.displayMetrics.density
 
@@ -64,7 +65,8 @@ object IosShortcutWidgets {
             isDark = frame.tokens.isDark,
             shape = shape,
             sizePx = iconPx,
-            tintColor = tintColor
+            tintColor = tintColor,
+            cornerRadiusPercent = cornerRadiusPercent
         )
         val dst = android.graphics.RectF(left, top, left + iconSide, top + iconSide)
         val drawPaint = IosKit.paint(size = 1f, color = Color.WHITE)

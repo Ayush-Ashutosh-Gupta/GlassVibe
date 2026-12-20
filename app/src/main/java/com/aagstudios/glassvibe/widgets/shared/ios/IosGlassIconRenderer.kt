@@ -236,6 +236,7 @@ object IosGlassIconRenderer {
         val isDark: Boolean,
         val shape: IconShape,
         val tint: Int,
+        val radius: Int,
         val size: Int,
         val stamp: Long
     )
@@ -255,13 +256,15 @@ object IosGlassIconRenderer {
         isDark: Boolean,
         shape: IconShape = IconShape.SQUIRCLE,
         sizePx: Int = 192,
-        tintColor: Int = 0
+        tintColor: Int = 0,
+        cornerRadiusPercent: Int = 0
     ): Bitmap {
         val size = sizePx.coerceIn(16, 512)
         val pkg = packageName.orEmpty().trim()
         val stamp = if (pkg.isEmpty()) 0L else updateStamp(context, pkg)
         val tint = if (Color.alpha(tintColor) == 0) 0 else (tintColor and 0x00FFFFFF) or 0xFF000000.toInt()
-        val key = WidgetRenderKey(pkg, style, isDark, shape, tint, size, stamp)
+        val radius = cornerRadiusPercent.coerceIn(0, 100)
+        val key = WidgetRenderKey(pkg, style, isDark, shape, tint, radius, size, stamp)
         widgetRenderCache.get(key)?.let { return it }
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
@@ -272,7 +275,7 @@ object IosGlassIconRenderer {
         }
         if (artwork != null) {
             val bounds = RectF(0f, 0f, size.toFloat(), size.toFloat())
-            drawRealWidgetIcon(canvas, bounds, artwork, style, shape, tint, isDark)
+            drawRealWidgetIcon(canvas, bounds, artwork, style, shape, tint, isDark, radius)
         }
         return widgetRenderCache.putIfAbsent(key, bmp)
     }
@@ -284,7 +287,8 @@ object IosGlassIconRenderer {
         style: GlassIconStyle,
         shape: IconShape,
         tint: Int,
-        isDark: Boolean
+        isDark: Boolean,
+        cornerRadiusPercent: Int = 0
     ) {
         val s = min(bounds.width(), bounds.height())
         if (s <= 0f) return
@@ -293,9 +297,24 @@ object IosGlassIconRenderer {
         val top = bounds.top
         val right = bounds.right
         val bottom = bounds.bottom
+        val customRadius = cornerRadiusPercent.coerceIn(0, 100)
+        val useCustomPath = customRadius > 0 && shape != IconShape.CIRCLE
+        if (useCustomPath) {
+            val r = s * 0.5f * (customRadius / 100f)
+            sc.path.reset()
+            sc.path.addRoundRect(bounds, r, r, Path.Direction.CW)
+        }
 
         canvas.save()
-        IosCornerPath.clipShape(canvas, bounds, shape)
+        if (customRadius > 0) {
+            if (shape == IconShape.CIRCLE) {
+                sc.path.reset()
+                sc.path.addOval(bounds, Path.Direction.CW)
+            }
+            canvas.clipPath(sc.path)
+        } else {
+            IosCornerPath.clipShape(canvas, bounds, shape)
+        }
 
         // Real icon artwork, full bleed and centre-cropped to a square.
         val aw = artwork.width.toFloat()
@@ -313,6 +332,9 @@ object IosGlassIconRenderer {
             canvas.drawBitmap(artwork, sc.src, bounds, art)
         }
 
+        // Colour adaptation: sample the real artwork so highlights and sheen match it.
+        val accent = sampleAccent(artwork, if (tint != 0) tint else 0xFF7AA8FF.toInt())
+
         val finish = fillPaint(sc.fill)
         when (style) {
             GlassIconStyle.CLEAR_CRYSTAL -> {
@@ -324,9 +346,16 @@ object IosGlassIconRenderer {
             }
             GlassIconStyle.FROSTED -> {
                 finish.shader = null
-                finish.color = withAlpha(Color.WHITE, 40)
+                finish.color = withAlpha(Color.WHITE, 56)
                 canvas.drawRect(bounds, finish)
-                finish.shader = linear(0, left, top, left, top + s * 0.58f, withAlpha(Color.WHITE, 112), withAlpha(Color.WHITE, 0))
+                finish.shader = linear(0, left, top, left, top + s * 0.58f, withAlpha(Color.WHITE, 128), withAlpha(Color.WHITE, 0))
+                canvas.drawRect(bounds, finish)
+                finish.shader = radial(
+                    1, left + s * 0.5f, top + s * 0.5f, s * 0.72f,
+                    withAlpha(blend(accent, Color.WHITE, 0.45f), 34),
+                    withAlpha(blend(accent, Color.WHITE, 0.25f), 20),
+                    withAlpha(accent, 0)
+                )
                 canvas.drawRect(bounds, finish)
                 finish.shader = null
             }
@@ -335,15 +364,6 @@ object IosGlassIconRenderer {
                 finish.color = withAlpha(0xFF0A0E1A.toInt(), 92)
                 canvas.drawRect(bounds, finish)
                 finish.shader = linear(0, left, top, left, top + s * 0.50f, withAlpha(Color.WHITE, 70), withAlpha(Color.WHITE, 0))
-                canvas.drawRect(bounds, finish)
-                finish.shader = null
-            }
-            GlassIconStyle.TINTED -> {
-                val a = if (tint != 0) tint else 0xFF5AA7FF.toInt()
-                finish.shader = null
-                finish.color = withAlpha(a, 88)
-                canvas.drawRect(bounds, finish)
-                finish.shader = linear(0, left, top, right, bottom, withAlpha(blend(a, Color.WHITE, 0.35f), 72), withAlpha(a, 0), withAlpha(a, 0))
                 canvas.drawRect(bounds, finish)
                 finish.shader = null
             }
@@ -363,11 +383,26 @@ object IosGlassIconRenderer {
                 finish.shader = null
             }
             GlassIconStyle.COLOURED_GLASS -> {
+                // Liquid glass: broad flowing sheen tinted by the app's own colours.
                 finish.shader = linear(
                     2, left, top, right, bottom,
-                    withAlpha(Color.WHITE, 0), withAlpha(Color.WHITE, 78),
-                    withAlpha(Color.WHITE, 0), withAlpha(Color.WHITE, 34)
+                    withAlpha(blend(accent, Color.WHITE, 0.55f), 36), withAlpha(Color.WHITE, 86),
+                    withAlpha(accent, 34), withAlpha(Color.WHITE, 44)
                 )
+                canvas.drawRect(bounds, finish)
+                finish.shader = linear(
+                    0, left + s * 0.10f, top, right - s * 0.10f, bottom,
+                    withAlpha(accent, 0), withAlpha(blend(accent, Color.WHITE, 0.65f), 52)
+                )
+                canvas.drawRect(bounds, finish)
+                finish.shader = null
+            }
+            GlassIconStyle.TINTED -> {
+                val a = if (tint != 0) tint else blend(accent, 0xFF5AA7FF.toInt(), 0.35f)
+                finish.shader = null
+                finish.color = withAlpha(a, 84)
+                canvas.drawRect(bounds, finish)
+                finish.shader = linear(0, left, top, right, bottom, withAlpha(blend(a, Color.WHITE, 0.40f), 76), withAlpha(a, 0), withAlpha(a, 0))
                 canvas.drawRect(bounds, finish)
                 finish.shader = null
             }
@@ -378,6 +413,37 @@ object IosGlassIconRenderer {
             finish.color = withAlpha(tint, 74)
             canvas.drawRect(bounds, finish)
         }
+
+        // Glass depth: soft inner shadow along the bottom edge.
+        finish.shader = linear(
+            1, left, bottom, left, bottom - s * 0.36f,
+            withAlpha(0xFF050810.toInt(), 92), withAlpha(0xFF050810.toInt(), 24),
+            withAlpha(0xFF050810.toInt(), 0)
+        )
+        canvas.drawRect(bounds, finish)
+        finish.shader = null
+
+        // Specular highlight: curved glass glint from the top-left corner.
+        finish.shader = radial(
+            1, left + s * 0.28f, top + s * 0.14f, s * 0.62f,
+            withAlpha(Color.WHITE, 132), withAlpha(Color.WHITE, 44),
+            withAlpha(Color.WHITE, 0)
+        )
+        canvas.drawRect(bounds, finish)
+        finish.shader = linear(
+            0, left, top, left + s * 0.46f, top + s * 0.56f,
+            withAlpha(Color.WHITE, 64), withAlpha(Color.WHITE, 0)
+        )
+        canvas.drawRect(bounds, finish)
+        finish.shader = null
+
+        // Soft colour glow and subtle edge falloff inside the silhouette.
+        finish.shader = linear(
+            0, left, top, right, bottom,
+            withAlpha(accent, 30), withAlpha(blend(accent, Color.BLACK, 0.25f), 34)
+        )
+        canvas.drawRect(bounds, finish)
+        finish.shader = null
 
         // Rim stroke inside the silhouette so the shape edge stays crisp.
         val rim = strokePaint(sc.line)
@@ -394,14 +460,79 @@ object IosGlassIconRenderer {
         rim.color = baseRim
         rim.strokeWidth = if (isOutline) s * 0.030f else s * 0.024f
         rim.maskFilter = if (isNeon) blur(s * 0.030f) else null
-        IosCornerPath.drawShape(canvas, sc.tmp, shape, rim)
+        drawRim(canvas, sc, shape, bounds, useCustomPath, rim)
         rim.maskFilter = null
         if (isOutline || isNeon) {
             rim.strokeWidth = s * 0.010f
             rim.color = if (isOutline) withAlpha(Color.WHITE, if (isDark) 235 else 190) else withAlpha(Color.WHITE, 205)
-            IosCornerPath.drawShape(canvas, sc.tmp, shape, rim)
+            drawRim(canvas, sc, shape, bounds, useCustomPath, rim)
+        }
+        // Thin inner glass thickness ring.
+        rim.strokeWidth = s * 0.012f
+        rim.color = withAlpha(Color.WHITE, 34)
+        val ringInset = s * 0.036f
+        if (ringInset * 2f < s) {
+            sc.tmp.set(left + ringInset, top + ringInset, right - ringInset, bottom - ringInset)
+            if (!useCustomPath) IosCornerPath.drawShape(canvas, sc.tmp, shape, rim)
         }
         canvas.restore()
+    }
+
+    private fun drawRim(
+        canvas: Canvas,
+        sc: Scratch,
+        shape: IconShape,
+        bounds: RectF,
+        useCustomPath: Boolean,
+        paint: Paint
+    ) {
+        if (useCustomPath) {
+            canvas.drawPath(sc.path, paint)
+        } else {
+            sc.tmp.set(bounds.left + bounds.width() * 0.014f, bounds.top + bounds.height() * 0.014f,
+                bounds.right - bounds.width() * 0.014f, bounds.bottom - bounds.height() * 0.014f)
+            IosCornerPath.drawShape(canvas, sc.tmp, shape, paint)
+        }
+    }
+
+    /** Averages a small grid of opaque artwork pixels into a usable accent colour. */
+    private fun sampleAccent(artwork: Bitmap, fallback: Int): Int {
+        val w = artwork.width
+        val h = artwork.height
+        if (w <= 0 || h <= 0) return fallback
+        var r = 0L
+        var g = 0L
+        var b = 0L
+        var weight = 0L
+        val grid = 6
+        for (gy in 0 until grid) {
+            for (gx in 0 until grid) {
+                val x = ((gx + 0.5f) * w / grid).toInt().coerceIn(0, w - 1)
+                val y = ((gy + 0.5f) * h / grid).toInt().coerceIn(0, h - 1)
+                val c = try { artwork.getPixel(x, y) } catch (_: Exception) { continue }
+                val a = Color.alpha(c)
+                if (a < 80) continue
+                val pr = Color.red(c)
+                val pg = Color.green(c)
+                val pb = Color.blue(c)
+                val max = maxOf(pr, pg, pb)
+                val min = minOf(pr, pg, pb)
+                // Ignore pure white/black areas that carry no colour information.
+                val chroma = max - min
+                val wt = (40 + chroma).toLong() * a / 255L
+                r += pr * wt; g += pg * wt; b += pb * wt; weight += wt
+            }
+        }
+        if (weight == 0L) return fallback
+        val cr = (r / weight).toInt().coerceIn(0, 255)
+        val cg = (g / weight).toInt().coerceIn(0, 255)
+        val cb = (b / weight).toInt().coerceIn(0, 255)
+        // Keep the accent saturated enough for glass highlights.
+        val gray = (cr + cg + cb) / 3
+        val sr = (gray + (cr - gray) * 1.5f).toInt().coerceIn(0, 255)
+        val sg = (gray + (cg - gray) * 1.5f).toInt().coerceIn(0, 255)
+        val sb = (gray + (cb - gray) * 1.5f).toInt().coerceIn(0, 255)
+        return Color.rgb(sr, sg, sb)
     }
 
     // ------------------------------------------------------------------------------------

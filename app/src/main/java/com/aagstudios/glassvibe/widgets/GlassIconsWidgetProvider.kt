@@ -70,9 +70,19 @@ class GlassIconsWidgetProvider : BaseGlassWidgetProvider(
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         when (intent.action) {
+            Intent.ACTION_PACKAGE_REMOVED -> {
+                val pkg = intent.data?.schemeSpecificPart?.takeIf { it.isNotBlank() }
+                if (pkg != null) {
+                    try {
+                        com.aagstudios.glassvibe.launcher.GlassIconCustomizer.removeApp(context, pkg)
+                    } catch (_: Throwable) {
+                    }
+                    IosShortcutStore.clearWidgetsForPackage(context, pkg)
+                }
+                redrawAll(context)
+            }
             Intent.ACTION_CONFIGURATION_CHANGED,
             Intent.ACTION_PACKAGE_ADDED,
-            Intent.ACTION_PACKAGE_REMOVED,
             Intent.ACTION_PACKAGE_REPLACED -> redrawAll(context)
         }
     }
