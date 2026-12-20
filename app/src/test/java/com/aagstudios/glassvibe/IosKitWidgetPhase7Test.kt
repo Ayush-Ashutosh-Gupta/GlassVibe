@@ -14,15 +14,19 @@ import com.aagstudios.glassvibe.repository.WidgetCatalogRepository
 import com.aagstudios.glassvibe.utils.RealSystemDataProvider
 import com.aagstudios.glassvibe.widgets.AppWidgetPinHelper
 import com.aagstudios.glassvibe.widgets.GlassIconsWidgetProvider
+import com.aagstudios.glassvibe.widgets.GlassWidgetBitmapRenderer
 import com.aagstudios.glassvibe.widgets.GlassWidgetStore
 import com.aagstudios.glassvibe.widgets.IosWidgetUpdateScheduler
+import com.aagstudios.glassvibe.widgets.shared.SharedRenderMode
 import com.aagstudios.glassvibe.widgets.shared.WidgetVisualTokens
 import com.aagstudios.glassvibe.widgets.shared.ios.GlassIconStyle
+import com.aagstudios.glassvibe.widgets.shared.ios.IconShape
 import com.aagstudios.glassvibe.widgets.shared.ios.IosGlassIconRenderer
 import com.aagstudios.glassvibe.widgets.shared.ios.IosKit
 import com.aagstudios.glassvibe.widgets.shared.ios.IosShortcutStore
 import com.aagstudios.glassvibe.widgets.shared.ios.IosShortcutWidgets
 import com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetRouting
+import com.aagstudios.glassvibe.widgets.shared.ios.LabelFont
 import com.aagstudios.glassvibe.widgets.shared.ios.ShortcutConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -402,6 +406,221 @@ class IosKitWidgetPhase7Test {
         assertTrue(apps.none { it.packageName == context.packageName })
         // Unknown package does not launch and does not crash.
         assertFalse(RealSystemDataProvider.launchAppPackage(context, "com.example.not.installed"))
+    }
+
+    @Test
+    fun shortcutConfigNineFieldRoundTripAndLegacyDefaults() {
+        val full = ShortcutConfig(
+            packageName = "com.example.app",
+            label = "Example",
+            style = GlassIconStyle.OUTLINE,
+            shape = IconShape.CIRCLE,
+            sizePercent = 70,
+            tintColor = 0xFF4FC3F7.toInt(),
+            showLabel = true,
+            labelFont = LabelFont.SERIF,
+            labelColor = 0xFFFFD54F.toInt()
+        )
+        IosShortcutStore.save(context, 5101, full)
+        assertEquals(full, IosShortcutStore.load(context, 5101))
+        assertEquals(full, IosShortcutStore.decode(IosShortcutStore.encode(full)))
+
+        // Old three-field payload still decodes with safe defaults.
+        val legacy = IosShortcutStore.decode("com.legacy.app\u001FLegacy\u001Ffrosted")
+        assertNotNull(legacy)
+        assertEquals(IconShape.SQUIRCLE, legacy!!.shape)
+        assertEquals(100, legacy.sizePercent)
+        assertEquals(0, legacy.tintColor)
+        assertFalse(legacy.showLabel)
+        assertEquals(LabelFont.SYSTEM, legacy.labelFont)
+        assertEquals(0, legacy.labelColor)
+
+        // Invalid optional values fall back; size is clamped to 55..100.
+        val badOptional = IosShortcutStore.decode(
+            "com.foo\u001FFoo\u001Fclear_crystal\u001Ftriangle\u001Fabc\u001Fxyz\u001Fmaybe\u001Fcomic\u001Fnan"
+        )
+        assertNotNull(badOptional)
+        assertEquals(IconShape.SQUIRCLE, badOptional!!.shape)
+        assertEquals(100, badOptional.sizePercent)
+        assertEquals(0, badOptional.tintColor)
+        assertFalse(badOptional.showLabel)
+        assertEquals(LabelFont.SYSTEM, badOptional.labelFont)
+        assertEquals(0, badOptional.labelColor)
+        assertEquals(55, IosShortcutStore.decode("com.foo\u001FFoo\u001Fclear_crystal\u001Fcircle\u001F10")!!.sizePercent)
+        assertEquals(100, IosShortcutStore.decode("com.foo\u001FFoo\u001Fclear_crystal\u001Fcircle\u001F900")!!.sizePercent)
+    }
+
+    @Test
+    fun widgetIconUsesRealArtworkShapeSizeAndTint() {
+        val plain = IosGlassIconRenderer.renderWidgetToBitmap(
+            context = context,
+            packageName = "com.example.missing.package",
+            style = GlassIconStyle.CLEAR_CRYSTAL,
+            isDark = false,
+            shape = IconShape.CIRCLE,
+            sizePx = 192
+        )
+        assertEquals(192, plain.width)
+        assertEquals(192, plain.height)
+        assertTrue(Color.alpha(plain.getPixel(96, 96)) >= 40)
+        assertEquals("circle corner stays transparent", 0, Color.alpha(plain.getPixel(0, 0)))
+        assertEquals("circle near-corner stays transparent", 0, Color.alpha(plain.getPixel(18, 18)))
+
+        val rounded = IosGlassIconRenderer.renderWidgetToBitmap(
+            context = context,
+            packageName = "com.example.missing.package",
+            style = GlassIconStyle.CLEAR_CRYSTAL,
+            isDark = false,
+            shape = IconShape.ROUNDED_SQUARE,
+            sizePx = 192
+        )
+        assertEquals("rounded square corner stays transparent", 0, Color.alpha(rounded.getPixel(0, 0)))
+        assertTrue(
+            "rounded square fills more of the corner than a circle",
+            Color.alpha(rounded.getPixel(18, 18)) > 0
+        )
+
+        val tinted = IosGlassIconRenderer.renderWidgetToBitmap(
+            context = context,
+            packageName = "com.example.missing.package",
+            style = GlassIconStyle.CLEAR_CRYSTAL,
+            isDark = false,
+            shape = IconShape.CIRCLE,
+            sizePx = 192,
+            tintColor = 0xFFFF0000.toInt()
+        )
+        assertTrue(
+            "red tint warms the icon pixels",
+            Color.red(tinted.getPixel(96, 96)) > Color.red(plain.getPixel(96, 96))
+        )
+        assertSame(
+            "identical widget request is cached",
+            tinted,
+            IosGlassIconRenderer.renderWidgetToBitmap(
+                context = context,
+                packageName = "com.example.missing.package",
+                style = GlassIconStyle.CLEAR_CRYSTAL,
+                isDark = false,
+                shape = IconShape.CIRCLE,
+                sizePx = 192,
+                tintColor = 0xFFFF0000.toInt()
+            )
+        )
+    }
+
+    @Test
+    fun widgetDrawAppliesSizeAndOptionalLabel() {
+        val id = 5201
+        IosShortcutStore.save(
+            context,
+            id,
+            ShortcutConfig(
+                packageName = "com.example.missing.package",
+                label = "Example",
+                style = GlassIconStyle.FROSTED,
+                shape = IconShape.SQUIRCLE,
+                sizePercent = 70,
+                showLabel = true,
+                labelFont = LabelFont.MONO,
+                labelColor = 0xFFFF0000.toInt()
+            )
+        )
+        val tokens = WidgetVisualTokens.resolve(context, WidgetCustomization())
+        val w = 300
+        val h = 400
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        IosShortcutWidgets.draw(
+            canvas = Canvas(bmp),
+            frame = IosKit.frame(w.toFloat(), h.toFloat(), tokens),
+            widgetId = GlassIconsWidgetProvider.WIDGET_ID,
+            appWidgetId = id,
+            widgetTitle = "Glass Icon",
+            customization = WidgetCustomization(),
+            context = context
+        )
+        // 70% icon block: icon sits ~68..278, label sits below it near y 288..332.
+        assertEquals("no widget panel outside icon and label", 0, Color.alpha(bmp.getPixel(4, 4)))
+        assertTrue("scaled icon is drawn in the centre", Color.alpha(bmp.getPixel(150, 170)) >= 40)
+        var labelPixels = 0
+        var redLabelPixels = 0
+        for (y in 285 until 345) {
+            for (x in 0 until w) {
+                val px = bmp.getPixel(x, y)
+                if (Color.alpha(px) > 40) {
+                    labelPixels++
+                    if (Color.red(px) > Color.blue(px) + 60) redLabelPixels++
+                }
+            }
+        }
+        assertTrue("label draws its own pixels below the icon", labelPixels > 20)
+        assertTrue("custom label colour is used", redLabelPixels > 10)
+
+        // Same config with the label off leaves the label band empty.
+        IosShortcutStore.save(
+            context,
+            id,
+            ShortcutConfig(
+                packageName = "com.example.missing.package",
+                label = "Example",
+                style = GlassIconStyle.FROSTED,
+                shape = IconShape.SQUIRCLE,
+                sizePercent = 70,
+                showLabel = false
+            )
+        )
+        val off = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        IosShortcutWidgets.draw(
+            canvas = Canvas(off),
+            frame = IosKit.frame(w.toFloat(), h.toFloat(), tokens),
+            widgetId = GlassIconsWidgetProvider.WIDGET_ID,
+            appWidgetId = id,
+            widgetTitle = "Glass Icon",
+            customization = WidgetCustomization(),
+            context = context
+        )
+        // Without a label the icon recenters at full height: 300px icon spans y 50..350.
+        var strayPixels = 0
+        for (y in 355 until h) {
+            for (x in 0 until w) {
+                if (Color.alpha(off.getPixel(x, y)) > 0) strayPixels++
+            }
+        }
+        assertEquals("label-off widget has nothing below the icon", 0, strayPixels)
+    }
+
+    @Test
+    fun compositeShortcutBitmapIsTransparentSquareAtIconSize() {
+        val id = 5301
+        IosShortcutStore.save(
+            context,
+            id,
+            ShortcutConfig(
+                packageName = "com.example.missing.package",
+                label = "Example",
+                style = GlassIconStyle.DARK_CRYSTAL,
+                shape = IconShape.CIRCLE,
+                sizePercent = 100
+            )
+        )
+        val widget = WidgetCatalogRepository.findById(GlassIconsWidgetProvider.WIDGET_ID)
+        assertNotNull(widget)
+        val bmp = GlassWidgetBitmapRenderer.renderCompositeLayer(
+            context = context,
+            appWidgetId = id,
+            widget = widget!!,
+            customization = WidgetCustomization(),
+            widthDp = 120,
+            heightDp = 120,
+            mode = SharedRenderMode.REMOTE_FULL_CANVAS,
+            bypassCache = true
+        )
+        assertEquals(bmp.width, bmp.height)
+        assertTrue(bmp.width >= 40 * context.resources.displayMetrics.density.toInt())
+        assertEquals("composite background is transparent", 0, Color.alpha(bmp.getPixel(0, 0)))
+        assertTrue(
+            "composite centre carries the app icon",
+            Color.alpha(bmp.getPixel(bmp.width / 2, bmp.height / 2)) >= 40
+        )
     }
 
     @Test

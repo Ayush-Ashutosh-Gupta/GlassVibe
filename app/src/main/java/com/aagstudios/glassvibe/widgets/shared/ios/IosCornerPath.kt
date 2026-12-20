@@ -85,4 +85,40 @@ object IosCornerPath {
         addTo(p, rect, radius)
         canvas.clipPath(p)
     }
+
+    /** Corner radius ratio (of the shorter side) for the rounded square icon shape. */
+    const val ROUNDED_SQUARE_RADIUS_RATIO = 0.18f
+
+    /** Builds [shape] outline into [path] for [rect]. */
+    fun addShape(path: Path, rect: RectF, shape: IconShape) {
+        if (rect.width() <= 0f || rect.height() <= 0f) {
+            path.reset()
+            return
+        }
+        val side = minOf(rect.width(), rect.height())
+        when (shape) {
+            IconShape.CIRCLE -> {
+                path.reset()
+                path.addOval(rect, Path.Direction.CW)
+            }
+            IconShape.SQUIRCLE -> addTo(path, rect, side * IosGlassIconRenderer.SQUIRCLE_RADIUS_RATIO)
+            IconShape.ROUNDED_SQUARE -> {
+                path.reset()
+                val r = side * ROUNDED_SQUARE_RADIUS_RATIO
+                path.addRoundRect(rect, r, r, Path.Direction.CW)
+            }
+        }
+    }
+
+    fun drawShape(canvas: Canvas, rect: RectF, shape: IconShape, paint: Paint) {
+        val p = pathPool.get() ?: return
+        addShape(p, rect, shape)
+        canvas.drawPath(p, paint)
+    }
+
+    fun clipShape(canvas: Canvas, rect: RectF, shape: IconShape) {
+        val p = pathPool.get() ?: return
+        addShape(p, rect, shape)
+        canvas.clipPath(p)
+    }
 }

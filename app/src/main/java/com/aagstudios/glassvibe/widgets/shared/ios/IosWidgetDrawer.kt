@@ -35,11 +35,17 @@ object IosWidgetDrawer {
         val id = widget.id
         val density = context.resources.displayMetrics.density
         val isGame = IosWidgetRouting.isGame(id)
+        val isShortcut = IosWidgetRouting.isShortcut(id)
         val overlayInset = if (hasOverlayControls(id)) 32f * density else 0f
-        val frame = if (isGame) {
-            IosKit.gameFrame(width.toFloat(), height.toFloat(), tokens)
-        } else {
-            IosKit.frame(width.toFloat(), height.toFloat(), tokens, overlayInset)
+        val frame = when {
+            isShortcut -> IosFrame(
+                width.toFloat(),
+                height.toFloat(),
+                tokens,
+                android.graphics.RectF(0f, 0f, width.toFloat(), height.toFloat())
+            )
+            isGame -> IosKit.gameFrame(width.toFloat(), height.toFloat(), tokens)
+            else -> IosKit.frame(width.toFloat(), height.toFloat(), tokens, overlayInset)
         }
         when {
             IosWidgetRouting.isClock(id) -> IosClockWidgets.draw(canvas, frame, id, customization, sysData)
@@ -82,7 +88,9 @@ object IosWidgetDrawer {
             )
             else -> Unit
         }
-        if (isGame) {
+        if (isShortcut) {
+            // App icon widgets show only the icon (and optional label): no credit line.
+        } else if (isGame) {
             IosKit.drawCredit(
                 canvas, width.toFloat(), height.toFloat(), tokens,
                 colorOverride = WidgetVisualTokens.withAlpha(0xFFFFFFFF.toInt(), 225)

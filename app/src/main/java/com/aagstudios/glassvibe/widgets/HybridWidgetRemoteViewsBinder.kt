@@ -67,7 +67,9 @@ object HybridWidgetRemoteViewsBinder {
         bypassCache: Boolean = false
     ): RemoteViews {
         val custom = instanceConfig.customization
-        val layoutId = if (IosWidgetRouting.isGame(widget.id) || IosWidgetRouting.isShortcut(widget.id))
+        val layoutId = if (IosWidgetRouting.isShortcut(widget.id))
+            R.layout.widget_hybrid_shortcut
+        else if (IosWidgetRouting.isGame(widget.id))
             R.layout.widget_hybrid_games_kit
         else layoutForCategory(widget.category)
         val views = RemoteViews(context.packageName, layoutId)

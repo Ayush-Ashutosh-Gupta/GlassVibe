@@ -21,12 +21,55 @@ enum class GlassIconStyle(
     }
 }
 
-/** Package, label and glass style for one shortcut widget slot. */
+/** Silhouette used to clip the real app icon on the home screen. */
+enum class IconShape(
+    val id: String,
+    val label: String
+) {
+    CIRCLE("circle", "Circle"),
+    SQUIRCLE("squircle", "Squircle"),
+    ROUNDED_SQUARE("rounded_square", "Rounded Square");
+
+    companion object {
+        fun fromId(id: String?): IconShape? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/** Label typeface choice for a shortcut widget. */
+enum class LabelFont(
+    val id: String,
+    val label: String
+) {
+    SYSTEM("system", "System"),
+    BOLD("bold", "Bold"),
+    SERIF("serif", "Serif"),
+    MONO("mono", "Mono");
+
+    companion object {
+        fun fromId(id: String?): LabelFont? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/**
+ * Package, label, glass style and optional icon customisation for one shortcut widget slot.
+ * The last six fields are optional with defaults so older three-field encodings stay readable.
+ */
 data class ShortcutConfig(
     val packageName: String,
     val label: String,
-    val style: GlassIconStyle
-)
+    val style: GlassIconStyle,
+    val shape: IconShape = IconShape.SQUIRCLE,
+    val sizePercent: Int = 100,
+    val tintColor: Int = 0,
+    val showLabel: Boolean = false,
+    val labelFont: LabelFont = LabelFont.SYSTEM,
+    val labelColor: Int = 0
+) {
+    companion object {
+        const val MIN_SIZE_PERCENT = 55
+        const val MAX_SIZE_PERCENT = 100
+    }
+}
 
 /**
  * Persistent storage for Phase 7 glass app shortcut widgets. One encoded [ShortcutConfig]
@@ -51,10 +94,17 @@ object IosShortcutStore {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun encode(config: ShortcutConfig): String =
-        config.packageName.replace(SEP, " ") + SEP +
-            config.label.replace(SEP, " ") + SEP +
-            config.style.id
+    fun encode(config: ShortcutConfig): String = listOf(
+        config.packageName.replace(SEP, " "),
+        config.label.replace(SEP, " "),
+        config.style.id,
+        config.shape.id,
+        config.sizePercent.coerceIn(ShortcutConfig.MIN_SIZE_PERCENT, ShortcutConfig.MAX_SIZE_PERCENT).toString(),
+        config.tintColor.toString(),
+        if (config.showLabel) "1" else "0",
+        config.labelFont.id,
+        config.labelColor.toString()
+    ).joinToString(SEP)
 
     fun decode(raw: String?): ShortcutConfig? {
         if (raw.isNullOrBlank()) return null
@@ -63,7 +113,27 @@ object IosShortcutStore {
         val pkg = parts[0].trim()
         if (pkg.isEmpty()) return null
         val style = GlassIconStyle.fromId(parts[2].trim()) ?: return null
-        return ShortcutConfig(packageName = pkg, label = parts[1].trim().ifEmpty { pkg }, style = style)
+        val shape = parts.getOrNull(3)?.trim()?.let { IconShape.fromId(it) } ?: IconShape.SQUIRCLE
+        val sizePercent = parts.getOrNull(4)?.trim()?.toIntOrNull()
+            ?.coerceIn(ShortcutConfig.MIN_SIZE_PERCENT, ShortcutConfig.MAX_SIZE_PERCENT) ?: 100
+        val tintColor = parts.getOrNull(5)?.trim()?.toIntOrNull() ?: 0
+        val showLabel = when (parts.getOrNull(6)?.trim()?.lowercase()) {
+            "1", "true" -> true
+            else -> false
+        }
+        val labelFont = LabelFont.fromId(parts.getOrNull(7)?.trim()) ?: LabelFont.SYSTEM
+        val labelColor = parts.getOrNull(8)?.trim()?.toIntOrNull() ?: 0
+        return ShortcutConfig(
+            packageName = pkg,
+            label = parts[1].trim().ifEmpty { pkg },
+            style = style,
+            shape = shape,
+            sizePercent = sizePercent,
+            tintColor = tintColor,
+            showLabel = showLabel,
+            labelFont = labelFont,
+            labelColor = labelColor
+        )
     }
 
     fun load(context: Context, appWidgetId: Int): ShortcutConfig? =

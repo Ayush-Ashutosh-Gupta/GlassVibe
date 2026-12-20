@@ -37,6 +37,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -66,6 +68,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -81,20 +84,117 @@ import com.aagstudios.glassvibe.utils.RealSystemDataProvider
 import com.aagstudios.glassvibe.launcher.GlassHomeActivity
 import com.aagstudios.glassvibe.launcher.GlassIconCustomizer
 import com.aagstudios.glassvibe.widgets.shared.ios.GlassIconStyle
+import com.aagstudios.glassvibe.widgets.shared.ios.IconShape
 import com.aagstudios.glassvibe.widgets.shared.ios.IosGlassIconRenderer
 import com.aagstudios.glassvibe.widgets.shared.ios.IosKit
+import com.aagstudios.glassvibe.widgets.shared.ios.LabelFont
 import com.aagstudios.glassvibe.widgets.shared.ios.ShortcutConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 private const val ICON_IMAGE_CACHE_MAX_BYTES = 6 * 1024 * 1024
+
+private val TINT_SWATCHES = listOf(
+    0,
+    0xFF4FC3F7.toInt(),
+    0xFF7C4DFF.toInt(),
+    0xFFFF6EC7.toInt(),
+    0xFF4CAF50.toInt(),
+    0xFFFFA726.toInt(),
+    0xFFFF5252.toInt()
+)
+
+private val LABEL_SWATCHES = listOf(
+    0,
+    0xFFFFFFFF.toInt(),
+    0xFF15122E.toInt(),
+    0xFF4FC3F7.toInt(),
+    0xFFFF6EC7.toInt(),
+    0xFFFFD54F.toInt()
+)
+
+@Composable
+private fun WidgetOptionLabel(text: String, palette: GlassUiPalette) {
+    Text(
+        text = text,
+        color = palette.textSecondary,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Bold
+    )
+}
+
+@Composable
+private fun OptionChip(
+    text: String,
+    selected: Boolean,
+    palette: GlassUiPalette,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) palette.primaryAccent.copy(alpha = 0.28f) else palette.chipSurface)
+            .border(
+                1.dp,
+                if (selected) palette.primaryAccent else palette.cardBorder,
+                RoundedCornerShape(12.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            color = palette.textPrimary,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun ColorSwatch(
+    argb: Int,
+    label: String,
+    selected: Boolean,
+    palette: GlassUiPalette,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(if (argb != 0) Color(argb) else palette.chipSurface)
+            .border(
+                if (selected) 2.dp else 1.dp,
+                if (selected) palette.primaryAccent else palette.cardBorder,
+                RoundedCornerShape(9.dp)
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        if (argb == 0) {
+            Text(
+                text = if (label == "None") "None" else "Auto",
+                color = palette.textSecondary,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+    }
+}
 
 private data class IconImageKey(
     val packageName: String?,
     val style: GlassIconStyle?,
     val isDark: Boolean,
-    val sizePx: Int
+    val sizePx: Int,
+    val shape: IconShape = IconShape.SQUIRCLE,
+    val tintColor: Int = 0
 )
 
 /** Bounded LRU cache of ready-to-draw icons for this screen, so scroll re-entry needs no work. */
@@ -215,6 +315,91 @@ fun GlassIconPreview(
     }
 }
 
+/** Home-screen widget preview: real app icon clipped to shape at the chosen size, plus label. */
+@Composable
+private fun WidgetShortcutPreview(
+    packageName: String?,
+    style: GlassIconStyle,
+    isDark: Boolean,
+    shape: IconShape,
+    sizePercent: Int,
+    tintColor: Int,
+    showLabel: Boolean,
+    label: String,
+    labelFont: LabelFont,
+    labelColor: Int,
+    size: Dp,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val px = with(LocalDensity.current) { size.roundToPx() }.coerceAtLeast(32)
+    val image = rememberGlassIconImage(
+        key = IconImageKey(
+            packageName = packageName,
+            style = style,
+            isDark = isDark,
+            sizePx = px,
+            shape = shape,
+            tintColor = tintColor
+        ),
+        load = {
+            withContext(Dispatchers.Default) {
+                try {
+                    IosGlassIconRenderer.renderWidgetToBitmap(
+                        context.applicationContext,
+                        packageName,
+                        style,
+                        isDark,
+                        shape,
+                        px,
+                        tintColor
+                    )
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
+    )
+    val pct = sizePercent.coerceIn(ShortcutConfig.MIN_SIZE_PERCENT, ShortcutConfig.MAX_SIZE_PERCENT)
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(modifier = Modifier.size(size), contentAlignment = Alignment.Center) {
+            if (image != null) {
+                Image(
+                    bitmap = image,
+                    contentDescription = "Widget icon preview",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(size * (pct / 100f))
+                )
+            }
+        }
+        if (showLabel) {
+            Spacer(Modifier.height(4.dp))
+            val textColor = when {
+                ((labelColor ushr 24) and 0xFF) != 0 -> Color(labelColor or 0xFF000000.toInt())
+                isDark -> Color.White
+                else -> Color(0xFF15122E)
+            }
+            val family = when (labelFont) {
+                LabelFont.SYSTEM, LabelFont.BOLD -> FontFamily.Default
+                LabelFont.SERIF -> FontFamily.Serif
+                LabelFont.MONO -> FontFamily.Monospace
+            }
+            Text(
+                text = label.ifBlank { "Glass Icon" },
+                color = textColor,
+                fontFamily = family,
+                fontWeight = if (labelFont == LabelFont.BOLD) FontWeight.Bold else FontWeight.Normal,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
 /** Draws the installed app's real launcher icon, with no glass restyle. */
 @Composable
 private fun RealAppIcon(
@@ -292,6 +477,31 @@ fun GlassIconsPickerContent(
     ) {
         mutableStateOf(initial?.style ?: GlassIconStyle.CLEAR_CRYSTAL)
     }
+    var selectedShape by rememberSaveable(
+        stateSaver = Saver(
+            save = { it.id },
+            restore = { IconShape.fromId(it) ?: IconShape.SQUIRCLE }
+        )
+    ) {
+        mutableStateOf(initial?.shape ?: IconShape.SQUIRCLE)
+    }
+    var selectedSizePercent by rememberSaveable {
+        mutableIntStateOf(
+            (initial?.sizePercent ?: ShortcutConfig.MAX_SIZE_PERCENT)
+                .coerceIn(ShortcutConfig.MIN_SIZE_PERCENT, ShortcutConfig.MAX_SIZE_PERCENT)
+        )
+    }
+    var selectedTint by rememberSaveable { mutableIntStateOf(initial?.tintColor ?: 0) }
+    var selectedShowLabel by rememberSaveable { mutableStateOf(initial?.showLabel ?: false) }
+    var selectedLabelFont by rememberSaveable(
+        stateSaver = Saver(
+            save = { it.id },
+            restore = { LabelFont.fromId(it) ?: LabelFont.SYSTEM }
+        )
+    ) {
+        mutableStateOf(initial?.labelFont ?: LabelFont.SYSTEM)
+    }
+    var selectedLabelColor by rememberSaveable { mutableIntStateOf(initial?.labelColor ?: 0) }
     var appStyles by remember { mutableStateOf(GlassIconCustomizer.appStyles(context)) }
     var undoAvailable by remember { mutableStateOf(GlassIconCustomizer.canUndo(context)) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -400,7 +610,17 @@ fun GlassIconsPickerContent(
     val persistedSelectedStyle: GlassIconStyle? = selectedApp?.packageName?.let { appStyles[it] }
     val showsNormalIcon = perAppStyles && selectedApp != null && persistedSelectedStyle == null
     val selectedConfig = selectedApp?.let {
-        ShortcutConfig(packageName = it.packageName, label = it.label, style = selectedStyle)
+        ShortcutConfig(
+            packageName = it.packageName,
+            label = it.label,
+            style = selectedStyle,
+            shape = if (perAppStyles) IconShape.SQUIRCLE else selectedShape,
+            sizePercent = if (perAppStyles) ShortcutConfig.MAX_SIZE_PERCENT else selectedSizePercent,
+            tintColor = if (perAppStyles) 0 else selectedTint,
+            showLabel = !perAppStyles && selectedShowLabel,
+            labelFont = if (perAppStyles) LabelFont.SYSTEM else selectedLabelFont,
+            labelColor = if (perAppStyles) 0 else selectedLabelColor
+        )
     }
     val canConfirm = selectedConfig != null && (!perAppStyles || persistedSelectedStyle != null)
 
@@ -456,6 +676,20 @@ fun GlassIconsPickerContent(
         ) {
             if (showsNormalIcon) {
                 RealAppIcon(packageName = selectedApp?.packageName, size = 84.dp)
+            } else if (!perAppStyles) {
+                WidgetShortcutPreview(
+                    packageName = selectedConfig?.packageName,
+                    style = selectedStyle,
+                    isDark = palette.isDark,
+                    shape = selectedShape,
+                    sizePercent = selectedSizePercent,
+                    tintColor = selectedTint,
+                    showLabel = selectedShowLabel,
+                    label = selectedConfig?.label.orEmpty(),
+                    labelFont = selectedLabelFont,
+                    labelColor = selectedLabelColor,
+                    size = 84.dp
+                )
             } else {
                 GlassIconPreview(
                     packageName = selectedConfig?.packageName,
@@ -596,6 +830,129 @@ fun GlassIconsPickerContent(
                         fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1
                     )
+                }
+            }
+        }
+
+        if (!perAppStyles) {
+            Spacer(Modifier.height(10.dp))
+            WidgetOptionLabel("SHAPE", palette)
+            Spacer(Modifier.height(4.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IconShape.entries.forEach { shape ->
+                    OptionChip(
+                        text = shape.label,
+                        selected = selectedShape == shape,
+                        palette = palette,
+                        onClick = {
+                            selectedShape = shape
+                            statusMessage = ""
+                        }
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                WidgetOptionLabel("ICON SIZE", palette)
+                Text(
+                    text = "${selectedSizePercent}%",
+                    color = palette.primaryAccent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Slider(
+                value = selectedSizePercent.toFloat(),
+                onValueChange = {
+                    selectedSizePercent = it.roundToInt()
+                        .coerceIn(ShortcutConfig.MIN_SIZE_PERCENT, ShortcutConfig.MAX_SIZE_PERCENT)
+                },
+                valueRange = ShortcutConfig.MIN_SIZE_PERCENT.toFloat()..ShortcutConfig.MAX_SIZE_PERCENT.toFloat(),
+                colors = SliderDefaults.colors(
+                    thumbColor = palette.primaryAccent,
+                    activeTrackColor = palette.primaryAccent,
+                    inactiveTrackColor = palette.chipSurface
+                ),
+                modifier = Modifier.fillMaxWidth().height(30.dp)
+            )
+            WidgetOptionLabel("TINT", palette)
+            Spacer(Modifier.height(4.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TINT_SWATCHES.forEachIndexed { index, tint ->
+                    ColorSwatch(
+                        argb = tint,
+                        label = if (index == 0) "None" else "Tint $index",
+                        selected = selectedTint == tint,
+                        palette = palette,
+                        onClick = {
+                            selectedTint = tint
+                            statusMessage = ""
+                        }
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            WidgetOptionLabel("LABEL", palette)
+            Spacer(Modifier.height(4.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OptionChip(
+                    text = if (selectedShowLabel) "Label: On" else "Label: Off",
+                    selected = selectedShowLabel,
+                    palette = palette,
+                    onClick = {
+                        selectedShowLabel = !selectedShowLabel
+                        statusMessage = ""
+                    }
+                )
+                if (selectedShowLabel) {
+                    LabelFont.entries.forEach { font ->
+                        OptionChip(
+                            text = font.label,
+                            selected = selectedLabelFont == font,
+                            palette = palette,
+                            onClick = { selectedLabelFont = font }
+                        )
+                    }
+                }
+            }
+            if (selectedShowLabel) {
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LABEL_SWATCHES.forEachIndexed { index, color ->
+                        ColorSwatch(
+                            argb = color,
+                            label = if (index == 0) "Auto label colour" else "Label colour $index",
+                            selected = selectedLabelColor == color,
+                            palette = palette,
+                            onClick = { selectedLabelColor = color }
+                        )
+                    }
                 }
             }
         }
@@ -953,7 +1310,7 @@ fun GlassIconsConfigureHost(
             palette = palette,
             initial = initial,
             headerTitle = "Glass App Icon",
-            headerSubtitle = "Widget: pick an app and one of 7 glass styles",
+            headerSubtitle = "Widget: real app icon, shape, size, glass style, tint, label",
             confirmLabel = "Save & Place Widget",
             modifier = Modifier
                 .fillMaxSize()

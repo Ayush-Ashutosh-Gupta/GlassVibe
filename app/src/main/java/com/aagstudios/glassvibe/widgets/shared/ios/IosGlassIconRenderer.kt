@@ -230,6 +230,180 @@ object IosGlassIconRenderer {
         return renderCache.putIfAbsent(key, bmp)
     }
 
+    private data class WidgetRenderKey(
+        val pkg: String,
+        val style: GlassIconStyle,
+        val isDark: Boolean,
+        val shape: IconShape,
+        val tint: Int,
+        val size: Int,
+        val stamp: Long
+    )
+
+    private val widgetRenderCache = BitmapCache<WidgetRenderKey>(RENDER_CACHE_MAX_BYTES)
+
+    /**
+     * Renders an installed app's real icon at home-screen icon size: full-bleed artwork clipped
+     * to [shape], with an optional glass [style] finish and [tintColor] overlay. No panel, frame
+     * padding or credit is added, so pixels outside the silhouette stay transparent. Falls back
+     * to the sample artwork only when no app is chosen or its icon cannot be loaded.
+     */
+    fun renderWidgetToBitmap(
+        context: Context,
+        packageName: String?,
+        style: GlassIconStyle,
+        isDark: Boolean,
+        shape: IconShape = IconShape.SQUIRCLE,
+        sizePx: Int = 192,
+        tintColor: Int = 0
+    ): Bitmap {
+        val size = sizePx.coerceIn(16, 512)
+        val pkg = packageName.orEmpty().trim()
+        val stamp = if (pkg.isEmpty()) 0L else updateStamp(context, pkg)
+        val tint = if (Color.alpha(tintColor) == 0) 0 else (tintColor and 0x00FFFFFF) or 0xFF000000.toInt()
+        val key = WidgetRenderKey(pkg, style, isDark, shape, tint, size, stamp)
+        widgetRenderCache.get(key)?.let { return it }
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val artwork = if (pkg.isEmpty()) {
+            sampleBitmap(context)
+        } else {
+            loadAppIcon(context, pkg, maxOf(size, 192)) ?: sampleBitmap(context)
+        }
+        if (artwork != null) {
+            val bounds = RectF(0f, 0f, size.toFloat(), size.toFloat())
+            drawRealWidgetIcon(canvas, bounds, artwork, style, shape, tint, isDark)
+        }
+        return widgetRenderCache.putIfAbsent(key, bmp)
+    }
+
+    private fun drawRealWidgetIcon(
+        canvas: Canvas,
+        bounds: RectF,
+        artwork: Bitmap,
+        style: GlassIconStyle,
+        shape: IconShape,
+        tint: Int,
+        isDark: Boolean
+    ) {
+        val s = min(bounds.width(), bounds.height())
+        if (s <= 0f) return
+        val sc = scratch.get() ?: return
+        val left = bounds.left
+        val top = bounds.top
+        val right = bounds.right
+        val bottom = bounds.bottom
+
+        canvas.save()
+        IosCornerPath.clipShape(canvas, bounds, shape)
+
+        // Real icon artwork, full bleed and centre-cropped to a square.
+        val aw = artwork.width.toFloat()
+        val ah = artwork.height.toFloat()
+        if (aw > 0f && ah > 0f) {
+            val side = min(aw, ah)
+            sc.src.set(
+                ((aw - side) * 0.5f).roundToInt(),
+                ((ah - side) * 0.5f).roundToInt(),
+                (((aw - side) * 0.5f) + side).roundToInt().coerceAtMost(artwork.width),
+                (((ah - side) * 0.5f) + side).roundToInt().coerceAtMost(artwork.height)
+            )
+            val art = fillPaint(sc.fill)
+            art.isFilterBitmap = true
+            canvas.drawBitmap(artwork, sc.src, bounds, art)
+        }
+
+        val finish = fillPaint(sc.fill)
+        when (style) {
+            GlassIconStyle.CLEAR_CRYSTAL -> {
+                finish.shader = linear(0, left, top, left, top + s * 0.55f, withAlpha(Color.WHITE, 92), withAlpha(Color.WHITE, 0))
+                canvas.drawRect(bounds, finish)
+                finish.shader = linear(0, left, bottom, left, bottom - s * 0.42f, withAlpha(Color.WHITE, 0), withAlpha(Color.WHITE, 24))
+                canvas.drawRect(bounds, finish)
+                finish.shader = null
+            }
+            GlassIconStyle.FROSTED -> {
+                finish.shader = null
+                finish.color = withAlpha(Color.WHITE, 40)
+                canvas.drawRect(bounds, finish)
+                finish.shader = linear(0, left, top, left, top + s * 0.58f, withAlpha(Color.WHITE, 112), withAlpha(Color.WHITE, 0))
+                canvas.drawRect(bounds, finish)
+                finish.shader = null
+            }
+            GlassIconStyle.DARK_CRYSTAL -> {
+                finish.shader = null
+                finish.color = withAlpha(0xFF0A0E1A.toInt(), 92)
+                canvas.drawRect(bounds, finish)
+                finish.shader = linear(0, left, top, left, top + s * 0.50f, withAlpha(Color.WHITE, 70), withAlpha(Color.WHITE, 0))
+                canvas.drawRect(bounds, finish)
+                finish.shader = null
+            }
+            GlassIconStyle.TINTED -> {
+                val a = if (tint != 0) tint else 0xFF5AA7FF.toInt()
+                finish.shader = null
+                finish.color = withAlpha(a, 88)
+                canvas.drawRect(bounds, finish)
+                finish.shader = linear(0, left, top, right, bottom, withAlpha(blend(a, Color.WHITE, 0.35f), 72), withAlpha(a, 0), withAlpha(a, 0))
+                canvas.drawRect(bounds, finish)
+                finish.shader = null
+            }
+            GlassIconStyle.OUTLINE -> Unit
+            GlassIconStyle.NEON_GLOW -> {
+                val neon = if (tint != 0) tint else 0xFF7CE7FF.toInt()
+                finish.shader = radial(
+                    1, left + s * 0.24f, top + s * 0.16f, s * 0.72f,
+                    withAlpha(neon, 96), withAlpha(neon, 28), withAlpha(neon, 0)
+                )
+                canvas.drawRect(bounds, finish)
+                finish.shader = radial(
+                    1, right - s * 0.18f, bottom - s * 0.14f, s * 0.60f,
+                    withAlpha(blend(neon, Color.WHITE, 0.35f), 70), withAlpha(neon, 18), withAlpha(neon, 0)
+                )
+                canvas.drawRect(bounds, finish)
+                finish.shader = null
+            }
+            GlassIconStyle.COLOURED_GLASS -> {
+                finish.shader = linear(
+                    2, left, top, right, bottom,
+                    withAlpha(Color.WHITE, 0), withAlpha(Color.WHITE, 78),
+                    withAlpha(Color.WHITE, 0), withAlpha(Color.WHITE, 34)
+                )
+                canvas.drawRect(bounds, finish)
+                finish.shader = null
+            }
+        }
+
+        if (tint != 0) {
+            finish.shader = null
+            finish.color = withAlpha(tint, 74)
+            canvas.drawRect(bounds, finish)
+        }
+
+        // Rim stroke inside the silhouette so the shape edge stays crisp.
+        val rim = strokePaint(sc.line)
+        val inset = s * 0.014f
+        sc.tmp.set(left + inset, top + inset, right - inset, bottom - inset)
+        val isOutline = style == GlassIconStyle.OUTLINE
+        val isNeon = style == GlassIconStyle.NEON_GLOW
+        val baseRim = when {
+            isOutline -> if (isDark) withAlpha(Color.WHITE, 220) else withAlpha(0xFF1B1F3A.toInt(), 190)
+            isNeon -> withAlpha(if (tint != 0) tint else 0xFF8CEBFF.toInt(), 230)
+            tint != 0 -> withAlpha(blend(tint, Color.WHITE, 0.35f), 180)
+            else -> if (isDark) withAlpha(Color.WHITE, 95) else withAlpha(Color.WHITE, 150)
+        }
+        rim.color = baseRim
+        rim.strokeWidth = if (isOutline) s * 0.030f else s * 0.024f
+        rim.maskFilter = if (isNeon) blur(s * 0.030f) else null
+        IosCornerPath.drawShape(canvas, sc.tmp, shape, rim)
+        rim.maskFilter = null
+        if (isOutline || isNeon) {
+            rim.strokeWidth = s * 0.010f
+            rim.color = if (isOutline) withAlpha(Color.WHITE, if (isDark) 235 else 190) else withAlpha(Color.WHITE, 205)
+            IosCornerPath.drawShape(canvas, sc.tmp, shape, rim)
+        }
+        canvas.restore()
+    }
+
     // ------------------------------------------------------------------------------------
     // Scratch objects and caches
     // ------------------------------------------------------------------------------------

@@ -289,6 +289,44 @@ object GlassWidgetBitmapRenderer {
         bypassCache: Boolean = false,
         scaleMultiplier: Float = 1.0f
     ): Bitmap {
+        // App icon widgets render a transparent square: the real icon clipped to the chosen
+        // shape at home-screen icon size, with no shell, panel, credit or animation.
+        if (com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetRouting.isShortcut(widget.id)) {
+            val mult = scaleMultiplier.coerceIn(0.35f, 1.0f)
+            val density = context.resources.displayMetrics.density.coerceAtLeast(1f)
+            val sideDp = minOf(widthDp, heightDp).coerceIn(40, 300)
+            var sidePx = (sideDp * density * mult).roundToInt().coerceAtLeast(48)
+            if (sidePx * sidePx > MAX_REMOTE_BITMAP_PIXELS) {
+                sidePx = sqrt(MAX_REMOTE_BITMAP_PIXELS.toFloat()).roundToInt().coerceAtLeast(48)
+            }
+            val cfg = com.aagstudios.glassvibe.widgets.shared.ios.IosShortcutStore.load(context, appWidgetId)
+            val cacheKey = "sc_${appWidgetId}_${widget.id}_${customization.hashCode()}_" +
+                "${themeCacheStamp()}_${com.aagstudios.glassvibe.widgets.shared.ios.IosShortcutStore.storeVersion()}_" +
+                "${mode.name}_${cfg?.hashCode()}_${sidePx}x${sidePx}"
+            if (!bypassCache) {
+                WidgetBitmapCache.get(cacheKey)?.let { return it }
+            }
+            val bitmap = Bitmap.createBitmap(sidePx, sidePx, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            com.aagstudios.glassvibe.widgets.shared.ios.IosWidgetDrawer.draw(
+                context = context,
+                canvas = canvas,
+                width = sidePx,
+                height = sidePx,
+                appWidgetId = appWidgetId,
+                widget = widget,
+                customization = customization,
+                sysData = sysData,
+                mode = SharedRenderMode.REMOTE_FULL_CANVAS,
+                wavePhase = null,
+                tiltDeg = 0f
+            )
+            if (!bypassCache) {
+                WidgetBitmapCache.put(cacheKey, bitmap)
+            }
+            return bitmap
+        }
+
         val baseSize = computeRenderPixelSize(widget.sizeType, widthDp, heightDp)
         val clampedMult = scaleMultiplier.coerceIn(0.35f, 1.0f)
         val targetW = (baseSize.first * clampedMult).roundToInt().coerceAtLeast(110)
